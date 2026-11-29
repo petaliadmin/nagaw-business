@@ -41,6 +41,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'platform.access_opened': 'La plateforme est entrée dans la boutique',
   'platform.access_closed': 'La plateforme a quitté la boutique',
   'platform.pin_reset': 'Nouveau code secret donné par la plateforme',
+  'passkey.added': 'Empreinte activée sur un téléphone',
+  'passkey.removed': 'Empreinte retirée d’un téléphone',
   'tax_rate.created': 'Taxe ajoutée',
   'tax_rate.updated': 'Taxe modifiée',
   'category.created': 'Catégorie ajoutée',

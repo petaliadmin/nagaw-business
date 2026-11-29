@@ -294,6 +294,20 @@ textarea {
   }
 }
 
+/* A wrong secret code (ADR-076): the dots shake, as in mobile money apps. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);

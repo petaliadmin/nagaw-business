@@ -746,6 +746,7 @@ export interface PlatformSettingsTable {
   payment_orange_money_number: string | null;
   pin_max_failures: number;
   pin_lock_minutes: number;
+  passkey_challenge_seconds: number;
   storefront_max_orders_per_ip_hour: number;
   storefront_max_orders_per_phone_day: number;
   storefront_max_pending_per_phone: number;
@@ -773,6 +774,32 @@ export interface StorefrontOrderLimitsTable {
   key: string;
   count: number;
   window_started_at: Generated<Date>;
+}
+
+export interface PasskeysTable {
+  id: Generated<string>;
+  user_id: string;
+  credential_id: string;
+  public_key: Buffer;
+  sign_count: ColumnType<string, number, number>;
+  transports: Generated<string[]>;
+  device_label: Generated<string>;
+  phone: string;
+  sealed_password: string;
+  created_at: Generated<Date>;
+  last_used_at: Date | null;
+  revoked_at: Date | null;
+  revoked_reason: 'by_user' | 'pin_reset' | 'password_changed' | null;
+}
+
+export interface PasskeyChallengesTable {
+  id: Generated<string>;
+  purpose: 'register' | 'sign_in';
+  user_id: string | null;
+  challenge: string;
+  created_at: Generated<Date>;
+  expires_at: Date;
+  used_at: Date | null;
 }
 
 export interface PhoneSignInFailuresTable {
@@ -869,6 +896,8 @@ export interface PushSubscriptionsTable {
 }
 
 export interface Database {
+  'app.passkeys': PasskeysTable;
+  'app.passkey_challenges': PasskeyChallengesTable;
   'app.user_profiles': UserProfilesTable;
   'app.organizations': OrganizationsTable;
   'app.organization_memberships': OrganizationMembershipsTable;

@@ -149,6 +149,15 @@ export class PhoneAuthService {
     );
   }
 
+  /**
+   * Checks a secret code exactly as a sign-in does (counted, locked) and
+   * gives the account's password: what the fingerprint keeps (ADR-076).
+   */
+  async verifyPin(phone: string, pin: string): Promise<string> {
+    await this.signIn(phone, pin);
+    return this.password(phone, pin);
+  }
+
   private clearFailures(executor: Executor, phone: string) {
     return executor
       .updateTable('app.phone_sign_in_failures')
@@ -252,6 +261,14 @@ export class PhoneAuthService {
     }
     await this.database.db.transaction().execute(async (trx) => {
       await this.clearFailures(trx, member.phone);
+      // A new code is given after checking who calls: the fingerprints
+      // made with the old one go too, to be made again (ADR-076).
+      await trx
+        .updateTable('app.passkeys')
+        .set({ revoked_at: sql<Date>`now()`, revoked_reason: 'pin_reset' })
+        .where('user_id', '=', userId)
+        .where('revoked_at', 'is', null)
+        .execute();
       await this.audit.record(trx, {
         organizationId: shopId,
         actorType: 'platform_admin',

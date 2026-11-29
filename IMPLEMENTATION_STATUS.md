@@ -1142,3 +1142,25 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 - **Problèmes connus / non fait** : image pour le statut, QR code, page par article et images Open Graph par article ; test de bout en bout Playwright du parcours ; vérification en préproduction. `STOREFRONT_RELAY_SECRET` (même valeur dans l'API et le site, 32 caractères au moins) est à définir sur Vercel, sinon les limites par adresse tombent sur `X-Forwarded-For` reçu par l'API, qui est celle du site.
 - **Configuration nécessaire** : appliquer la migration avant de déployer l'API ; définir `STOREFRONT_RELAY_SECRET` dans les deux projets Vercel.
+
+## Connexion et empreinte (ADR-076)
+
+- **Statut** : **livrée sur la branche `claude/connexion-empreinte` (partie de `main`), à valider par le propriétaire**.
+- **Fonctionnalités terminées** :
+  - page de connexion : deux étapes sur un nouvel appareil, pavé partout, numéro masqué, code faux et blocage, carte « Créer ma boutique », écran partagé avec l'écran de démarrage sur ordinateur (toutes les pages du compte) ;
+  - empreinte : migration `20261129100000_passkeys.sql`, module API `passkeys` (options, activation avec le code, connexion, liste, retrait), retrait au nouveau code donné par l'équipe, page `/empreinte` (proposition, activation, téléphones), touche empreinte du pavé, bouton sur l'écran du numéro, entrée dans les Paramètres.
+- **Tests exécutés** (2026-11-29, Postgres 16 local) :
+
+  | Commande                | Résultat                                                                                                                   |
+  | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+  | `pnpm format:check`     | OK                                                                                                                         |
+  | `pnpm lint`             | OK                                                                                                                         |
+  | `pnpm typecheck`        | OK                                                                                                                         |
+  | `pnpm test`             | shared 125, api 67, web 277 : OK                                                                                           |
+  | `pnpm test:integration` | 299 OK, dont `passkeys.integration-spec.ts` (10)                                                                           |
+  | `pnpm build`            | API OK ; web OK avec la police Nunito neutralisée le temps du build (Google Fonts inaccessible depuis le poste de travail) |
+
+  Écrans vérifiés dans Chrome à 360 × 640 et 1280 × 800 sur l'API et une base locales : aucun défilement, aucune erreur dans la console.
+
+- **Problèmes connus / non fait** : empreinte non essayée sur de vrais téléphones ni contre le vrai Supabase (faux téléphone et faux Supabase Auth dans les tests) ; icône de l'application à passer au violet de la charte.
+- **Configuration nécessaire** : migration avant l'API ; `PASSKEY_VAULT_KEY`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` sur le projet Vercel de l'API (sinon l'empreinte reste éteinte).

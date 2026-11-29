@@ -2,6 +2,11 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/connexion-empreinte`
+
+- **Nouvelle page de connexion** (ADR-076) : le numéro d'abord, puis le code sur le pavé, partout ; le numéro à moitié masqué sur un téléphone connu ; tout tient sans défiler sur un petit Android ; code faux en rouge sous les points, « Trop d'essais » à part ; « Créer ma boutique » devient une carte ; sur ordinateur, l'écran de démarrage de Nagaw à gauche.
+- **Connexion par empreinte** (ADR-076), à activer après une connexion par code ou dans Paramètres › Compte › Empreinte : le code est retapé pour l'activer, l'empreinte reste dans le téléphone, la touche empreinte apparaît à gauche du 0. Retirer un téléphone perdu en un toucher ; un nouveau code donné par l'équipe retire les empreintes.
+
 ## Non publié — branche `claude/ma-vitrine`
 
 - **Ma vitrine** (ADR-075), à allumer dans Paramètres › Ma vitrine : le catalogue de la boutique en lien web (`/b/chez-awa`) à partager sur le statut WhatsApp et les réseaux. Les clients voient les articles et services choisis (prix ou « Prix sur demande », disponibilité en mots, jamais de chiffre de stock ni de prix d'achat), commandent en trois étapes sans compte, choisissent le jour du retrait et suivent leur commande par un lien. Paiement à la remise, retrait à la boutique seulement.

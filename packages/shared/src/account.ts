@@ -49,6 +49,20 @@ export function formatAccountPhone(phone: string): string {
   return `+${country.code} ${groups.join(' ')}`;
 }
 
+/**
+ * The number with its middle hidden: `+221 77 ••• •• 67`. Shown on a
+ * shared phone (sign-in, ADR-076): enough to recognise one's own number.
+ */
+export function maskAccountPhone(phone: string): string {
+  const parts = formatAccountPhone(phone).split(' ');
+  if (parts.length < 4) return parts.join(' ');
+  return parts
+    .map((part, index) =>
+      index <= 1 || index === parts.length - 1 ? part : '•'.repeat(part.length),
+    )
+    .join(' ');
+}
+
 export const accountPhoneSchema = z
   .string({ error: 'Numéro de téléphone invalide' })
   .regex(ACCOUNT_PHONE_RE, 'Numéro de téléphone invalide');
@@ -92,4 +106,64 @@ export type AdminSetPinInput = z.infer<typeof adminSetPinSchema>;
 export interface PhoneSessionDto {
   accessToken: string;
   refreshToken: string;
+}
+
+// --- The fingerprint (ADR-076) ----------------------------------------------
+
+/**
+ * A WebAuthn response, as `@simplewebauthn/browser` gives it: checked by
+ * the API's WebAuthn library, only its envelope is checked here.
+ */
+const webAuthnResponseSchema = z
+  .object({
+    id: z.string().min(16).max(1400),
+    rawId: z.string().min(16).max(1400),
+    type: z.literal('public-key'),
+    response: z.record(z.string(), z.unknown()),
+    clientExtensionResults: z.record(z.string(), z.unknown()).default({}),
+    authenticatorAttachment: z.string().max(40).nullable().optional(),
+  })
+  .passthrough();
+
+/** Adding a key: the secret code is typed again (ADR-076). */
+export const passkeyRegistrationSchema = z
+  .object({
+    challengeId: z.uuid(),
+    response: webAuthnResponseSchema,
+    pin: pinSchema,
+    deviceLabel: z.string().trim().max(80).default(''),
+  })
+  .strict();
+export type PasskeyRegistrationInput = z.infer<
+  typeof passkeyRegistrationSchema
+>;
+
+export const passkeySignInSchema = z
+  .object({ challengeId: z.uuid(), response: webAuthnResponseSchema })
+  .strict();
+export type PasskeySignInInput = z.infer<typeof passkeySignInSchema>;
+
+/** The options the browser hands to the phone, with the challenge's id. */
+export interface PasskeyOptionsDto {
+  challengeId: string;
+  /** PublicKeyCredential{Creation,Request}OptionsJSON. */
+  options: Record<string, unknown>;
+}
+
+/** A session opened with the fingerprint, and the number it opened. */
+export interface PasskeySessionDto extends PhoneSessionDto {
+  phone: string;
+  credentialId: string;
+}
+
+export interface PasskeyDto {
+  id: string;
+  credentialId: string;
+  deviceLabel: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface PasskeyConfigDto {
+  enabled: boolean;
 }

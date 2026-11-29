@@ -81,6 +81,22 @@ const envSchema = z
     /** Sent by Vercel Cron as a bearer token (secret, ADR-006). */
     CRON_SECRET: z.string().min(16).optional(),
     /**
+     * The fingerprint (ADR-076). The key that seals the account passwords
+     * kept for it: 32 bytes in base64 (secret). Without the three, the
+     * fingerprint is off and the code alone signs in.
+     */
+    PASSKEY_VAULT_KEY: z
+      .string()
+      .refine(
+        (v) => Buffer.from(v, 'base64').length === 32,
+        '32 bytes in base64',
+      )
+      .optional(),
+    /** The site's host name, the keys' « relying party » (www.naagaw.com). */
+    WEBAUTHN_RP_ID: z.string().min(3).optional(),
+    /** The site's origins, comma-separated (https://www.naagaw.com). */
+    WEBAUTHN_ORIGINS: z.string().min(8).optional(),
+    /**
      * Shared with the web app (secret, ADR-075): only a request carrying
      * it may say which visitor address it relays to the storefront limits.
      */
