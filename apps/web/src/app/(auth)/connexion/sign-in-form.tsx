@@ -206,10 +206,11 @@ function CreateShopCard() {
  */
 export function KnownPhoneSignInForm({
   phone,
-  passkey,
+  passkeyId,
 }: {
   phone: string;
-  passkey: boolean;
+  /** The key made on this phone (ADR-076): the sensor opens at once. */
+  passkeyId: string | null;
 }) {
   const [state, action, pending] = useActionState(signIn, initialFormState);
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
@@ -251,7 +252,12 @@ export function KnownPhoneSignInForm({
             hideLabel
             error={passkeyError ?? pinError(state)}
             leftKey={
-              passkey ? <PasskeyKey onError={setPasskeyError} /> : undefined
+              passkeyId ? (
+                <PasskeyKey
+                  credentialId={passkeyId}
+                  onError={setPasskeyError}
+                />
+              ) : undefined
             }
           />
         )}

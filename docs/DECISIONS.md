@@ -1051,3 +1051,22 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - appliquer la migration **avant** de déployer l'API ;
   - sur le projet Vercel de l'API : `PASSKEY_VAULT_KEY` (32 octets en base64, `openssl rand -base64 32`, type Sensitive), `WEBAUTHN_RP_ID` (`www.naagaw.com`) et `WEBAUTHN_ORIGINS` (`https://www.naagaw.com`, plus l'adresse d'une préversion pour l'essayer). Sans les trois, l'empreinte reste éteinte et la connexion par code marche comme avant ;
   - une préversion a sa propre adresse : une clé faite sur une préversion ne sert pas en production.
+
+## ADR-077 — Se reconnecter après 15 minutes hors de l'application, et l'empreinte qui s'ouvre seule
+
+- **Statut** : **Proposée**, livrée sur la branche `claude/session-empreinte` (demande du propriétaire du 2026-11-30 : « quand on a déjà activé, afficher directement l'écran pour scanner l'empreinte. Si on sort de l'application pendant 15 mn, on doit nous demander de se logger encore »).
+- **Contexte** : le téléphone du comptoir reste souvent posé dans la boutique. Une session ouverte pendant des jours laisse les ventes, la caisse et les chiffres à quiconque le prend. L'empreinte (ADR-076) rend la reconnexion rapide, à condition qu'elle s'ouvre sans détour : le navigateur montrait d'abord sa liste de clés d'accès et « Continuer ».
+- **Décision — se reconnecter après un temps hors de l'application** :
+  - **délai en base** : `platform_settings.session_idle_minutes`, 15 par défaut, entre 1 et 1 440 (migration `20261130090000_session_idle`), lu par `GET /api/v1/auth/session-policy` (public : un réglage, rien d'un compte) ;
+  - **le dernier usage** est noté par le navigateur dans le cookie `nagaw_seen` : à chaque requête vers le site (le proxy), à chaque toucher ou touche (au plus toutes les 30 s), chaque minute tant que l'application est affichée, et quand on la quitte. Le délai est donné à la page par le cookie `nagaw_idle` ;
+  - **au retour après le délai** : le proxy ferme la session (`signOut` local, jeton de rafraîchissement révoqué) et renvoie `/espace` et `/caisse` vers `/connexion?next=…` ; la page, restée en mémoire ou servie par le service worker, fait la même vérification et recharge vers la connexion. L'écran « Bon retour » demande alors le code, ou ouvre l'empreinte ;
+  - **une session expirée, jamais une déconnexion** : la caisse garde ce qui attend et le renvoie après la reconnexion (ADR-020, ADR-061). **Hors ligne, rien n'est demandé** : la caisse continue de vendre et la vérification se fait à la prochaine connexion ;
+  - **sans session**, le cookie `nagaw_seen` est effacé, pour qu'une nouvelle connexion n'hérite pas de l'heure de l'ancienne ;
+  - **API injoignable** : le délai par défaut de la migration (15 min) s'applique, pour qu'un téléphone ne reste jamais ouvert plus longtemps ;
+  - c'est un **verrou de commodité**, comme celui du téléphone : le cookie est lisible par la page, et l'API vérifie toujours chaque jeton.
+- **Décision — l'empreinte s'ouvre seule** :
+  - sur l'écran « Bon retour » d'un téléphone qui a une clé, le site nomme cette clé au navigateur (`allowCredentials`, d'après le cookie `nagaw_passkey`) : le capteur s'ouvre **directement**, sans la liste des clés ni « Continuer ». Rien ne change côté API, qui vérifie la signature d'après la clé enregistrée ;
+  - le capteur est **lancé à l'affichage de l'écran**, une fois. Safari refuse de le lancer sans toucher : la touche empreinte du pavé reste alors là, sans message d'erreur ;
+  - le défi de la touche empreinte est préparé **avant le toucher** (renouvelé toutes les 4 minutes et après chaque essai) : les téléphones n'ouvrent le capteur que juste après un toucher, et un aller-retour au serveur entre les deux les faisait refuser. Le bouton de l'écran du numéro, vu par tous, demande son défi au toucher, pour ne pas créer un défi en base à chaque visite.
+- **Tests** : `phone-auth.integration-spec.ts` (délai en base, modifié, borné) ; `routes.integration-spec.ts` (route publique) ; `idle.test.ts` (délai dépassé ou non, moment absent ou illisible).
+- **Conséquences** : appliquer la migration avant de déployer l'API. Les défis d'empreinte expirés ne sont pas encore effacés de `passkey_challenges` : un nettoyage par le passage quotidien est à prévoir.
