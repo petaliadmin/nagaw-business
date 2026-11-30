@@ -2,6 +2,11 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/session-empreinte`
+
+- **Se reconnecter après 15 minutes hors de l'application** (ADR-077) : au retour, le code est demandé à nouveau, ou l'empreinte. Le délai est réglable en base (`session_idle_minutes`). Hors ligne, la caisse continue de vendre ; ce qui attend part après la reconnexion.
+- **L'empreinte s'ouvre seule** (ADR-077) : sur un téléphone où elle est activée, l'écran « Bon retour » ouvre directement le capteur, sans la liste des clés d'accès ni « Continuer ». La touche empreinte du pavé répond tout de suite au toucher.
+
 ## Non publié — branche `claude/connexion-empreinte`
 
 - **Empreinte sur téléphone seulement** : proposée après une connexion par code sur un téléphone ou une tablette, jamais sur un ordinateur ; sur ordinateur, Paramètres › Empreinte montre les téléphones enregistrés pour en retirer un. Si l'empreinte échoue à l'activation, « Continuer avec mon code secret » mène à l'espace.

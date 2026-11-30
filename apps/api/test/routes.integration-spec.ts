@@ -32,6 +32,9 @@ const NOT_SHOP_SCOPED: Record<string, 'public' | 'user' | 'admin'> = {
   'POST /api/v1/auth/phone/sign-in': 'public',
   'POST /api/v1/auth/phone/sign-up': 'public',
   'POST /api/v1/auth/phone/link': 'user',
+  // How long a session survives away (ADR-077): a setting, no account
+  // (phone-auth.integration-spec).
+  'GET /api/v1/auth/session-policy': 'public',
   // The fingerprint (ADR-076): the session is opened by the key
   // (passkeys.integration-spec).
   'GET /api/v1/auth/passkeys/config': 'public',

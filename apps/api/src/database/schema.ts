@@ -752,6 +752,7 @@ export interface PlatformSettingsTable {
   storefront_max_pending_per_phone: number;
   storefront_declined_retention_days: number;
   subscription_grace_days: Generated<number>;
+  session_idle_minutes: Generated<number>;
   updated_at: ColumnType<Date, never, never>;
 }
 

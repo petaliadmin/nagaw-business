@@ -1164,3 +1164,14 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 - **Problèmes connus / non fait** : empreinte non essayée sur de vrais téléphones ni contre le vrai Supabase (faux téléphone et faux Supabase Auth dans les tests) ; icône de l'application à passer au violet de la charte.
 - **Configuration nécessaire** : migration avant l'API ; `PASSKEY_VAULT_KEY`, `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` sur le projet Vercel de l'API (sinon l'empreinte reste éteinte).
+
+## Se reconnecter après un temps hors de l'application, empreinte directe (ADR-077)
+
+- **Statut** : **livrée sur la branche `claude/session-empreinte`, à valider par le propriétaire**.
+- **Fonctionnalités terminées** :
+  - migration `20261130090000_session_idle.sql` (`platform_settings.session_idle_minutes`, 15 par défaut) et route publique `GET /api/v1/auth/session-policy` ;
+  - web : `proxy.ts` ferme la session après le délai (cookie `nagaw_seen`) et renvoie `/espace` et `/caisse` vers la connexion ; `IdleLock` (espace et caisse) note l'usage et vérifie au retour, jamais hors ligne ;
+  - empreinte : la clé de ce téléphone est nommée au navigateur (capteur direct), lancée à l'affichage de « Bon retour », défi préparé avant le toucher sur le pavé.
+- **Tests exécutés** (2026-11-30) : `pnpm lint`, `pnpm typecheck`, `pnpm test` en local ; `pnpm test:integration` et Playwright par la CI (pas de Postgres sur le poste).
+- **Problèmes connus / non fait** : le lancement automatique de l'empreinte est refusé par Safari sans toucher (la touche du pavé reste) ; les défis d'empreinte expirés ne sont pas encore effacés ; non vérifié sur un vrai téléphone depuis le poste de développement.
+- **Configuration nécessaire** : appliquer la migration avant de déployer l'API.

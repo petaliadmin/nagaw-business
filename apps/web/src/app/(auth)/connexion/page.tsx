@@ -20,7 +20,7 @@ async function SignIn() {
     passkeysEnabled(),
   ]);
   return phone ? (
-    <KnownPhoneSignInForm phone={phone} passkey={passkeys && key !== null} />
+    <KnownPhoneSignInForm phone={phone} passkeyId={passkeys ? key : null} />
   ) : (
     <SignInForm passkeys={passkeys} />
   );

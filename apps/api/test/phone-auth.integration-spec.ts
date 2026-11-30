@@ -349,4 +349,36 @@ describe('Phone number and secret code (ADR-058)', () => {
       expect(res.body.ownerEmails).toEqual([`+${owner.phone}`]);
     });
   });
+  describe('signing in again after a while away (ADR-077)', () => {
+    it('gives the delay kept in base, without a session', async () => {
+      const res = await ctx
+        .http()
+        .get('/api/v1/auth/session-policy')
+        .expect(200);
+      expect(res.body).toEqual({ idleMinutes: 15 });
+
+      await ctx.admin.query(
+        'update app.platform_settings set session_idle_minutes = 30',
+      );
+      try {
+        const changed = await ctx
+          .http()
+          .get('/api/v1/auth/session-policy')
+          .expect(200);
+        expect(changed.body).toEqual({ idleMinutes: 30 });
+      } finally {
+        await ctx.admin.query(
+          'update app.platform_settings set session_idle_minutes = 15',
+        );
+      }
+    });
+
+    it('refuses a delay outside 1 minute to 1 day', async () => {
+      await expect(
+        ctx.admin.query(
+          'update app.platform_settings set session_idle_minutes = 0',
+        ),
+      ).rejects.toThrow(/session_idle_minutes/);
+    });
+  });
 });

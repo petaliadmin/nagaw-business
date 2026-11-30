@@ -167,3 +167,11 @@ export interface PasskeyDto {
 export interface PasskeyConfigDto {
   enabled: boolean;
 }
+
+/**
+ * After this many minutes outside the application, the code (or the
+ * fingerprint) is asked again (ADR-077). In base: `session_idle_minutes`.
+ */
+export interface SessionPolicyDto {
+  idleMinutes: number;
+}

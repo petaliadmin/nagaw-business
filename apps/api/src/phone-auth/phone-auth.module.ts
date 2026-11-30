@@ -7,9 +7,10 @@ import {
 } from './auth-admin.js';
 import { PhoneAuthController } from './phone-auth.controller.js';
 import { PhoneAuthService } from './phone-auth.service.js';
+import { SessionPolicyController } from './session-policy.controller.js';
 
 @Module({
-  controllers: [PhoneAuthController],
+  controllers: [PhoneAuthController, SessionPolicyController],
   providers: [
     PhoneAuthService,
     {

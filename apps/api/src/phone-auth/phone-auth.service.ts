@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { PhoneSessionDto } from '@nagaw/shared';
+import type { PhoneSessionDto, SessionPolicyDto } from '@nagaw/shared';
 import { sql } from 'kysely';
 import { AuditService } from '../audit/audit.service.js';
 import {
@@ -59,6 +59,15 @@ export class PhoneAuthService {
         'La connexion par téléphone n’est pas encore activée. Rien n’a été changé : continuez avec votre adresse e-mail pour l’instant.',
       );
     }
+  }
+
+  /** How long a session survives outside the application (ADR-077). */
+  async sessionPolicy(): Promise<SessionPolicyDto> {
+    const { session_idle_minutes: idleMinutes } = await this.database.db
+      .selectFrom('app.platform_settings')
+      .select('session_idle_minutes')
+      .executeTakeFirstOrThrow();
+    return { idleMinutes };
   }
 
   private settings() {
