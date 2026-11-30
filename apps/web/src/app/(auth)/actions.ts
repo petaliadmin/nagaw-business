@@ -20,7 +20,12 @@ import {
 } from '@/lib/auth/schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { keepSession, NOT_CONFIGURED } from '@/lib/auth/keep-session';
-import { deviceKey, offerDeclined, passkeysEnabled } from '@/lib/auth/passkeys';
+import {
+  deviceKey,
+  isMobileDevice,
+  offerDeclined,
+  passkeysEnabled,
+} from '@/lib/auth/passkeys';
 
 function failure(
   result: Extract<ApiResult<unknown>, { ok: false }>,
@@ -58,9 +63,11 @@ export async function signIn(
   if (refused) return refused;
   await rememberPhone(parsed.data.phone);
   const next = safeNextPath(formData.get('next')?.toString());
-  // Once per device, after a sign-in by code: the fingerprint is offered
-  // (ADR-076). The page goes straight on when the phone has no sensor.
+  // Once per phone, after a sign-in by code: the fingerprint is offered
+  // (ADR-076), never on a computer. The page goes straight on when the
+  // phone has no sensor.
   if (
+    (await isMobileDevice()) &&
     (await passkeysEnabled()) &&
     !(await deviceKey()) &&
     !(await offerDeclined())

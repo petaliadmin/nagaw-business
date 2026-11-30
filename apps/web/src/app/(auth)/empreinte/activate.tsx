@@ -42,6 +42,8 @@ export function ActivatePasskey({
     options: Record<string, unknown>;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The phone refused or could not make the key: the code is offered.
+  const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
 
   // No sensor on this phone: the offer is not made here again.
@@ -91,7 +93,13 @@ export function ActivatePasskey({
         });
       } catch (failure) {
         console.warn('Empreinte non enregistrée par le téléphone', failure);
-        setError('Le téléphone n’a pas enregistré l’empreinte. Réessayez.');
+        const name = failure instanceof Error ? failure.name : '';
+        setError(
+          name === 'InvalidStateError'
+            ? 'Ce téléphone a déjà une empreinte pour Nagaw. Continuez avec votre code secret.'
+            : 'L’empreinte n’a pas marché. Réessayez, ou continuez avec votre code secret.',
+        );
+        setFailed(true);
         return;
       }
       const result = await registerPasskey(
@@ -135,6 +143,17 @@ export function ActivatePasskey({
                 <p role="status" className="font-bold text-ink-muted">
                   Enregistrement…
                 </p>
+              ) : failed ? (
+                // The fingerprint failed: the code, already typed at the
+                // sign-in, is enough to go on (ADR-076).
+                <form action={skipPasskey.bind(null, next)} className="w-full">
+                  <button
+                    type="submit"
+                    className="flex min-h-[3.25rem] w-full items-center justify-center rounded-full bg-ink px-4 text-base font-extrabold text-canvas"
+                  >
+                    Continuer avec mon code secret
+                  </button>
+                </form>
               ) : undefined
             }
           />

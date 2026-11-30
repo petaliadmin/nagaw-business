@@ -1,7 +1,8 @@
 import 'server-only';
 import type { PasskeyConfigDto } from '@nagaw/shared';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { apiPublic } from '@/lib/api/server';
+import { isMobileBrowser } from './mobile';
 
 /**
  * The fingerprint (ADR-076), on the site's side. Two device cookies, as
@@ -29,6 +30,16 @@ const options = {
 export async function passkeysEnabled(): Promise<boolean> {
   const result = await apiPublic<PasskeyConfigDto>('/auth/passkeys/config');
   return result.ok && result.data.enabled;
+}
+
+/**
+ * The fingerprint is offered on phones and tablets only: on a computer,
+ * Windows Hello or a password manager would take it, not a finger. The
+ * browser's « mobile » hint first, then its name.
+ */
+export async function isMobileDevice(): Promise<boolean> {
+  const all = await headers();
+  return isMobileBrowser(all.get('sec-ch-ua-mobile'), all.get('user-agent'));
 }
 
 /** The key made on this device, if any: the pad shows the fingerprint. */

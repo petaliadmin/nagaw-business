@@ -4,6 +4,10 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 
 ## Non publié — branche `claude/connexion-empreinte`
 
+- **Empreinte sur téléphone seulement** : proposée après une connexion par code sur un téléphone ou une tablette, jamais sur un ordinateur ; sur ordinateur, Paramètres › Empreinte montre les téléphones enregistrés pour en retirer un. Si l'empreinte échoue à l'activation, « Continuer avec mon code secret » mène à l'espace.
+- **Panneau de connexion animé** sur ordinateur : entrée du logo et des textes, cercles qui respirent, phrase du bas qui change toutes les 4 s ; bouton pour arrêter l'animation (WCAG 2.2.2), immobile quand l'appareil demande moins de mouvement.
+- **Correctif** : la page `/empreinte` n'est plus pré-rendue (erreur `Date.now()` de Next.js).
+
 - **Nouvelle page de connexion** (ADR-076) : le numéro d'abord, puis le code sur le pavé, partout ; le numéro à moitié masqué sur un téléphone connu ; tout tient sans défiler sur un petit Android ; code faux en rouge sous les points, « Trop d'essais » à part ; « Créer ma boutique » devient une carte ; sur ordinateur, l'écran de démarrage de Nagaw à gauche.
 - **Connexion par empreinte** (ADR-076), à activer après une connexion par code ou dans Paramètres › Compte › Empreinte : le code est retapé pour l'activer, l'empreinte reste dans le téléphone, la touche empreinte apparaît à gauche du 0. Retirer un téléphone perdu en un toucher ; un nouveau code donné par l'équipe retire les empreintes.
 

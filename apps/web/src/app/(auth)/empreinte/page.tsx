@@ -2,12 +2,17 @@ import type { PasskeyDto } from '@nagaw/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { buttonClasses } from '@/components/ui/button-styles';
 import { PageFallback } from '@/components/ui/page-fallback';
 import { apiAsUser, getSession } from '@/lib/api/server';
-import { deviceKey, passkeysEnabled } from '@/lib/auth/passkeys';
+import {
+  deviceKey,
+  isMobileDevice,
+  passkeysEnabled,
+} from '@/lib/auth/passkeys';
 import { safeNextPath } from '@/lib/auth/redirect';
 import { ActivatePasskey } from './activate';
 import { KeysList } from './keys-list';
@@ -22,6 +27,8 @@ export const metadata: Metadata = {
  * (`?suite=`), or opened from the account to turn it on or off.
  */
 async function Passkeys({ searchParams }: PageProps<'/empreinte'>) {
+  // The session is read at each request, never prerendered.
+  await connection();
   const params = await searchParams;
   const suite = typeof params.suite === 'string' ? params.suite : null;
   const next = safeNextPath(suite ?? undefined);
@@ -37,25 +44,36 @@ async function Passkeys({ searchParams }: PageProps<'/empreinte'>) {
       </Alert>
     );
   }
-  const [keys, mine] = await Promise.all([
+  const [keys, mine, mobile] = await Promise.all([
     apiAsUser<PasskeyDto[]>(session.accessToken, { path: '/auth/passkeys' }),
     deviceKey(),
+    isMobileDevice(),
   ]);
   if (!keys.ok)
     return <Alert tone="error">Empreinte indisponible : {keys.message}</Alert>;
   const here = keys.data.some((k) => k.credentialId === mine);
 
-  if (!here) return <ActivatePasskey next={suite} offered={suite !== null} />;
+  // On a computer, nothing to turn on: only the phones, to take one away.
+  if (!here && !mobile && suite) redirect(next);
+  if (!here && mobile)
+    return <ActivatePasskey next={suite} offered={suite !== null} />;
   return (
     <div className="flex flex-1 flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-[1.75rem] leading-tight font-black">Empreinte</h1>
         <p className="text-ink-muted">
-          Sur ce téléphone, votre empreinte ouvre Nagaw. Votre code secret
-          marche toujours.
+          {here
+            ? 'Sur ce téléphone, votre empreinte ouvre Nagaw. Votre code secret marche toujours.'
+            : 'L’empreinte s’active depuis votre téléphone : connectez-vous avec votre code, Nagaw vous la proposera.'}
         </p>
       </div>
-      <KeysList keys={keys.data} thisDevice={mine} />
+      {keys.data.length > 0 ? (
+        <KeysList keys={keys.data} thisDevice={mine} />
+      ) : (
+        <p className="rounded-2xl bg-surface px-4 py-3.5">
+          Aucun téléphone n’ouvre encore votre compte avec l’empreinte.
+        </p>
+      )}
       <p className="text-sm text-ink-muted">
         Téléphone perdu ? Retirez-le ici : son empreinte n’ouvrira plus votre
         compte.
