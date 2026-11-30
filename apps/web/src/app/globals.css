@@ -340,15 +340,23 @@ textarea {
 .splash-line {
   animation: splash-line 12s ease-in-out infinite;
 }
+/* Waiting below the window: still, only the first line shows. */
+.splash-line-later {
+  transform: translateY(110%);
+}
 .splash[data-paused] *,
 .splash[data-paused] {
   animation-play-state: paused;
 }
 
+/*
+ * Texts move but never fade: a half-transparent text fails the contrast
+ * (WCAG 1.4.3) the moment it is checked. The bottom line slides in a
+ * window that cuts it (`.splash-lines`).
+ */
 @keyframes splash-in {
   from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translateY(24px) scale(0.96);
   }
 }
 
@@ -367,18 +375,15 @@ textarea {
 
 @keyframes splash-line {
   0% {
-    opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(110%);
   }
   4%,
   30% {
-    opacity: 1;
     transform: translateY(0);
   }
   34%,
   100% {
-    opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-110%);
   }
 }
 

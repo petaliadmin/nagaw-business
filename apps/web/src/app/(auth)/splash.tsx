@@ -46,11 +46,11 @@ export function AuthSplash() {
           </p>
         </div>
       </div>
-      <div className="absolute inset-x-0 bottom-9 grid px-16 text-center font-bold text-white/90">
+      <div className="absolute inset-x-16 bottom-9 grid overflow-hidden text-center font-bold text-white">
         {LINES.map((line, index) => (
           <p
             key={line}
-            className={`splash-line col-start-1 row-start-1 ${index === 0 ? '' : 'opacity-0'}`}
+            className={`splash-line col-start-1 row-start-1 ${index === 0 ? '' : 'splash-line-later'}`}
             style={{ animationDelay: `${index * 4}s` }}
           >
             {line}

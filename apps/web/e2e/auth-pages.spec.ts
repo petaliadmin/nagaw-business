@@ -101,10 +101,14 @@ test('sign-in uses the phone number; a forgotten code goes through the team', as
 }) => {
   await page.goto('/connexion');
   await expect(page.getByLabel('Pays')).toHaveValue('SN');
-  await expect(page.getByLabel('Code secret (4 chiffres)')).toHaveAttribute(
-    'inputmode',
-    'numeric',
-  );
+  // The number first, then the code on the pad (ADR-076).
+  await page.getByLabel('Numéro de téléphone').fill('77 000 00 03');
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(
+    page
+      .getByRole('group', { name: 'Code secret (4 chiffres)' })
+      .getByRole('button', { name: '1', exact: true }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Code secret oublié ?' }).click();
   await expect(
     page.getByRole('heading', { name: 'Code secret oublié' }),

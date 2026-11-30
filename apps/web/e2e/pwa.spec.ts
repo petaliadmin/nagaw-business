@@ -53,8 +53,9 @@ test('offline, a page that cannot load shows the offline page', async ({
 
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Réessayer' }).click();
+  // The sign-in asks for the number first (ADR-076).
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Connexion' }),
+    page.getByRole('heading', { level: 1, name: 'Votre numéro' }),
   ).toBeVisible();
 });
 
