@@ -19,32 +19,13 @@ import {
   type FormState,
 } from '@/lib/auth/schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-
-const NOT_CONFIGURED: FormState = {
-  status: 'error',
-  message:
-    'L’authentification n’est pas encore configurée sur cet environnement.',
-};
-
-/**
- * Keeps the session the API opened (ADR-058) in the cookies of the site,
- * as a sign-in with Supabase would.
- */
-async function keepSession(
-  session: PhoneSessionDto,
-): Promise<FormState | null> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NOT_CONFIGURED;
-  const { error } = await supabase.auth.setSession({
-    access_token: session.accessToken,
-    refresh_token: session.refreshToken,
-  });
-  if (error) {
-    console.error('Session ouverte par l’API refusée', error.code, error);
-    return { status: 'error', message: authErrorMessage(error.code) };
-  }
-  return null;
-}
+import { keepSession, NOT_CONFIGURED } from '@/lib/auth/keep-session';
+import {
+  deviceKey,
+  isMobileDevice,
+  offerDeclined,
+  passkeysEnabled,
+} from '@/lib/auth/passkeys';
 
 function failure(
   result: Extract<ApiResult<unknown>, { ok: false }>,
@@ -59,7 +40,7 @@ function failure(
   }
   // The form checked the fields with the same rules as the API; a detail
   // about the number is shown under the field the person typed it in.
-  const state = apiErrorState(result);
+  const state: FormState = { ...apiErrorState(result), code: result.code };
   if (state.fieldErrors?.phone) {
     state.fieldErrors.number = state.fieldErrors.phone;
   }
@@ -81,7 +62,19 @@ export async function signIn(
   const refused = await keepSession(result.data);
   if (refused) return refused;
   await rememberPhone(parsed.data.phone);
-  redirect(safeNextPath(formData.get('next')?.toString()));
+  const next = safeNextPath(formData.get('next')?.toString());
+  // Once per phone, after a sign-in by code: the fingerprint is offered
+  // (ADR-076), never on a computer. The page goes straight on when the
+  // phone has no sensor.
+  if (
+    (await isMobileDevice()) &&
+    (await passkeysEnabled()) &&
+    !(await deviceKey()) &&
+    !(await offerDeclined())
+  ) {
+    redirect(`/empreinte?suite=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
 }
 
 /**

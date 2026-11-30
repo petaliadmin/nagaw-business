@@ -7,6 +7,8 @@ export type FormState = {
   status: 'idle' | 'error' | 'success';
   message?: string;
   fieldErrors?: Record<string, string>;
+  /** The API's error code, when a page shows a case of its own. */
+  code?: string;
 };
 
 export const initialFormState: FormState = { status: 'idle' };

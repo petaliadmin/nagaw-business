@@ -142,13 +142,20 @@ export function PhoneField({
   errors,
   idPrefix = '',
   label = 'Numéro de téléphone',
+  onPhoneChange,
 }: {
   errors?: Record<string, string>;
   label?: string;
   /** Set it when the same form repeats on a page. */
   idPrefix?: string;
+  /** The number as typed (E.164) and whether it is complete (ADR-076). */
+  onPhoneChange?: (value: string, valid: boolean) => void;
 }) {
-  const [value, setValue] = useState<string | undefined>();
+  const [value, setValueState] = useState<string | undefined>();
+  const setValue = (next: string | undefined) => {
+    setValueState(next);
+    onPhoneChange?.(next ?? '', next ? isValidPhoneNumber(next) : false);
+  };
   const [country, setCountry] = useState<Country>(
     DEFAULT_ACCOUNT_COUNTRY as Country,
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatAccountPhone,
+  maskAccountPhone,
   isGuessablePin,
   newPinSchema,
   phoneSignInSchema,
@@ -73,5 +74,14 @@ describe('secret code', () => {
     for (const pin of ['1357', '2580', '1243', '9090']) {
       expect(isGuessablePin(pin)).toBe(false);
     }
+  });
+});
+
+describe('maskAccountPhone (ADR-076)', () => {
+  it('hides the middle of the number', () => {
+    expect(maskAccountPhone('221771234567')).toBe('+221 77 ••• •• 67');
+  });
+  it('leaves a short or unknown number as written', () => {
+    expect(maskAccountPhone('99912')).toBe('+99912');
   });
 });

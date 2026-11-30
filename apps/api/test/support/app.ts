@@ -9,9 +9,11 @@ import { setupApp } from '../../src/app.setup.js';
 import { AUTH_PROBE } from '../../src/auth/auth-probe.js';
 import { JWT_VERIFIER } from '../../src/auth/jwt-verifier.js';
 import { ENV, loadEnv } from '../../src/config/env.js';
+import { WEBAUTHN } from '../../src/passkeys/webauthn.js';
 import { AUTH_ADMIN } from '../../src/phone-auth/auth-admin.js';
 import { createFakeAuthAdmin } from './auth-admin.js';
 import { createTestAuth } from './jwt.js';
+import { fakeWebAuthn, TEST_ORIGIN, TEST_RP_ID } from './webauthn.js';
 
 export interface TestUser {
   id: string;
@@ -43,11 +45,17 @@ export async function createTestContext() {
         DATABASE_CONNECT_TIMEOUT_MS: '20000',
         SUPABASE_SECRET_KEY: 'sb_secret_test_only_0123456789',
         PHONE_PIN_PEPPER: 'test-only-pepper-0123456789abcdef',
+        // The fingerprint (ADR-076), with a fake phone (support/webauthn.ts).
+        PASSKEY_VAULT_KEY: Buffer.alloc(32, 7).toString('base64'),
+        WEBAUTHN_RP_ID: TEST_RP_ID,
+        WEBAUTHN_ORIGINS: TEST_ORIGIN,
       }),
     )
     // Supabase Auth itself is faked (support/auth-admin.ts).
     .overrideProvider(AUTH_ADMIN)
     .useValue(authAdmin.fake)
+    .overrideProvider(WEBAUTHN)
+    .useValue(fakeWebAuthn)
     .overrideProvider(JWT_VERIFIER)
     .useValue(auth.verifier)
     // The test key pair stands in for the project JWKS.

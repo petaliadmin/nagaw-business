@@ -32,6 +32,15 @@ const NOT_SHOP_SCOPED: Record<string, 'public' | 'user' | 'admin'> = {
   'POST /api/v1/auth/phone/sign-in': 'public',
   'POST /api/v1/auth/phone/sign-up': 'public',
   'POST /api/v1/auth/phone/link': 'user',
+  // The fingerprint (ADR-076): the session is opened by the key
+  // (passkeys.integration-spec).
+  'GET /api/v1/auth/passkeys/config': 'public',
+  'POST /api/v1/auth/passkeys/sign-in/options': 'public',
+  'POST /api/v1/auth/passkeys/sign-in': 'public',
+  'GET /api/v1/auth/passkeys': 'user',
+  'POST /api/v1/auth/passkeys/registration/options': 'user',
+  'POST /api/v1/auth/passkeys/registration': 'user',
+  'POST /api/v1/auth/passkeys/:id/remove': 'user',
   // Ma vitrine (ADR-075): found by its address, without a session
   // (storefront.integration-spec).
   'GET /api/v1/public/storefronts/:slug': 'public',

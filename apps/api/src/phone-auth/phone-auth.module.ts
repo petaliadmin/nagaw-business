@@ -21,6 +21,6 @@ import { PhoneAuthService } from './phone-auth.service.js';
           : new UnconfiguredAuthAdmin(),
     },
   ],
-  exports: [PhoneAuthService],
+  exports: [PhoneAuthService, AUTH_ADMIN],
 })
 export class PhoneAuthModule {}

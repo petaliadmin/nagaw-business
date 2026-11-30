@@ -294,9 +294,103 @@ textarea {
   }
 }
 
+/* A wrong secret code (ADR-076): the dots shake, as in mobile money apps. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
+  }
+}
+
+/*
+ * The splash of the account pages, on a computer: it comes in, the rings
+ * breathe, the shop floats, the bottom line changes every 4 s. Paused by
+ * its button (WCAG 2.2.2); still when less motion is asked (see below).
+ */
+.splash-in {
+  animation: splash-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.splash-in-2 {
+  animation-delay: 120ms;
+}
+.splash-in-3 {
+  animation-delay: 240ms;
+}
+.splash-float {
+  animation: splash-float 5s ease-in-out 700ms infinite;
+}
+.splash-ring {
+  animation: splash-ring 6s ease-in-out infinite;
+}
+.splash-ring-inner {
+  animation-delay: -3s;
+}
+.splash-line {
+  animation: splash-line 12s ease-in-out infinite;
+}
+/* Waiting below the window: still, only the first line shows. */
+.splash-line-later {
+  transform: translateY(110%);
+}
+.splash[data-paused] *,
+.splash[data-paused] {
+  animation-play-state: paused;
+}
+
+/*
+ * Texts move but never fade: a half-transparent text fails the contrast
+ * (WCAG 1.4.3) the moment it is checked. The bottom line slides in a
+ * window that cuts it (`.splash-lines`).
+ */
+@keyframes splash-in {
+  from {
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+@keyframes splash-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes splash-ring {
+  50% {
+    transform: scale(1.06);
+    opacity: 0.55;
+  }
+}
+
+@keyframes splash-line {
+  0% {
+    transform: translateY(110%);
+  }
+  4%,
+  30% {
+    transform: translateY(0);
+  }
+  34%,
+  100% {
+    transform: translateY(-110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing moves, so nothing to pause: the first line stays. */
+  .splash-control {
+    display: none;
   }
 }
 

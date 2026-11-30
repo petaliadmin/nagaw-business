@@ -18,6 +18,7 @@ import { MeModule } from './me/me.module.js';
 import { MembersModule } from './members/members.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
+import { PasskeysModule } from './passkeys/passkeys.module.js';
 import { PhoneAuthModule } from './phone-auth/phone-auth.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { StorefrontModule } from './storefront/storefront.module.js';
@@ -38,6 +39,7 @@ import { TreasuryModule } from './treasury/treasury.module.js';
     AuthModule,
     AuditModule,
     PhoneAuthModule,
+    PasskeysModule,
     NotificationsModule,
     HealthModule,
     OrganizationsModule,

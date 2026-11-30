@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Fingerprint,
   Globe,
   History,
   LayoutGrid,
@@ -195,6 +196,8 @@ function SettingsMenu({
           label: 'Mon profil',
           icon: UserRound,
         },
+        // ADR-076: turn the fingerprint on, or take a lost phone away.
+        { href: '/empreinte', label: 'Empreinte', icon: Fingerprint },
       ],
     },
   ];
