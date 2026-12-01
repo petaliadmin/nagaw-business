@@ -7,6 +7,7 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 - **Pas de doublon au panier** (ADR-079) : un code scanné dont le produit est déjà au panier n’ajoute rien ; la quantité se change dans le panier.
 - **Prix actuel au scan** (ADR-079) : un produit à prix tapé scanné entre au prix de sa fiche, sans ouvrir la saisie ; il se change dans le panier.
 - **Scan validé visible** : le cadre de visée passe au vert avec une coche quand le code est pris.
+- **Scanner pour ajouter un produit** : à côté de « Ajouter un produit », un bouton scanner lit la boîte et ouvre le formulaire avec le code rempli ; si la boutique a déjà ce code, la page le dit avec « Voir ce produit ».
 
 ## Non publié — branche `feat/barcode-scan`
 

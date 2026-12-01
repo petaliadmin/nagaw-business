@@ -62,6 +62,37 @@ test('the product list shows prices and what is left', async ({
   await expect(productList(page)).toContainText('Eau minérale');
 });
 
+test('a scanned code opens the new product form, or says whose it is (ADR-078)', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signInAs(context, 'awa', baseURL!);
+  await page.goto('/espace/produits');
+  await expect(
+    page.getByRole('button', {
+      name: 'Ajouter un produit en scannant son code-barres',
+    }),
+  ).toBeVisible();
+
+  // Where the scanner leads: the form, with the code read.
+  await page.goto('/espace/produits/nouveau?code=6111234500014');
+  await expect(
+    page.getByText(
+      'Le code 6111234500014 est déjà celui de « Eau minérale 1,5 L ».',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Voir ce produit' }),
+  ).toHaveAttribute('href', WATER);
+
+  await page.goto('/espace/produits/nouveau?code=2000000000008');
+  await expect(page.getByText(/est déjà celui de/)).toHaveCount(0);
+  await expect(page.getByLabel('Code-barres', { exact: true })).toHaveValue(
+    '2000000000008',
+  );
+});
+
 test('an owner adds a product with its photo and its stock', async ({
   page,
   context,
