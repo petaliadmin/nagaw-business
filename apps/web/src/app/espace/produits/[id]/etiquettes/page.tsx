@@ -1,10 +1,4 @@
-import {
-  displayPriceOf,
-  formatAmount,
-  sellingOptionsOf,
-  UNITS,
-  type ProductDto,
-} from '@nagaw/shared';
+import { UNITS, type ProductDto } from '@nagaw/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -29,30 +23,23 @@ export const metadata: Metadata = {
 const PER_SHEET = 24;
 const MAX_LABELS = PER_SHEET * 4;
 
-/** A code of the product: its own, or a selling unit's (« carton »). */
+/**
+ * A code of the product: its own, or a selling unit's (« carton »). Only
+ * the bars and digits on the label: a new name or price never makes a
+ * printed one wrong.
+ */
 interface LabelCode {
   code: string;
   what: string;
-  price: number;
 }
 
 function codesOf(product: ProductDto): LabelCode[] {
-  const options = sellingOptionsOf(product);
   const codes: LabelCode[] = [];
   if (product.barcode)
-    codes.push({
-      code: product.barcode,
-      what: UNITS[product.unit].label,
-      price: product.salePrice,
-    });
+    codes.push({ code: product.barcode, what: UNITS[product.unit].label });
   for (const unit of product.units) {
     if (!unit.barcode) continue;
-    const option = options.find((o) => o.productUnitId === unit.id);
-    codes.push({
-      code: unit.barcode,
-      what: unit.label,
-      price: option ? displayPriceOf(option, product.salePrice) : 0,
-    });
+    codes.push({ code: unit.barcode, what: unit.label });
   }
   return codes;
 }
@@ -103,7 +90,6 @@ async function Labels({
     Number.isInteger(asked) && asked > 0
       ? Math.min(asked, MAX_LABELS)
       : PER_SHEET;
-  const currency = organization.defaultCurrency;
   const sheets = Array.from(
     { length: Math.ceil(count / PER_SHEET) },
     (_, sheet) => Math.min(PER_SHEET, count - sheet * PER_SHEET),
@@ -178,14 +164,7 @@ async function Labels({
               key={i}
               className="flex h-[37mm] flex-col items-center justify-center gap-0.5 overflow-hidden px-[3mm] py-[2mm] text-center outline outline-1 outline-dashed outline-black/20 print:outline-none"
             >
-              <span className="line-clamp-1 text-[9pt] leading-tight font-bold">
-                {p.name}
-                {chosen.code !== p.barcode && ` — ${chosen.what}`}
-              </span>
-              <span className="text-[11pt] leading-tight font-extrabold tabular-nums">
-                {formatAmount(chosen.price, currency)}
-              </span>
-              <BarcodeSvg code={chosen.code} className="h-[19mm] w-[58mm]" />
+              <BarcodeSvg code={chosen.code} className="h-[28mm] w-[62mm]" />
             </div>
           ))}
         </div>
