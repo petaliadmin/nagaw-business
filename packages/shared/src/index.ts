@@ -2,6 +2,7 @@ export * from './account.js';
 export * from './accounting.js';
 export * from './admin.js';
 export * from './api-error.js';
+export * from './barcodes.js';
 export * from './catalog.js';
 export * from './document-colors.js';
 export * from './documents.js';

@@ -1175,3 +1175,15 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Tests exécutés** (2026-11-30) : `pnpm lint`, `pnpm typecheck`, `pnpm test` en local ; `pnpm test:integration` et Playwright par la CI (pas de Postgres sur le poste).
 - **Problèmes connus / non fait** : le lancement automatique de l'empreinte est refusé par Safari sans toucher (la touche du pavé reste) ; les défis d'empreinte expirés ne sont pas encore effacés ; non vérifié sur un vrai téléphone depuis le poste de développement.
 - **Configuration nécessaire** : appliquer la migration avant de déployer l'API.
+
+## Scanner pour ajouter un produit, code inconnu, codes et étiquettes (ADR-078)
+
+- **Statut** : **livrée sur la branche `feat/barcode-scan`, à valider par le propriétaire**.
+- **Fonctionnalités terminées** :
+  - `packages/shared/src/barcodes.ts` : chiffre de contrôle GTIN, `canonicalBarcode` / `sameBarcode` (UPC-A = EAN-13), `generateInternalBarcode` (EAN-13 au préfixe 20, aléatoire) ;
+  - `components/catalog/barcode-field.tsx` : « Scanner » et « Créer un code » dans le formulaire du produit et celui des unités de vente ; `/espace/produits/nouveau?code=…` pré-remplit le code ;
+  - caisse : « Ajouter ce produit » pour un code inconnu (`catalog.manage`), panneau `new-product-sheet.tsx`, route `POST /caisse/produit`, `addLocalProduct` dans la copie du téléphone, produit ajouté au panier ; « Entrée » d'un lecteur sur 8 à 14 chiffres inconnus ; `findByCode` compare les codes sous forme EAN-13 ;
+  - étiquettes : `lib/catalog/barcode-bars.ts` (EAN-13, Code 128 B), `components/catalog/barcode-svg.tsx`, page `/espace/produits/[id]/etiquettes` (planche A4 3 × 8, choix du code du produit ou d'une unité, nombre d'étiquettes, impression), lien depuis la page du produit.
+- **Tests exécutés** (2026-12-01) : `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (shared 131, api 67, web 288), `pnpm test:integration` (301, Postgres 16 local), `pnpm build` de l'API et du web (police Google simulée : le poste n'atteint pas fonts.googleapis.com), `pnpm check:bundle`. Playwright non lancé (navigateur non téléchargeable sur le poste) : à vérifier par la CI.
+- **Problèmes connus / non fait** : pas de test de bout en bout pour les nouveaux écrans ; produit « à valider » créé par un vendeur, impression Bluetooth directe et codes à poids variable non faits (voir ADR-078) ; étiquettes non essayées sur une vraie planche ni lues par un vrai lecteur depuis le poste de développement.
+- **Configuration nécessaire** : aucune (pas de migration).

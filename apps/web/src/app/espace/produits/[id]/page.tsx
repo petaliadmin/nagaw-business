@@ -8,7 +8,7 @@ import {
   type UnitTemplateDto,
   UNITS,
 } from '@nagaw/shared';
-import { History, Info, Pencil } from 'lucide-react';
+import { History, Info, Pencil, Tag } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -305,6 +305,18 @@ async function Product({
             <Stat label="Code-barres" value={p.barcode ?? 'Aucun'} />
           )}
         </dl>
+        {p.kind === 'product' &&
+          (p.barcode || p.units.some((u) => u.barcode)) && (
+            <div className="mt-4">
+              <ButtonLink
+                href={`/espace/produits/${p.id}/etiquettes`}
+                variant="secondary"
+              >
+                <Tag aria-hidden className="size-5" />
+                Imprimer des étiquettes
+              </ButtonLink>
+            </div>
+          )}
       </Card>
 
       {canManage && (

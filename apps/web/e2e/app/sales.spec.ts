@@ -219,10 +219,21 @@ test('a code read by a reader puts its product straight in the cart (ADR-068)', 
   await signInAs(context, 'awa', baseURL!);
   await page.goto('/caisse');
   const search = page.getByRole('searchbox', { name: /Chercher un produit/ });
-  // An unknown code adds nothing: it only filters the list.
+  // An unknown code adds nothing to the cart: the owner is offered to add
+  // it as a new product, with the code read (ADR-078).
   await search.fill('0000000000000');
   await search.press('Enter');
-  await expect(search).toHaveValue('0000000000000');
+  const sheet = page.getByRole('dialog', { name: 'Nouveau produit' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText('0000000000000')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(search).toHaveValue('');
+  // Words are never taken for a code: they only filter the list.
+  await search.fill('savon');
+  await search.press('Enter');
+  await expect(sheet).toBeHidden();
+  await expect(search).toHaveValue('savon');
   // A reader types the code, then « Entrée »: twice, two bottles.
   await search.fill('6111234500014');
   await search.press('Enter');

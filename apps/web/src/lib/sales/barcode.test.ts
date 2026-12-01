@@ -52,6 +52,13 @@ describe('findByCode (ADR-068)', () => {
     expect(match?.option.key).toBe('stock');
   });
 
+  it('finds a box read as UPC-A when kept as EAN-13, and back (ADR-078)', () => {
+    const can = { ...soap, id: 'can', barcode: '0036000291452' };
+    expect(findByCode([can], '036000291452')?.product.id).toBe('can');
+    const upc = { ...soap, id: 'upc', barcode: '036000291452' };
+    expect(findByCode([upc], '0036000291452')?.product.id).toBe('upc');
+  });
+
   it('sells the unit whose code was read', () => {
     const match = findByCode([rice], '6111000000024');
     expect(match?.option.key).toBe('unit:sack');

@@ -14,6 +14,7 @@ import { useActionState, useState } from 'react';
 import { ActionForm } from '@/components/action-form';
 import { FormField, SelectField } from '@/components/form-field';
 import { FormMessage } from '@/components/form-message';
+import { BarcodeField } from '@/components/catalog/barcode-field';
 import { PhotoField } from '@/components/catalog/photo-field';
 import { productPhotoUrl } from '@/components/catalog/product-tile';
 import { SubmitButton } from '@/components/submit-button';
@@ -59,8 +60,11 @@ export function ProductForm({
   taxRates: TaxRateDto[];
   /** Absent on creation. */
   product?: ProductDto;
-  /** What the caisse typed for « Taper un montant » (ADR-069). */
-  prefill?: { name: string; salePrice: number | null };
+  /**
+   * What the caisse typed for « Taper un montant » (ADR-069), or the code
+   * read for a product the shop does not have yet (ADR-078).
+   */
+  prefill?: { name?: string; salePrice?: number | null; barcode?: string };
   /** « Compter son stock » from the home page (ADR-070). */
   countStock?: boolean;
 }) {
@@ -288,6 +292,7 @@ export function ProductForm({
         className="rounded-3xl bg-surface p-4"
         open={Boolean(
           (countStock && !product?.trackStock) ||
+          prefill?.barcode ||
           errors.categoryId ||
           errors.taxRateId ||
           errors.barcode ||
@@ -301,12 +306,8 @@ export function ProductForm({
         </summary>
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {!service && (
-            <FormField
-              label="Code-barres"
-              name="barcode"
-              inputMode="numeric"
-              autoComplete="off"
-              defaultValue={product?.barcode ?? ''}
+            <BarcodeField
+              defaultValue={product?.barcode ?? prefill?.barcode ?? ''}
               error={errors.barcode}
             />
           )}

@@ -2,6 +2,13 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `feat/barcode-scan`
+
+- **Scanner le code en ajoutant un produit** (ADR-078) : « Scanner » à côté du champ Code-barres (produit et unité de vente) remplit le code avec la caméra.
+- **Code inconnu à la caisse** (ADR-078) : le propriétaire ou un gérant touche « Ajouter ce produit », tape le nom et le prix, et le produit part au panier avec le code lu. Un vendeur est invité à appeler le gérant.
+- **« Créer un code »** pour un produit sans code-barres, et **« Imprimer des étiquettes »** : planche A4 de 24 étiquettes avec le code seul (sans nom ni prix), à imprimer ou enregistrer en PDF.
+- Une boîte lue en UPC-A ou en EAN-13 est reconnue dans les deux cas.
+
 ## Non publié — branche `claude/session-empreinte`
 
 - **Se reconnecter après 15 minutes hors de l'application** (ADR-077) : au retour, le code est demandé à nouveau, ou l'empreinte. Le délai est réglable en base (`session_idle_minutes`). Hors ligne, la caisse continue de vendre ; ce qui attend part après la reconnexion.

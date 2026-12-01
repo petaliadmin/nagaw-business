@@ -13,6 +13,7 @@ import { Scale } from 'lucide-react';
 import { useConfirmedSubmit } from '@/components/ui/confirm-dialog';
 import { useActionState, useId, useState } from 'react';
 import { ActionForm } from '@/components/action-form';
+import { BarcodeField } from '@/components/catalog/barcode-field';
 import { FormField } from '@/components/form-field';
 import { FormMessage } from '@/components/form-message';
 import { SubmitButton } from '@/components/submit-button';
@@ -215,11 +216,9 @@ function AddUnitForm({
           }
           error={errors.salePrice}
         />
-        <FormField
+        <BarcodeField
           id={`${ids}-barcode`}
           label="Code-barres de cette unité (facultatif)"
-          name="barcode"
-          inputMode="numeric"
           error={errors.barcode}
         />
       </div>

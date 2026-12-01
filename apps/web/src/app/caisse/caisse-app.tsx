@@ -28,6 +28,7 @@ import { Alert } from '@/components/ui/alert';
 import { buttonClasses } from '@/components/ui/button-styles';
 import {
   addLocalCustomer,
+  addLocalProduct,
   clearShopCopy,
   correctStockLocally,
   dismissRejected,
@@ -52,6 +53,10 @@ import { classifyAnswer } from '@/lib/offline/delivery';
 import { lineLabel } from '@/lib/sales/cart';
 import { Checkout, type SaleDraft } from './checkout';
 import { LocalTicketView } from './local-ticket';
+import type {
+  CreateProductResult,
+  NewProductValues,
+} from './new-product-sheet';
 
 /**
  * The phone is the reference (ADR-053): the checkout opens from what it
@@ -340,6 +345,9 @@ function asSale(ticket: LocalTicket): SaleDto {
 }
 
 /** Said when the phone has no network at the moment of writing. */
+const NO_NETWORK_PRODUCT =
+  'Pas de connexion internet : le produit n’est pas enregistré. Réessayez quand le réseau revient.';
+
 const NO_NETWORK =
   'Pas de connexion internet : rien n’est enregistré. Pour l’instant, la caisse demande internet. Votre panier est gardé : validez à nouveau quand le réseau revient.';
 
@@ -857,6 +865,46 @@ export function CaisseApp() {
     return { ok: true, customer };
   }
 
+  /**
+   * A code no product has, added by a manager at the counter (ADR-078):
+   * created on the server at once (the caisse needs internet, ADR-057),
+   * then kept on the phone to be sold right away.
+   */
+  async function onCreateProduct(
+    values: NewProductValues,
+  ): Promise<CreateProductResult> {
+    if (!navigator.onLine) return { ok: false, message: NO_NETWORK_PRODUCT };
+    let response: Response;
+    try {
+      response = await fetch('/caisse/produit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          organizationId: snapshot.organizationId,
+          ...values,
+          clientOperationId: crypto.randomUUID(),
+        }),
+      });
+    } catch (error) {
+      console.warn('Produit non enregistré : pas de réseau', error);
+      return { ok: false, message: NO_NETWORK_PRODUCT };
+    }
+    if (!response.ok)
+      return {
+        ok: false,
+        message: `Produit non enregistré : ${await errorOf(response)}.`,
+      };
+    const product = (await response.json()) as ProductDto;
+    try {
+      await addLocalProduct(snapshot.organizationId, product);
+    } catch (error) {
+      // On the server already: the next refresh brings it to the phone.
+      console.error('Produit non gardé sur le téléphone', error);
+    }
+    await reloadSnapshot();
+    return { ok: true, product };
+  }
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 flex min-h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-line bg-canvas px-4 pt-[env(safe-area-inset-top)] print:hidden">
@@ -1038,6 +1086,10 @@ export function CaisseApp() {
             onRecord={onRecord}
             onCreateCustomer={onCreateCustomer}
             onCorrectStock={onCorrectStock}
+            canAddProducts={
+              role !== undefined && roleHasPermission(role, 'catalog.manage')
+            }
+            onCreateProduct={onCreateProduct}
             scanRequests={scanRequests}
           />
         </div>
