@@ -1192,5 +1192,6 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 - **Fait** : `addByCode` (caisse) n'ajoute rien quand le produit, dans la même unité, est déjà au panier ; un produit à prix tapé scanné entre au prix de sa fiche sans ouvrir la saisie ; le scanner passe son cadre au vert avec une coche 1,5 s quand le code est pris (`data-validated`).
 - **Bouton scanner** (liste des produits, boutiques qui vendent des articles) : `ScanNewProductButton` ouvre le scanner puis `/espace/produits/nouveau?code=…` ; la page cherche le code (`GET /products?q=`) et annonce le produit qui l’a déjà.
+- **Bip et vibration** : `lib/sales/beep.ts` (`signalScan`, `unlockBeep`), appelé par le scanner caméra à chaque code lu ; testé par `beep.test.ts`.
 - **Tests** : `e2e/app/products.spec.ts` (bouton présent, code déjà connu annoncé, code nouveau prérempli) ; `e2e/app/sales.spec.ts` (code relu par un lecteur : quantité 1 et message « déjà dans le panier » ; cadre validé à la lecture caméra).
 - **Problèmes connus / non fait** : non essayé sur un vrai téléphone ni avec un vrai lecteur depuis le poste de développement.

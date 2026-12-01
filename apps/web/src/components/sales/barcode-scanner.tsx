@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { buttonClasses } from '@/components/ui/button-styles';
 import { isNewRead, type LastSeen } from '@/lib/sales/barcode';
+import { signalScan, unlockBeep } from '@/lib/sales/beep';
 
 /** What the caisse did with a code: told on screen and to screen readers. */
 export interface ScanOutcome {
@@ -109,6 +110,10 @@ export function BarcodeScanner({
     let last: LastSeen | null = null;
     let shown: ReturnType<typeof setTimeout> | undefined;
 
+    // Opened by a touch: the sound may start now (phones ask for one).
+    unlockBeep();
+    window.addEventListener('pointerdown', unlockBeep, { once: true });
+
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
         setProblem(
@@ -154,10 +159,12 @@ export function BarcodeScanner({
             if (fresh) {
               const result = handle.current(code);
               setOutcome(result);
+              // Felt and heard, like a shop reader: the eyes stay on the box.
+              signalScan(result.ok);
               if (result.ok) {
-                navigator.vibrate?.(60);
                 setValidated(true);
                 clearTimeout(shown);
+                window.removeEventListener('pointerdown', unlockBeep);
                 shown = setTimeout(() => setValidated(false), VALIDATED_MS);
               }
             }
