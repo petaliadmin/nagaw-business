@@ -171,9 +171,7 @@ async function Products({ searchParams }: PageProps<'/espace/produits'>) {
                 <Plus aria-hidden className="size-5" />
                 Ajouter un {CATALOG_NOUNS[offer]}
               </ButtonLink>
-              {sellsGoods(offer) && (
-                <ScanNewProductButton noun={CATALOG_NOUNS[offer]} />
-              )}
+              {sellsGoods(offer) && <ScanNewProductButton />}
             </div>
           ) : undefined
         }
