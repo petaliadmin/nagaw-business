@@ -163,8 +163,8 @@ describe('Accounts of goods and services', () => {
         200,
       )
     ).body;
-    // Sales only: the invoice is not a sale of the caisse.
-    expect(stats.byKind).toEqual({ product: 1000, service: 6000 });
+    // The invoice paid counts too (ADR-080): its free line as a service.
+    expect(stats.byKind).toEqual({ product: 2000, service: 9000 });
     expect(stats.byKind.product + stats.byKind.service).toBe(stats.revenue);
   });
 

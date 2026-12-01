@@ -76,6 +76,10 @@ test('an invoice is drafted, issued with its number, paid in part', async ({
   const pdf = await page.request.get(`${page.url()}/pdf`);
   expect(pdf.headers()['content-type']).toBe('application/pdf');
 
+  // The money received counts in the figures, the day it came (ADR-080).
+  await page.goto('/espace/statistiques');
+  await expect(page.getByText('Dont factures payées (1)')).toBeVisible();
+
   await page.goto('/espace/factures/liste');
   const list = page.getByRole('list', { name: 'Liste des factures' });
   await expect(list).toContainText(`Facture F-${YEAR}-0001`);

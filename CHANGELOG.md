@@ -2,6 +2,10 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/factures-chiffre-affaires`
+
+- **Factures payées dans le chiffre d’affaires** (ADR-080) : à l’Accueil, dans les Statistiques et la comparaison des boutiques, au jour de chaque paiement ; jamais deux fois pour la facture d’une vente.
+
 ## Non publié — branche `claude/scan-panier`
 
 - **Pas de doublon au panier** (ADR-079) : un code scanné dont le produit est déjà au panier n’ajoute rien ; la quantité se change dans le panier.

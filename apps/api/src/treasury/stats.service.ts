@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  computeDocumentTotals,
   PAYMENT_METHODS,
   roleHasPermission,
   shareBasisPoints,
@@ -21,6 +22,8 @@ import { addDays, TreasuryService } from './treasury.service.js';
  * Sales figures of a period (ADR-027). A sale belongs to the calendar day
  * of its `occurred_at` in the shop's time zone; cancelled sales count for
  * nothing. A line's share of the discount is in proportion of its amount.
+ * The invoices paid count in the revenue on the day of each payment, like
+ * in the treasury (ADR-080); a payment copied from a sale is that sale.
  */
 @Injectable()
 export class StatsService {
@@ -50,7 +53,7 @@ export class StatsService {
     const inPeriod = sql`s.organization_id = ${organizationId} and s.status = 'completed'
       and (s.occurred_at at time zone ${timeZone})::date between ${from} and ${to}`;
 
-    const [totals, methods, days, margin, top, slow, expenses, kinds] =
+    const [totals, methods, days, margin, top, slow, expenses, kinds, paid] =
       await Promise.all([
         sql<{ count: string; revenue: string; discount: string; tax: string }>`
         select count(*) as count, coalesce(sum(total), 0) as revenue,
@@ -117,11 +120,13 @@ export class StatsService {
           join app.products p on p.organization_id = l.organization_id and p.id = l.product_id
          where ${inPeriod}
          group by p.kind`.execute(db),
+        this.invoicePayments(organizationId, from, to),
       ]);
 
     const row = totals.rows[0]!;
     const count = toNumber(row.count);
-    const revenue = toNumber(row.revenue);
+    const salesRevenue = toNumber(row.revenue);
+    const revenue = salesRevenue + paid.amount;
     const costedRevenue = toNumber(margin.rows[0]!.costed_revenue);
     const byMethod = Object.fromEntries(
       PAYMENT_METHODS.map((m) => [m, 0]),
@@ -129,14 +134,18 @@ export class StatsService {
     for (const m of methods.rows) byMethod[m.method] = toNumber(m.amount);
     const byKind: Record<ProductKind, number> = { product: 0, service: 0 };
     for (const k of kinds.rows) byKind[k.kind] = toNumber(k.revenue);
+    byKind.product += paid.byKind.product;
+    byKind.service += paid.byKind.service;
     return {
       from,
       to,
       salesCount: count,
       revenue,
+      salesRevenue,
+      invoices: { count: paid.count, amount: paid.amount },
       discount: toNumber(row.discount),
       taxTotal: toNumber(row.tax),
-      averageBasket: count === 0 ? 0 : Math.round(revenue / count),
+      averageBasket: count === 0 ? 0 : Math.round(salesRevenue / count),
       margin: {
         amount: costedRevenue - toNumber(margin.rows[0]!.cost),
         costedRevenue,
@@ -146,7 +155,7 @@ export class StatsService {
       byKind,
       days: days.rows.map((d) => ({
         day: d.day,
-        revenue: toNumber(d.revenue),
+        revenue: toNumber(d.revenue) + (paid.byDay.get(d.day) ?? 0),
         count: toNumber(d.count),
       })),
       topProducts: top.rows.map((p) => ({
@@ -164,6 +173,91 @@ export class StatsService {
       })),
       expenses: toNumber(expenses.rows[0]!.amount),
     };
+  }
+
+  /**
+   * The invoice payments of the period (ADR-080), not those copied from a
+   * sale: their total, the invoices they pay, by day, and shared between
+   * products and services like in the accounts (ADR-046: a free line is a
+   * service).
+   */
+  private async invoicePayments(
+    organizationId: string,
+    from: string,
+    to: string,
+  ): Promise<{
+    count: number;
+    amount: number;
+    byDay: Map<string, number>;
+    byKind: Record<ProductKind, number>;
+  }> {
+    const db = this.database.db;
+    const { rows } = await sql<{
+      invoice_id: string;
+      day: string;
+      amount: string;
+    }>`
+      select invoice_id, paid_on::text as day, sum(amount) as amount
+        from app.invoice_payments
+       where organization_id = ${organizationId} and not from_sale
+         and paid_on between ${from} and ${to}
+       group by invoice_id, paid_on`.execute(db);
+    const byDay = new Map<string, number>();
+    const byKind: Record<ProductKind, number> = { product: 0, service: 0 };
+    if (rows.length === 0) return { count: 0, amount: 0, byDay, byKind };
+
+    const invoiceIds = [...new Set(rows.map((r) => r.invoice_id))];
+    const invoices = await db
+      .selectFrom('app.invoices')
+      .select(['id', 'lines'])
+      .where('organization_id', '=', organizationId)
+      .where('id', 'in', invoiceIds)
+      .execute();
+    const productIds = [
+      ...new Set(
+        invoices.flatMap((i) => i.lines.flatMap((l) => l.productId ?? [])),
+      ),
+    ];
+    const kinds = new Map(
+      productIds.length === 0
+        ? []
+        : (
+            await db
+              .selectFrom('app.products')
+              .select(['id', 'kind'])
+              .where('organization_id', '=', organizationId)
+              .where('id', 'in', productIds)
+              .execute()
+          ).map((p) => [p.id, p.kind]),
+    );
+    const services = new Map<string, number>();
+    for (const invoice of invoices) {
+      const { lineTotals } = computeDocumentTotals(invoice.lines, 0);
+      let goods = 0;
+      let service = 0;
+      invoice.lines.forEach((line, index) => {
+        const total = lineTotals[index] ?? 0;
+        if (line.productId && kinds.get(line.productId) === 'product')
+          goods += total;
+        else service += total;
+      });
+      // The share of services in what the invoice sells.
+      services.set(
+        invoice.id,
+        goods + service > 0 ? service / (goods + service) : 1,
+      );
+    }
+
+    let amount = 0;
+    for (const row of rows) {
+      const value = toNumber(row.amount);
+      amount += value;
+      byDay.set(row.day, (byDay.get(row.day) ?? 0) + value);
+      const service = Math.round(value * (services.get(row.invoice_id) ?? 1));
+      byKind.service += service;
+      byKind.product += value - service;
+    }
+    return { count: invoiceIds.length, amount, byDay, byKind };
   }
 
   /**
@@ -196,11 +290,16 @@ export class StatsService {
           count: string;
         }>`
           select coalesce(sum(total) filter (where d = ${day}), 0) as today_revenue,
-                 count(*) filter (where d = ${day}) as today_count,
+                 count(*) filter (where sale and d = ${day}) as today_count,
                  coalesce(sum(total) filter (where d between ${from} and ${to}), 0) as revenue,
-                 count(*) filter (where d between ${from} and ${to}) as count
-            from (select total, (occurred_at at time zone ${shop.timezone})::date as d
-                    from app.sales where organization_id = ${shop.id} and status = 'completed') s`.execute(
+                 count(*) filter (where sale and d between ${from} and ${to}) as count
+            from (select total, (occurred_at at time zone ${shop.timezone})::date as d, true as sale
+                    from app.sales where organization_id = ${shop.id} and status = 'completed'
+                  union all
+                  -- The invoices paid, on the day of the payment (ADR-080).
+                  select amount, paid_on, false
+                    from app.invoice_payments
+                   where organization_id = ${shop.id} and not from_sale) s`.execute(
           db,
         );
         const r = rows[0]!;

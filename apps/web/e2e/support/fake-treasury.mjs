@@ -238,8 +238,16 @@ export function shopsSummary(userId, organizations, memberships, query) {
       const sales = salesState().sales.filter(
         (x) => x.organizationId === org.id && x.status === 'completed',
       );
-      const sum = (list) => ({
-        revenue: list.reduce((t, x) => t + x.total, 0),
+      // The invoices paid, on the day of the payment (ADR-080).
+      const paid = documentsState()
+        .invoices.filter((i) => i.organizationId === org.id)
+        .flatMap((i) => i.payments.filter((p) => !p.fromSale));
+      const sum = (list, inDays) => ({
+        revenue:
+          list.reduce((t, x) => t + x.total, 0) +
+          paid
+            .filter((p) => inDays(p.paidOn))
+            .reduce((t, p) => t + p.amount, 0),
         count: list.length,
       });
       return {
@@ -251,12 +259,14 @@ export function shopsSummary(userId, organizations, memberships, query) {
         ).role,
         today: sum(
           sales.filter((x) => dayIn(x.occurredAt, org.timezone) === day),
+          (d) => d === day,
         ),
         period: sum(
           sales.filter((x) => {
             const d = dayIn(x.occurredAt, org.timezone);
             return d >= from && d <= to;
           }),
+          (d) => d >= from && d <= to,
         ),
       };
     });
@@ -624,7 +634,17 @@ export async function handleTreasury(ctx) {
         d <= to
       );
     });
-    const revenue = sales.reduce((t, x) => t + x.total, 0);
+    const salesRevenue = sales.reduce((t, x) => t + x.total, 0);
+    // The invoices paid in the period, on the day of each payment (ADR-080).
+    const invoicePaid = documentsState()
+      .invoices.filter((i) => i.organizationId === orgId)
+      .flatMap((i) =>
+        i.payments
+          .filter((p) => !p.fromSale && p.paidOn >= from && p.paidOn <= to)
+          .map((p) => ({ invoice: i, day: p.paidOn, amount: p.amount })),
+      );
+    const invoiced = invoicePaid.reduce((t, p) => t + p.amount, 0);
+    const revenue = salesRevenue + invoiced;
     const byMethod = Object.fromEntries(PAYMENT_METHODS.map((m) => [m, 0]));
     for (const x of sales)
       for (const p of x.payments) byMethod[p.method] += p.amount;
@@ -633,7 +653,11 @@ export async function handleTreasury(ctx) {
       const ofDay = sales.filter((x) => dayIn(x.occurredAt, timeZone) === d);
       days.push({
         day: d,
-        revenue: ofDay.reduce((t, x) => t + x.total, 0),
+        revenue:
+          ofDay.reduce((t, x) => t + x.total, 0) +
+          invoicePaid
+            .filter((p) => p.day === d)
+            .reduce((t, p) => t + p.amount, 0),
         count: ofDay.length,
       });
     }
@@ -665,6 +689,14 @@ export async function handleTreasury(ctx) {
           cost += Math.round(l.quantity * product.purchasePrice);
         }
       }
+    // A free line is a service, like in the accounts (ADR-046).
+    for (const p of invoicePaid) {
+      const goods = p.invoice.lines.every((l) => {
+        const product = catalog.products.find((x) => x.id === l.productId);
+        return product && (product.kind ?? 'product') === 'product';
+      });
+      byKind[goods ? 'product' : 'service'] += p.amount;
+    }
     const stockOf = (id) =>
       catalog.movements
         .filter((m) => m.productId === id)
@@ -674,9 +706,14 @@ export async function handleTreasury(ctx) {
       to,
       salesCount: sales.length,
       revenue,
+      salesRevenue,
+      invoices: {
+        count: new Set(invoicePaid.map((p) => p.invoice.id)).size,
+        amount: invoiced,
+      },
       discount: sales.reduce((t, x) => t + x.discount, 0),
       taxTotal: sales.reduce((t, x) => t + x.taxTotal, 0),
-      averageBasket: sales.length ? Math.round(revenue / sales.length) : 0,
+      averageBasket: sales.length ? Math.round(salesRevenue / sales.length) : 0,
       margin: {
         amount: costedRevenue - cost,
         costedRevenue,

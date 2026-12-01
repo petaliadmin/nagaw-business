@@ -458,11 +458,15 @@ describe('Treasury and statistics', () => {
         )
       ).body;
       // Kept: 1 500 + 750 + 500 (credit) + 500; the cancelled 1 000 is not.
+      // The invoice paid by cheque (2 000) is in the revenue (ADR-080); the
+      // one copied from a sale is that sale, counted once.
       expect(stats).toMatchObject({
         from: day,
         to: day,
         salesCount: 4,
-        revenue: 3250,
+        salesRevenue: 3250,
+        invoices: { count: 1, amount: 2000 },
+        revenue: 5250,
         averageBasket: 813,
       });
       expect(stats.byMethod).toEqual({
@@ -475,10 +479,11 @@ describe('Treasury and statistics', () => {
       expect(stats.margin).toEqual({
         amount: 1000,
         costedRevenue: 2500,
-        coverageBasisPoints: 7692,
+        coverageBasisPoints: 4761,
       });
-      expect(stats.byKind).toEqual({ product: 3250, service: 0 });
-      expect(stats.days).toEqual([{ day, revenue: 3250, count: 4 }]);
+      // « Livraison », a free line of the invoice, is a service (ADR-046).
+      expect(stats.byKind).toEqual({ product: 3250, service: 2000 });
+      expect(stats.days).toEqual([{ day, revenue: 5250, count: 4 }]);
       expect(stats.topProducts[0]).toMatchObject({
         productId: water.id,
         quantity: 5,
@@ -496,7 +501,7 @@ describe('Treasury and statistics', () => {
           `/stats/summary?to=${day}&from=2026-01-01`,
         ).expect(200)
       ).body;
-      expect(week.days.at(-1)).toEqual({ day, revenue: 3250, count: 4 });
+      expect(week.days.at(-1)).toEqual({ day, revenue: 5250, count: 4 });
       await get(
         alice,
         acmeId,
@@ -524,7 +529,7 @@ describe('Treasury and statistics', () => {
       ]);
       expect(shops[0]).toMatchObject({
         role: 'owner',
-        today: { revenue: 3250, count: 4 },
+        today: { revenue: 5250, count: 4 },
         currency: 'XOF',
       });
       expect(shops[1].today).toEqual({ revenue: 0, count: 0 });

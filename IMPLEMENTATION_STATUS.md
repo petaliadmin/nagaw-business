@@ -1195,3 +1195,9 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Bip et vibration** : `lib/sales/beep.ts` (`signalScan`, `unlockBeep`), appelé par le scanner caméra à chaque code lu ; testé par `beep.test.ts`.
 - **Tests** : `e2e/app/products.spec.ts` (bouton présent, code déjà connu annoncé, code nouveau prérempli) ; `e2e/app/sales.spec.ts` (code relu par un lecteur : quantité 1 et message « déjà dans le panier » ; cadre validé à la lecture caméra).
 - **Problèmes connus / non fait** : non essayé sur un vrai téléphone ni avec un vrai lecteur depuis le poste de développement.
+
+## Factures payées dans le chiffre d'affaires (ADR-080)
+
+- **Fait** : `StatsService.summary` et `shops` ajoutent les paiements de factures hors `from_sale`, au jour de `paid_on` ; part produits / services selon les lignes ; `salesRevenue` et `invoices` dans `StatsSummaryDto` ; Accueil (« · N facture(s) payée(s) ») et Statistiques (« Dont factures payées (N) »).
+- **Tests** : `stats-invoices.integration-spec.ts` (jour de chaque paiement, facture d'une vente comptée une fois, comparaison des boutiques, isolation) ; `treasury.integration-spec.ts` et `accounting-services.integration-spec.ts` mis à jour ; `e2e/app/invoices.spec.ts` (Statistiques après un paiement).
+- **Constat sur la facture signalée** (Pétalia, F-2026-0001) : son paiement Wave de 60 000 F est daté du 30/11, la veille de la facture ; il compte donc le 30/11.

@@ -900,7 +900,7 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
 - **Statut** : **Proposée**, livrée sur la branche `profils-affichage` (demande du propriétaire du 2026-11-23, reportée par ADR-067).
 - **Contexte** : un salon qui vend aussi des produits de soin veut savoir ce que rapportent ses prestations et ce que rapportent ses produits ; l'Accueil ne donnait qu'un chiffre d'affaires.
 - **Décision** :
-  - `StatsSummaryDto.byKind` : chiffre d'affaires des produits et des services de la période, chaque ligne après la remise de sa vente (même calcul que les produits les plus vendus) ; ventes de la caisse seulement, les factures restant dans la comptabilité (ADR-046) ;
+  - `StatsSummaryDto.byKind` : chiffre d'affaires des produits et des services de la période, chaque ligne après la remise de sa vente (même calcul que les produits les plus vendus) ; ventes de la caisse seulement, les factures restant dans la comptabilité (ADR-046) ; **modifié par ADR-080** : les factures payées y comptent aussi ;
   - la carte sombre de l'Accueil affiche « Services » et « Produits » sous le chiffre d'affaires, seulement pour une boutique qui vend les deux (ADR-047), masqués avec les autres montants.
 - **Conséquences** : aucun changement de base ; un champ de plus dans la réponse de `/stats/summary`.
 
@@ -1095,3 +1095,16 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - un produit à prix tapé scanné entre au panier **au prix actuel de sa fiche**, sans ouvrir la saisie ; le vendeur le change dans le panier s'il le souhaite. Sans prix sur la fiche, le panier affiche « Prix à taper » ;
   - code pris : le **cadre de visée passe au vert avec une coche** pendant 1,5 s, avec le message (vert, avec une coche), **un bip aigu et une courte vibration** ; code inconnu : deux bips graves et une vibration plus longue. Le son est fait par le téléphone (Web Audio), sans fichier à charger, et marche hors ligne ; il démarre au toucher qui ouvre le scanner (les téléphones l’exigent), sinon seule la vibration reste.
 - **Conséquences** : aucune migration ni changement d'API ; scanner 3 articles identiques demande de mettre la quantité à 3 dans le panier.
+
+## ADR-080 — Les factures payées comptent dans le chiffre d'affaires
+
+- **Date** : 2026-12-01
+- **Statut** : accepté (propriétaire). Modifie ADR-071 (« ventes de la caisse seulement »).
+- **Contexte** : une boutique qui facture (traiteur, décoration, prestations) enregistre une facture payée et ne la voit ni à l'Accueil ni dans les Statistiques : le chiffre d'affaires ne comptait que les ventes de la caisse, alors que la trésorerie et la comptabilité comptaient déjà le paiement.
+- **Décision** :
+  - le **chiffre d'affaires** (Accueil, Statistiques, comparaison des boutiques) ajoute aux ventes les **paiements de factures**, **au jour de chaque paiement** (`paid_on`), comme la trésorerie ; un paiement partiel compte pour son montant ;
+  - les paiements **recopiés d'une vente** (`from_sale`) ne comptent pas : la vente est déjà là, jamais deux fois ;
+  - la part produits / services d'un paiement suit les lignes de sa facture, une ligne libre comptant comme un service (ADR-046) ;
+  - restent aux **ventes de la caisse seules** : le nombre de ventes, le panier moyen, les ventes par moyen de paiement, les produits les plus vendus et les produits sans vente ; la marge dit la part du chiffre d'affaires qu'elle couvre (les factures n'ont pas de prix d'achat figé) ;
+  - `StatsSummaryDto` gagne `salesRevenue` (ventes seules) et `invoices { count, amount }` ; l'Accueil affiche « · N facture(s) payée(s) » à côté du nombre de ventes, les Statistiques « Dont factures payées (N) ».
+- **Conséquences** : aucune migration ; le chiffre d'affaires d'une période passée augmente des factures payées dans cette période ; un avoir n'annule pas un paiement déjà reçu (même règle que la trésorerie).
