@@ -1187,3 +1187,11 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Tests exécutés** (2026-12-01) : `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (shared 131, api 67, web 288), `pnpm test:integration` (301, Postgres 16 local), `pnpm build` de l'API et du web (police Google simulée : le poste n'atteint pas fonts.googleapis.com), `pnpm check:bundle`. Playwright non lancé (navigateur non téléchargeable sur le poste) : à vérifier par la CI.
 - **Problèmes connus / non fait** : pas de test de bout en bout pour les nouveaux écrans ; produit « à valider » créé par un vendeur, impression Bluetooth directe et codes à poids variable non faits (voir ADR-078) ; étiquettes non essayées sur une vraie planche ni lues par un vrai lecteur depuis le poste de développement.
 - **Configuration nécessaire** : aucune (pas de migration).
+
+## Scan sans doublon, au prix actuel, cadre vert (ADR-079)
+
+- **Fait** : `addByCode` (caisse) n'ajoute rien quand le produit, dans la même unité, est déjà au panier ; un produit à prix tapé scanné entre au prix de sa fiche sans ouvrir la saisie ; le scanner passe son cadre au vert avec une coche 1,5 s quand le code est pris (`data-validated`).
+- **Bouton scanner** (liste des produits, boutiques qui vendent des articles) : `ScanNewProductButton` ouvre le scanner puis `/espace/produits/nouveau?code=…` ; la page cherche le code (`GET /products?q=`) et annonce le produit qui l’a déjà.
+- **Bip et vibration** : `lib/sales/beep.ts` (`signalScan`, `unlockBeep`), appelé par le scanner caméra à chaque code lu ; testé par `beep.test.ts`.
+- **Tests** : `e2e/app/products.spec.ts` (bouton présent, code déjà connu annoncé, code nouveau prérempli) ; `e2e/app/sales.spec.ts` (code relu par un lecteur : quantité 1 et message « déjà dans le panier » ; cadre validé à la lecture caméra).
+- **Problèmes connus / non fait** : non essayé sur un vrai téléphone ni avec un vrai lecteur depuis le poste de développement.

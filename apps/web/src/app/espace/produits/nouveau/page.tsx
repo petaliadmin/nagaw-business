@@ -1,9 +1,12 @@
 import {
   roleHasPermission,
+  sameBarcode,
   type CategoryDto,
+  type ProductDto,
   type TaxRateDto,
 } from '@nagaw/shared';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
@@ -61,7 +64,7 @@ async function NewProduct({
     );
   }
 
-  const [categories, taxRates] = await Promise.all([
+  const [categories, taxRates, sameCode] = await Promise.all([
     apiAsUser<CategoryDto[]>(accessToken, {
       path: '/product-categories',
       organizationId: organization.id,
@@ -70,7 +73,26 @@ async function NewProduct({
       path: '/tax-rates',
       organizationId: organization.id,
     }),
+    // A scanned box the shop already sells: said before the form, with
+    // the way to that product (the API refuses the code anyway).
+    barcode
+      ? apiAsUser<ProductDto[]>(accessToken, {
+          path: `/products?${new URLSearchParams({ q: barcode })}`,
+          organizationId: organization.id,
+        })
+      : null,
   ]);
+  if (sameCode && !sameCode.ok)
+    console.warn('Recherche du code scanné indisponible', sameCode.message);
+  const known = sameCode?.ok
+    ? sameCode.data.find(
+        (p) =>
+          (p.barcode !== null && sameBarcode(p.barcode, barcode)) ||
+          p.units.some(
+            (u) => u.barcode !== null && sameBarcode(u.barcode, barcode),
+          ),
+      )
+    : undefined;
   if (!categories.ok || !taxRates.ok) {
     const failed = !categories.ok ? categories : taxRates;
     return (
@@ -86,6 +108,17 @@ async function NewProduct({
   return (
     <>
       {header}
+      {known && (
+        <Alert>
+          Le code {barcode} est déjà celui de « {known.name} ».{' '}
+          <Link
+            href={`/espace/produits/${known.id}`}
+            className="font-bold underline underline-offset-4"
+          >
+            Voir ce produit
+          </Link>
+        </Alert>
+      )}
       <Card>
         <ProductForm
           offer={organization.offer}

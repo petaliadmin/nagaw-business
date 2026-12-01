@@ -1084,3 +1084,14 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - **écarté pour l'instant** : une table `product_barcodes` (le code du produit et ceux de ses unités de vente, ADR-038, couvrent déjà plusieurs codes et le carton) ; un produit créé par un vendeur « à valider » par le gérant (nouveau statut, droits et écran de validation : décision à part) ; l'impression directe sur imprimante Bluetooth (ADR-022) ; les codes à poids variable des balances.
 - **Tests** : `barcodes.spec.ts` (chiffre de contrôle sur des codes publiés, UPC-A et EAN-13, codes créés valides au préfixe 20, tirage sans biais) ; `barcode-bars.test.ts` (barres EAN-13 et Code 128 comparées à un encodeur indépendant, python-barcode) ; `barcode.test.ts` (UPC-A lu, EAN-13 gardé, et l'inverse).
 - **Conséquences** : aucune migration ni changement d'API ; nouvelle route web `POST /caisse/produit`, qui passe par l'API (droits, offre, unicité vérifiés par le serveur).
+
+## ADR-079 — Un code lu n'entre qu'une fois au panier, au prix actuel
+
+- **Date** : 2026-12-01
+- **Statut** : accepté (propriétaire)
+- **Contexte** : la caméra voit une boîte plusieurs fois et un vendeur peut viser deux fois le même article : le panier recevait des doublons. Un produit à prix tapé (ADR-069) ouvrait la saisie du prix à chaque scan, ce qui casse l'enchaînement des scans. Et le vendeur ne voyait pas clairement que le code avait été lu.
+- **Décision** :
+  - un code lu (caméra ou lecteur branché) dont le produit, dans la même unité, est **déjà au panier n'ajoute rien** : « … est déjà dans le panier. Changez la quantité dans le panier. ». La quantité se change dans le panier (+ / −). Remplace, pour le scan, le « deux lectures, deux bouteilles » d'ADR-068 ; le toucher d'un produit dans la liste ajoute toujours 1 ;
+  - un produit à prix tapé scanné entre au panier **au prix actuel de sa fiche**, sans ouvrir la saisie ; le vendeur le change dans le panier s'il le souhaite. Sans prix sur la fiche, le panier affiche « Prix à taper » ;
+  - code pris : le **cadre de visée passe au vert avec une coche** pendant 1,5 s, avec le message (vert, avec une coche), **un bip aigu et une courte vibration** ; code inconnu : deux bips graves et une vibration plus longue. Le son est fait par le téléphone (Web Audio), sans fichier à charger, et marche hors ligne ; il démarre au toucher qui ouvre le scanner (les téléphones l’exigent), sinon seule la vibration reste.
+- **Conséquences** : aucune migration ni changement d'API ; scanner 3 articles identiques demande de mettre la quantité à 3 dans le panier.

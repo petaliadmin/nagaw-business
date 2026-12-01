@@ -234,20 +234,26 @@ test('a code read by a reader puts its product straight in the cart (ADR-068)', 
   await search.press('Enter');
   await expect(sheet).toBeHidden();
   await expect(search).toHaveValue('savon');
-  // A reader types the code, then « Entrée »: twice, two bottles.
+  // A reader types the code, then « Entrée »: the bottle is in the cart.
   await search.fill('6111234500014');
   await search.press('Enter');
   await expect(search).toHaveValue('');
   await expect(
     page.getByText('Eau minérale 1,5 L ajouté au panier.'),
   ).toBeAttached();
+  // Read again: never twice in the cart, the quantity is changed there.
   await search.fill('6111234500014');
   await search.press('Enter');
+  await expect(
+    page.getByText(
+      'Eau minérale 1,5 L est déjà dans le panier. Changez la quantité dans le panier.',
+    ),
+  ).toBeAttached();
   await openPayment(page, isMobile);
   const cart = page.getByRole('list', { name: 'Articles du panier' });
   await expect(
     cart.getByLabel('Eau minérale 1,5 L', { exact: true }),
-  ).toHaveValue('2');
+  ).toHaveValue('1');
 });
 
 /** The bars of EAN-13 6111234500014, the water's code in the fake shop. */
@@ -349,6 +355,8 @@ test('the camera reads a barcode and its product goes in the cart once (ADR-068)
     'Eau minérale 1,5 L ajouté au panier.',
     { timeout: 15_000 },
   );
+  // The frame turns green, with a check: the code is taken.
+  await expect(sheet.locator('[data-validated]')).toBeAttached();
   // Still in view two seconds later: counted once, not again.
   await page.waitForTimeout(2_000);
   await sheet.getByRole('button', { name: 'Terminé' }).click();

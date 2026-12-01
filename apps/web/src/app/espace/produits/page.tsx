@@ -22,6 +22,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ProductFilters } from '@/components/catalog/product-filters';
 import { ProductTile } from '@/components/catalog/product-tile';
+import { ScanNewProductButton } from '@/components/catalog/scan-new-product';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -165,10 +166,13 @@ async function Products({ searchParams }: PageProps<'/espace/produits'>) {
         }
         actions={
           canManage ? (
-            <ButtonLink href="/espace/produits/nouveau">
-              <Plus aria-hidden className="size-5" />
-              Ajouter un {CATALOG_NOUNS[offer]}
-            </ButtonLink>
+            <div className="flex items-center gap-2">
+              <ButtonLink href="/espace/produits/nouveau">
+                <Plus aria-hidden className="size-5" />
+                Ajouter un {CATALOG_NOUNS[offer]}
+              </ButtonLink>
+              {sellsGoods(offer) && <ScanNewProductButton />}
+            </div>
           ) : undefined
         }
       />
