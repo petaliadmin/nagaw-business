@@ -10,6 +10,8 @@ import { isNewRead, type LastSeen } from '@/lib/sales/barcode';
 export interface ScanOutcome {
   ok: boolean;
   message: string;
+  /** What to do next, offered under the message (« Ajouter ce produit »). */
+  action?: { label: string; run: () => void };
 }
 
 /** The codes found on products: shop barcodes, then QR codes. */
@@ -68,10 +70,12 @@ export function BarcodeScanner({
   open,
   onClose,
   onCode,
+  title = 'Scanner un produit',
 }: {
   open: boolean;
   onClose: () => void;
   onCode: (code: string) => ScanOutcome;
+  title?: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -161,7 +165,7 @@ export function BarcodeScanner({
   }, [open]);
 
   return (
-    <BottomSheet open={open} title="Scanner un produit" onClose={onClose}>
+    <BottomSheet open={open} title={title} onClose={onClose}>
       {problem ? (
         <p
           role="alert"
@@ -198,6 +202,15 @@ export function BarcodeScanner({
         <ScanLine aria-hidden className="size-5 shrink-0" />
         {outcome?.message ?? 'Visez le code-barres ou le QR code du produit.'}
       </p>
+      {outcome?.action && (
+        <button
+          type="button"
+          onClick={outcome.action.run}
+          className={buttonClasses('secondary', 'w-full')}
+        >
+          {outcome.action.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={onClose}

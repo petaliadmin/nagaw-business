@@ -32,12 +32,17 @@ async function NewProduct({
     typeof value === 'string' ? value : '';
   const name = one(params.nom).trim().slice(0, 120);
   const price = Number(one(params.prix));
-  const prefill = name
-    ? {
-        name,
-        salePrice: Number.isInteger(price) && price > 0 ? price : null,
-      }
-    : undefined;
+  // A code read at the caisse for a product the shop does not have yet
+  // (ADR-078); the API checks it like a typed one.
+  const barcode = one(params.code).trim().slice(0, 32);
+  const prefill =
+    name || barcode
+      ? {
+          name,
+          salePrice: Number.isInteger(price) && price > 0 ? price : null,
+          barcode,
+        }
+      : undefined;
   const header = (
     <PageHeader
       title={`Ajouter un ${CATALOG_NOUNS[organization.offer]}`}

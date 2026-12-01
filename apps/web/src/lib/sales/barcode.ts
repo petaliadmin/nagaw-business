@@ -1,4 +1,5 @@
 import {
+  canonicalBarcode,
   sellingOptionsOf,
   type ProductDto,
   type SellingOption,
@@ -14,18 +15,21 @@ export interface CodeMatch {
  * The product a code names, read by a reader or the camera (barcode or QR
  * code holding the same text). The product's own code sells its stock
  * unit; a unit's code (« carton de 24 ») sells that unit (ADR-038). Codes
- * are unique in a shop, products and units together.
+ * are unique in a shop, products and units together. A UPC-A and its
+ * EAN-13 (the same digits after a 0) name the same box (ADR-078).
  */
 export function findByCode(
   products: readonly ProductDto[],
   raw: string,
 ): CodeMatch | null {
-  const code = raw.trim();
+  const code = canonicalBarcode(raw);
   if (code === '') return null;
+  const named = (barcode: string | null) =>
+    barcode !== null && canonicalBarcode(barcode) === code;
   for (const product of products) {
     const options = sellingOptionsOf(product);
-    if (product.barcode === code) return { product, option: options[0]! };
-    const unit = product.units.find((u) => u.barcode === code);
+    if (named(product.barcode)) return { product, option: options[0]! };
+    const unit = product.units.find((u) => named(u.barcode));
     if (!unit) continue;
     const option = options.find((o) => o.productUnitId === unit.id);
     if (option) return { product, option };

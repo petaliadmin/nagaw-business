@@ -392,6 +392,31 @@ export async function addLocalCustomer(
   notify();
 }
 
+/**
+ * A product just added from the caisse (ADR-078): already on the server,
+ * kept in the phone's copy so the caisse sells it before the next refresh.
+ */
+export async function addLocalProduct(
+  organizationId: string,
+  product: ProductDto,
+): Promise<void> {
+  await transact([STORES.snapshots], 'readwrite', async (tx) => {
+    const snapshot = await idb.get<ShopSnapshot>(
+      tx,
+      STORES.snapshots,
+      organizationId,
+    );
+    if (!snapshot) throw new Error('Boutique absente de ce téléphone');
+    await idb.put(tx, STORES.snapshots, {
+      ...snapshot,
+      products: [
+        ...snapshot.products.filter((p) => p.id !== product.id),
+        product,
+      ],
+    });
+  });
+}
+
 export async function readTicket(
   clientOperationId: string,
 ): Promise<LocalTicket | null> {

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  canonicalBarcode,
   displayPriceOf,
   formatAmount,
   MOBILE_MONEY_PROVIDERS,
@@ -79,6 +80,11 @@ import {
 import { OperatorLogo } from '@/components/sales/operator-logo';
 import { findByCode } from '@/lib/sales/barcode';
 import { SaleSteps } from './sale-steps';
+import {
+  NewProductSheet,
+  type CreateProductResult,
+  type NewProductValues,
+} from './new-product-sheet';
 import { cashSuggestions } from '@/lib/sales/cash';
 import { PAYMENT_LABELS, PROVIDER_LABELS } from '@/lib/sales/labels';
 
@@ -642,6 +648,9 @@ export interface SaleDraft {
   cashReceived: number | null;
 }
 
+/** What a barcode reader types: a GTIN, 8 to 14 digits (ADR-078). */
+const READER_CODE = /^\d{8,14}$/;
+
 /**
  * The checkout screen (Phase 10). It knows nothing of the network: the
  * offline checkout (/caisse) records the sale on the device and sends it
@@ -657,8 +666,16 @@ export function Checkout({
   onRecord,
   onCreateCustomer,
   onCorrectStock,
+  canAddProducts = false,
+  onCreateProduct,
   scanRequests = 0,
 }: {
+  /**
+   * Whether this person adds a product for a code nobody has (ADR-078):
+   * the owner and the managers, like in the catalogue.
+   */
+  canAddProducts?: boolean;
+  onCreateProduct?: (values: NewProductValues) => Promise<CreateProductResult>;
   /** What the shop sells, in its sentences: « produit », « service ». */
   noun: string;
   /** Goes up each time « Scanner » is touched in the header (ADR-068). */
@@ -705,6 +722,9 @@ export function Checkout({
     setScansSeen(scanRequests);
     setScanning(true);
   }
+  // A code no product has, being added as a new product (ADR-078).
+  const [newCode, setNewCode] = useState<string | null>(null);
+  const canAdd = canAddProducts && onCreateProduct !== undefined;
   const [step, setStep] = useState<'cart' | 'pay'>('cart');
   const [discountText, setDiscountText] = useState('');
   const [method, setMethod] = useState<PaymentMethod | 'split'>('cash');
@@ -885,10 +905,22 @@ export function Checkout({
   function addByCode(code: string): ScanOutcome {
     const match = findByCode(products, code);
     if (!match)
-      return {
-        ok: false,
-        message: `Code ${code} inconnu : aucun ${noun} n’a ce code.`,
-      };
+      return canAdd
+        ? {
+            ok: false,
+            message: `Code ${code} inconnu : aucun ${noun} n’a ce code.`,
+            action: {
+              label: 'Ajouter ce produit',
+              run: () => {
+                setScanning(false);
+                setNewCode(canonicalBarcode(code));
+              },
+            },
+          }
+        : {
+            ok: false,
+            message: `Code ${code} inconnu : aucun ${noun} n’a ce code. Demandez au gérant de l’ajouter.`,
+          };
     add(match.product, match.option);
     const unit =
       match.option.key === 'stock'
@@ -1653,7 +1685,15 @@ export function Checkout({
               // its product at once, like the camera (ADR-068).
               onKeyDown={(event) => {
                 if (event.key !== 'Enter') return;
-                if (!findByCode(products, query)) return;
+                if (!findByCode(products, query)) {
+                  // A reader's code that no product has (ADR-078):
+                  // digits only, typed in one go. Words stay a search.
+                  if (!canAdd || !READER_CODE.test(query.trim())) return;
+                  event.preventDefault();
+                  setNewCode(canonicalBarcode(query));
+                  setQuery('');
+                  return;
+                }
                 event.preventDefault();
                 const outcome = addByCode(query);
                 setAnnouncement(outcome.message);
@@ -1891,6 +1931,22 @@ export function Checkout({
             setAnnouncement(`${typing.product.name} : ${money(amount)}.`);
           }}
           onClose={() => setTyping(null)}
+        />
+      )}
+      {canAdd && newCode !== null && (
+        <NewProductSheet
+          code={newCode}
+          currency={currency}
+          onClose={() => setNewCode(null)}
+          onCreate={async (values) => {
+            const result = await onCreateProduct!(values);
+            if (result.ok) {
+              setNewCode(null);
+              add(result.product, sellingOptionsOf(result.product)[0]!);
+              setAnnouncement(`${result.product.name} ajouté au panier.`);
+            }
+            return result;
+          }}
         />
       )}
       <BarcodeScanner
