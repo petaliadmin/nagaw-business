@@ -1,6 +1,6 @@
 'use client';
 
-import { ScanLine } from 'lucide-react';
+import { CircleCheck, ScanLine } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { buttonClasses } from '@/components/ui/button-styles';
@@ -13,6 +13,9 @@ export interface ScanOutcome {
   /** What to do next, offered under the message (« Ajouter ce produit »). */
   action?: { label: string; run: () => void };
 }
+
+/** How long the green frame stays after a code is taken. */
+const VALIDATED_MS = 1_500;
 
 /** The codes found on products: shop barcodes, then QR codes. */
 const FORMATS = [
@@ -80,6 +83,8 @@ export function BarcodeScanner({
   const video = useRef<HTMLVideoElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
+  // A code read and taken: the frame turns green with a check, a moment.
+  const [validated, setValidated] = useState(false);
   // Each opening starts clean: no message from the last time.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -87,6 +92,7 @@ export function BarcodeScanner({
     if (open) {
       setProblem(null);
       setOutcome(null);
+      setValidated(false);
     }
   }
   // The latest handler, without restarting the camera at each cart change.
@@ -101,6 +107,7 @@ export function BarcodeScanner({
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last: LastSeen | null = null;
+    let shown: ReturnType<typeof setTimeout> | undefined;
 
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -147,7 +154,12 @@ export function BarcodeScanner({
             if (fresh) {
               const result = handle.current(code);
               setOutcome(result);
-              if (result.ok) navigator.vibrate?.(60);
+              if (result.ok) {
+                navigator.vibrate?.(60);
+                setValidated(true);
+                clearTimeout(shown);
+                shown = setTimeout(() => setValidated(false), VALIDATED_MS);
+              }
             }
           }
         }
@@ -160,6 +172,7 @@ export function BarcodeScanner({
     return () => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(shown);
       stream?.getTracks().forEach((track) => track.stop());
     };
   }, [open]);
@@ -185,8 +198,18 @@ export function BarcodeScanner({
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-x-10 top-1/2 h-24 -translate-y-1/2 rounded-2xl border-4 border-canvas/80"
-          />
+            data-validated={validated || undefined}
+            className={`pointer-events-none absolute inset-x-10 top-1/2 flex h-24 -translate-y-1/2 items-center justify-center rounded-2xl border-4 transition-colors duration-150 ${
+              validated ? 'border-sales bg-sales/15' : 'border-canvas/80'
+            }`}
+          >
+            {validated && (
+              <CircleCheck
+                className="size-14 rounded-full bg-sales text-white"
+                strokeWidth={2.5}
+              />
+            )}
+          </span>
         </div>
       )}
       <p
@@ -199,7 +222,11 @@ export function BarcodeScanner({
               : 'bg-canvas text-ink-muted'
         }`}
       >
-        <ScanLine aria-hidden className="size-5 shrink-0" />
+        {outcome?.ok ? (
+          <CircleCheck aria-hidden className="size-5 shrink-0" />
+        ) : (
+          <ScanLine aria-hidden className="size-5 shrink-0" />
+        )}
         {outcome?.message ?? 'Visez le code-barres ou le QR code du produit.'}
       </p>
       {outcome?.action && (

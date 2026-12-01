@@ -921,15 +921,32 @@ export function Checkout({
             ok: false,
             message: `Code ${code} inconnu : aucun ${noun} n’a ce code. Demandez au gérant de l’ajouter.`,
           };
-    add(match.product, match.option);
+    const { product, option } = match;
     const unit =
-      match.option.key === 'stock'
-        ? ''
-        : ` (${optionName(match.product, match.option)})`;
-    return {
-      ok: true,
-      message: `${match.product.name}${unit} ajouté au panier.`,
-    };
+      option.key === 'stock' ? '' : ` (${optionName(product, option)})`;
+    // Never twice in the cart: a code read again (the camera sees a box
+    // several times) changes nothing. The quantity is changed in the cart.
+    if (
+      cart.some(
+        (line) =>
+          line.productId === product.id && line.optionKey === option.key,
+      )
+    ) {
+      return {
+        ok: true,
+        message: `${product.name}${unit} est déjà dans le panier. Changez la quantité dans le panier.`,
+      };
+    }
+    setError(null);
+    if (product.openPrice) {
+      // The current price, without asking: the seller changes it in the
+      // cart if needed. Without a price, the cart asks for it.
+      const price = displayPriceOf(option, product.salePrice);
+      addTyped(product, option, price > 0 ? String(price) : '');
+    } else {
+      add(product, option);
+    }
+    return { ok: true, message: `${product.name}${unit} ajouté au panier.` };
   }
 
   /** One tap: the only unit at once, otherwise the choice of the unit. */
