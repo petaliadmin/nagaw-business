@@ -29,6 +29,7 @@ import {
   type InstallState,
   type IosGuide,
 } from '@/lib/pwa/install';
+import installVideos from '@/lib/pwa/install-videos.json';
 
 /** `state|dismissed`: a primitive, as useSyncExternalStore wants it. */
 function useInstall(): { state: InstallState; dismissed: boolean } {
@@ -166,11 +167,58 @@ function CopyAddress() {
   );
 }
 
+type VideoGuide = keyof typeof installVideos;
+
+function hasVideo(guide: IosGuide): guide is VideoGuide {
+  return guide in installVideos;
+}
+
+const megabytes = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+
+/**
+ * The gestures filmed, with a voice and captions (scripts/install-videos).
+ * Nothing is downloaded before « Lecture » but the picture (about 20 kB):
+ * the length and the weight are shown, the steps stay written below for
+ * whoever does not want to spend the data.
+ */
+function InstallVideo({ guide }: { guide: VideoGuide }) {
+  const { seconds, bytes, voice } = installVideos[guide];
+  const base = `/videos/installer-iphone-${guide}`;
+  return (
+    <figure className="flex flex-col items-center gap-2">
+      <video
+        controls
+        playsInline
+        preload="none"
+        poster={`${base}.webp`}
+        width={540}
+        height={720}
+        aria-label="Vidéo : installer Nagaw Business sur l’écran d’accueil"
+        className="aspect-[3/4] h-[min(42dvh,360px)] w-auto max-w-full rounded-2xl bg-brand-soft"
+      >
+        <source src={`${base}.mp4`} type="video/mp4" />
+        <track
+          kind="captions"
+          srcLang="fr"
+          label="Français"
+          src={`${base}.vtt`}
+          default
+        />
+      </video>
+      <figcaption className="text-center text-ink-muted">
+        Vidéo{voice ? ' avec voix' : ''} · {seconds} s ·{' '}
+        {megabytes.format(bytes / 1_000_000)} Mo. Ou suivez les étapes :
+      </figcaption>
+    </figure>
+  );
+}
+
 /** What to do on this iPhone or iPad, step by step. */
 function IosSteps() {
   const guide = currentIosGuide() ?? 'safari';
   return (
     <>
+      {hasVideo(guide) && <InstallVideo guide={guide} />}
       <ol className="flex flex-col gap-3">
         {STEPS[guide].map(({ icon: Icon, text }, index) => (
           <li key={index} className="flex items-center gap-3">
@@ -250,7 +298,7 @@ function InstallSheet({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="sheet fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-t-3xl bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/40 md:inset-auto md:top-1/2 md:left-1/2 md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl"
+      className="sheet fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/40 md:inset-auto md:top-1/2 md:left-1/2 md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl"
     >
       {open && (
         <div className="flex flex-col gap-4 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">

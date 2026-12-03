@@ -1,3 +1,4 @@
+import { InstallDialog } from '@/components/pwa/install-app';
 import { Logo } from '@/components/ui/logo';
 import { AuthSplash } from './splash';
 
@@ -19,6 +20,8 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
           {children}
         </div>
       </main>
+      {/* A link received by WhatsApp often lands here first. */}
+      <InstallDialog />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { JsonLd } from '@/components/json-ld';
 import { SiteFooter } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { WhatsAppButton } from '@/components/marketing/whatsapp-button';
+import { InstallDialog } from '@/components/pwa/install-app';
 import { Alert } from '@/components/ui/alert';
 import { ButtonLink } from '@/components/ui/button-link';
 import { apiPublic } from '@/lib/api/server';
@@ -700,6 +701,8 @@ export default function Home() {
 
       <SiteFooter belowFloatingButton />
       <WhatsAppButton />
+      {/* Offered on arrival, when the app is not on this device yet. */}
+      <InstallDialog />
     </div>
   );
 }

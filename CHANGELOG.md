@@ -2,6 +2,11 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/installer-des-l-accueil`
+
+- **Installation proposée dès l’arrivée sur naagaw.com** : la boîte « Installer Nagaw Business » s’ouvre sur la page d’accueil et sur les pages de connexion et d’inscription quand l’application n’est pas installée sur le téléphone. Sur Android, « Installer » ouvre directement l’installation ; sur iPhone, les gestes à faire sont montrés. Plus besoin de passer par les menus du navigateur.
+- **Vidéo d’installation sur iPhone** : sur Safari, une vidéo de 30 secondes avec voix off en français montre les gestes un par un (sous-titrée, 0,5 Mo, téléchargée seulement si on appuie sur Lecture). Les étapes écrites restent en dessous.
+
 ## Non publié — branche `claude/scan-panier`
 
 - **Pas de doublon au panier** (ADR-079) : un code scanné dont le produit est déjà au panier n’ajoute rien ; la quantité se change dans le panier.
