@@ -94,6 +94,8 @@ const DISMISSED_KEY = 'nagaw:install-dismissed';
 
 let deferred: InstallPromptEvent | null = null;
 let justInstalled = false;
+/** Chrome says the app is on this device, though opened in the browser. */
+let onDevice = false;
 let capturing = false;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
@@ -116,6 +118,33 @@ export function captureInstallPrompt(): void {
     justInstalled = true;
     changed();
   });
+  void checkInstalledOnDevice();
+}
+
+/**
+ * Asks the device itself whether the app is installed (Chrome on Android
+ * and computers, from the manifest's `related_applications`): opened in
+ * the browser, the app already on the phone is not offered again. Nothing
+ * is kept on the server: the answer is this device's. Safari on iPhone
+ * has no such question; there only the app opened from the home screen
+ * knows it is installed.
+ */
+async function checkInstalledOnDevice(): Promise<void> {
+  const related = (
+    navigator as Navigator & {
+      getInstalledRelatedApps?: () => Promise<{ platform: string }[]>;
+    }
+  ).getInstalledRelatedApps;
+  if (!related) return;
+  try {
+    const apps = await related.call(navigator);
+    if (!apps.some((app) => app.platform === 'webapp')) return;
+    onDevice = true;
+    deferred = null;
+    changed();
+  } catch (error) {
+    console.warn('Vérification de l’application installée impossible', error);
+  }
 }
 
 export function subscribeInstall(listener: () => void): () => void {
@@ -136,7 +165,7 @@ export function currentInstallState(): InstallState {
   if (typeof window === 'undefined') return 'unavailable';
   return installState({
     standalone: standalone(),
-    installed: justInstalled,
+    installed: justInstalled || onDevice,
     hasPrompt: deferred !== null,
     userAgent: navigator.userAgent,
     touchPoints: navigator.maxTouchPoints,
