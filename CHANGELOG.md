@@ -4,7 +4,7 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 
 ## Non publié — branche `claude/installer-des-l-accueil`
 
-- **Installation proposée dès l’arrivée sur naagaw.com** : la boîte « Installer Nagaw Business » s’ouvre sur la page d’accueil et sur les pages de connexion et d’inscription quand l’application n’est pas installée sur le téléphone. Sur Android, « Installer » ouvre directement l’installation ; sur iPhone, les gestes à faire sont montrés. Plus besoin de passer par les menus du navigateur.
+- **Installation proposée une fois connecté** : la boîte « Installer Nagaw Business » s’ouvre juste après la création du compte ou dès la connexion, quand l’application n’est pas installée sur le téléphone ; jamais sur le site public ni sur les pages de connexion. Sur Android, « Installer » ouvre directement l’installation ; sur iPhone, les gestes à faire sont montrés.
 - **Vidéo d’installation sur iPhone** : sur Safari, une vidéo de 30 secondes avec voix off en français montre les gestes un par un (sous-titrée, 0,5 Mo, téléchargée seulement si on appuie sur Lecture). Les étapes écrites restent en dessous.
 
 ## Non publié — branche `claude/scan-panier`
