@@ -72,3 +72,38 @@ test('already installed (opened as an app): nothing is offered', async ({
   await fireInstallPrompt(page);
   await expect(page.getByRole('dialog', INSTALL_SHEET)).toHaveCount(0);
 });
+
+test('installed on the phone but opened in Chrome: nothing is offered', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // What Chrome answers when the app of this manifest is on the device.
+  await page.addInitScript(() => {
+    Object.assign(navigator, {
+      getInstalledRelatedApps: async () => [
+        { platform: 'webapp', url: `${location.origin}/manifest.webmanifest` },
+      ],
+    });
+  });
+  await signInAs(context, 'awa', baseURL!);
+  await page.goto('/espace');
+  await fireInstallPrompt(page);
+  await expect(page.getByRole('dialog', INSTALL_SHEET)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Installer l’application' }),
+  ).toHaveCount(0);
+});
+
+test('the manifest names the app, so that Chrome can tell it is installed', async ({
+  request,
+}) => {
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest.related_applications).toEqual([
+    {
+      platform: 'webapp',
+      url: expect.stringMatching(/\/manifest\.webmanifest$/),
+    },
+  ]);
+});

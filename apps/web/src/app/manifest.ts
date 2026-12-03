@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/env';
 
 /** Makes the app installable on the home screen (ADR-020). */
 export default function manifest(): MetadataRoute.Manifest {
@@ -12,6 +13,12 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/espace',
     scope: '/',
     display: 'standalone',
+    // Lets a page of the site ask whether the app is on this device
+    // (`getInstalledRelatedApps`, Chrome): never offered twice there.
+    related_applications: [
+      { platform: 'webapp', url: `${siteUrl()}/manifest.webmanifest` },
+    ],
+    prefer_related_applications: false,
     orientation: 'portrait',
     background_color: '#f5f4f9',
     theme_color: '#ffffff',
