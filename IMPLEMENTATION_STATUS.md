@@ -1203,3 +1203,15 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Fait** : `StatsService.summary` et `shops` ajoutent les paiements de factures hors `from_sale`, au jour de `paid_on` ; part produits / services selon les lignes ; `salesRevenue` et `invoices` dans `StatsSummaryDto` ; Accueil (« · N facture(s) payée(s) ») et Statistiques (« Dont factures payées (N) »).
 - **Tests** : `stats-invoices.integration-spec.ts` (jour de chaque paiement, facture d'une vente comptée une fois, comparaison des boutiques, isolation) ; `treasury.integration-spec.ts` et `accounting-services.integration-spec.ts` mis à jour ; `e2e/app/invoices.spec.ts` (Statistiques après un paiement).
 - **Constat sur la facture signalée** (Pétalia, F-2026-0001) : son paiement Wave de 60 000 F est daté du 30/11, la veille de la facture ; il compte donc le 30/11.
+
+## Annonces sur la page de connexion, ordinateur (ADR-081)
+
+- **Statut** : **à valider par le propriétaire**.
+- **Fonctionnalités terminées** :
+  - migration `20261204090000_login_ads.sql` : `app.login_ads`, `app.login_ad_images`, `platform_settings.login_ad_rotation_seconds` (8) et `login_ad_max_shown` (5) ;
+  - `packages/shared/src/login-ads.ts` : `loginAdSchema` (https seulement, fin après début, bouton avec adresse), DTO admin et public ;
+  - API `login-ads` : `GET /public/login-ads`, `GET /public/login-ads/:id/image`, `GET|POST /admin/login-ads`, `PATCH /admin/login-ads/:id`, `POST /admin/login-ads/:id/archive`, `GET|PUT|DELETE /admin/login-ads/:id/image`, audit `login_ad.*` ;
+  - web : `(auth)/splash.tsx` affiche les annonces à la place de la présentation (points, pause, arrêt au survol et au focus, mouvement réduit respecté), `lib/login-ads.ts` (cache d'une minute, présentation si l'API ne répond pas), image servie par `/annonces/[id]` ; page `/admin/annonces` (ajouter, modifier, image, archiver, aperçu du panneau) et lien « Annonces » dans le menu de l'administration.
+- **Tests exécutés** (2026-12-04) : `login-ads.integration-spec.ts` (accès réservé, annonces du jour seulement, ordre, nombre et rythme réglables, liens refusés, image publique seulement si affichée, audit, archivage), `routes.integration-spec.ts`, `database-security.integration-spec.ts` ; `login-ads.spec.ts` (shared) ; Playwright `e2e/app/login-ads.spec.ts` (panneau sur ordinateur, caché sur téléphone, lien et image, WCAG ; ajout et archivage dans l'administration). Build web vérifié avec une police locale temporaire (le poste n'atteint pas fonts.googleapis.com).
+- **Problèmes connus / non fait** : pas de compteur de vues ni de clics ; le rythme et le nombre affiché se règlent en base (`platform_settings`), pas encore dans l'administration.
+- **Configuration nécessaire** : appliquer la migration avant de déployer l'API.

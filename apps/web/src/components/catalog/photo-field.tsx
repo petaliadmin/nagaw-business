@@ -66,6 +66,7 @@ export function PhotoField({
   legend = 'Photo (facultatif)',
   removable = true,
   logo = false,
+  fromFiles = false,
   words,
 }: {
   /** Current photo, on the edit form. */
@@ -76,6 +77,8 @@ export function PhotoField({
   removable?: boolean;
   /** A shop's logo: chosen from the files, shown whole, never cropped. */
   logo?: boolean;
+  /** Chosen from the files, never the camera (an announcement, ADR-081). */
+  fromFiles?: boolean;
   /** Its words, for an image of the shop other than the logo. */
   words?: { the: string; preview: string; choose: string };
 }) {
@@ -155,7 +158,7 @@ export function PhotoField({
               name="photo"
               type="file"
               accept="image/*"
-              capture={logo ? undefined : 'environment'}
+              capture={logo || fromFiles ? undefined : 'environment'}
               onChange={onChange}
               aria-describedby={errorId}
               className="sr-only"
