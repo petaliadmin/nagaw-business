@@ -14,17 +14,21 @@ test('the sign-in page shows the announcements in the violet panel, on a compute
 }) => {
   test.setTimeout(100_000);
   const panel = page.getByRole('region', { name: 'Annonces Nagaw' });
+  if (isMobile) {
+    // On a phone, only the sign-in: nothing to wait for or download.
+    await page.goto('/connexion');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Votre numéro' }),
+    ).toBeVisible();
+    await expect(panel).toBeHidden();
+    return;
+  }
   // The page kept from the build (before the API ran) is served once more
   // while the minute-long cache refreshes (ADR-081): the next one has them.
   await expect(async () => {
     await page.goto('/connexion');
-    await expect(panel).toBeAttached({ timeout: 2_000 });
+    await expect(panel).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 75_000 });
-  if (isMobile) {
-    // On a phone, only the sign-in: nothing to wait for or download.
-    await expect(panel).toBeHidden();
-    return;
-  }
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('Encaissez par Wave sans frais');
   // In place of the Nagaw presentation.
