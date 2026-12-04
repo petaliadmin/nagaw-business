@@ -49,13 +49,12 @@ test('the platform accepts a request to change offer', async ({
       name: 'Tableau de bord',
     }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('list', { name: '1 alerte à regarder' }),
-  ).toContainText('1 demande(s) de changement d’offre en attente.');
+  const requests = page
+    .getByRole('navigation', { name: 'À faire' })
+    .getByRole('link', { name: /Demandes d’offre/ });
+  await expect(requests).toContainText('À accepter ou refuser');
   await expectAccessible(page, 'administration');
-  await page
-    .getByRole('link', { name: 'Traiter les demandes d’offre' })
-    .click();
+  await requests.click();
   const list = page.getByRole('list', { name: 'Liste des demandes' });
   await expect(list).toContainText('Pro → Essentiel');
   await expectAccessible(page, 'demandes');
@@ -195,7 +194,8 @@ test('the platform archives an account and a shop, then restores them (ADR-074)'
   await signInAs(context, 'binta', baseURL!);
   await page.goto('/admin/comptes?q=moussa');
   await expectAccessible(page, 'comptes');
-  const accounts = page.getByRole('list', { name: 'Liste des comptes' });
+  const accounts = page.getByRole('region', { name: 'Liste des comptes' });
+  await accounts.getByText('Archiver…').click();
   await accounts.getByLabel('Pourquoi archiver ?').fill('A quitté la boutique');
   await accounts
     .getByRole('button', { name: 'Archiver le compte : moussa@acme.test' })

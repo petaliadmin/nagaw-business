@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageFallback } from '@/components/ui/page-fallback';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
+import { Table } from '@/components/ui/table';
 import { requirePlatformAdmin } from '@/lib/admin/load';
 import { apiAsUser } from '@/lib/api/server';
 import { formatContact, formatDateTime } from '@/lib/format';
@@ -20,6 +21,41 @@ import { ArchiveForm } from '../forms';
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+/**
+ * Last column of the table: why and when an archived account was closed,
+ * with the button to reopen it; for an open account, the archive form
+ * folded behind one touch so the table stays readable.
+ */
+function AccountAction({ user: u }: { user: AdminUserDto }) {
+  if (u.platformAdmin) return <span className="text-ink-muted">—</span>;
+  const who = formatContact(u.contact);
+  if (u.archived)
+    return (
+      <span className="flex min-w-56 flex-col gap-2">
+        <span className="font-semibold text-warning-ink">
+          Archivé le {formatDateTime(u.archived.at, 'UTC')} :{' '}
+          {u.archived.reason}
+        </span>
+        <ArchiveForm target="user" targetId={u.id} name={who} archived />
+      </span>
+    );
+  return (
+    <details className="min-w-56 rounded-xl open:bg-surface-muted open:p-3">
+      <summary className="inline-flex min-h-12 cursor-pointer list-none items-center font-semibold text-danger-ink underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+        Archiver…
+      </summary>
+      <div className="mt-2">
+        <ArchiveForm
+          target="user"
+          targetId={u.id}
+          name={who}
+          archived={false}
+        />
+      </div>
+    </details>
+  );
+}
 
 /** The accounts of the platform: find one, archive or reopen it (ADR-074). */
 async function Accounts({ searchParams }: Props) {
@@ -92,35 +128,45 @@ async function Accounts({ searchParams }: Props) {
           title={archived ? 'Aucun compte archivé' : 'Aucun compte trouvé'}
         />
       ) : (
-        <ul aria-label="Liste des comptes" className="flex flex-col gap-3">
-          {list.rows.map((u) => {
-            const who = formatContact(u.contact);
-            return (
-              <li
-                key={u.id}
-                className="flex flex-col gap-3 rounded-3xl bg-surface p-4"
-              >
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-bold break-all">{who}</span>
-                    {u.displayName && (
-                      <span className="text-ink-muted">{u.displayName}</span>
-                    )}
+        <Table
+          caption="Liste des comptes"
+          rowKey={(u) => u.id}
+          rows={list.rows}
+          columns={[
+            {
+              header: 'Compte',
+              cell: (u) => (
+                <span className="flex min-w-0 flex-col items-start gap-1">
+                  <span className="font-bold break-all">
+                    {formatContact(u.contact)}
                   </span>
+                  {u.displayName && (
+                    <span className="text-ink-muted">{u.displayName}</span>
+                  )}
                   {u.platformAdmin && (
                     <Badge tone="brand">Administration</Badge>
                   )}
                 </span>
-                <span className="text-ink-muted">
-                  Inscrit le {formatDateTime(u.createdAt, 'UTC')} (UTC)
+              ),
+            },
+            {
+              header: 'Inscription (UTC)',
+              cell: (u) => (
+                <span className="whitespace-nowrap">
+                  {formatDateTime(u.createdAt, 'UTC')}
                 </span>
-                {u.shops.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2">
+              ),
+            },
+            {
+              header: 'Boutiques',
+              cell: (u) =>
+                u.shops.length > 0 ? (
+                  <ul className="flex flex-col items-start gap-1">
                     {u.shops.map((shop) => (
                       <li key={shop.id}>
                         <Link
                           href={`/admin/boutiques/${shop.id}`}
-                          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-surface-muted px-3 font-semibold"
+                          className="inline-flex min-h-12 items-center font-semibold text-brand-ink underline underline-offset-4"
                         >
                           {shop.name} · {ROLE_LABELS[shop.role]}
                           {!shop.active && ' (désactivé)'}
@@ -129,26 +175,15 @@ async function Accounts({ searchParams }: Props) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-ink-muted">Aucune boutique.</p>
-                )}
-                {u.archived && (
-                  <p className="font-semibold text-warning-ink">
-                    Archivé le {formatDateTime(u.archived.at, 'UTC')} (UTC) :{' '}
-                    {u.archived.reason}
-                  </p>
-                )}
-                {!u.platformAdmin && (
-                  <ArchiveForm
-                    target="user"
-                    targetId={u.id}
-                    name={who}
-                    archived={u.archived !== null}
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  <span className="text-ink-muted">Aucune</span>
+                ),
+            },
+            {
+              header: 'Action',
+              cell: (u) => <AccountAction user={u} />,
+            },
+          ]}
+        />
       )}
       <Pagination
         path="/admin/comptes"
