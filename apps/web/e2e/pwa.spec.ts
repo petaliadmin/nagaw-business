@@ -93,3 +93,79 @@ test('public pages meet WCAG 2.2 AA (no serious violation)', async ({
     await expectAccessible(page, path);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Installation offered only once signed in (after sign-up or sign-in), never
+// on the public site nor the sign-in pages: see e2e/app/install-iphone.spec.
+// ---------------------------------------------------------------------------
+
+const INSTALL_SHEET = { name: 'Installer Nagaw Business' } as const;
+
+/** Fires a fake `beforeinstallprompt`, as Chrome does once installable. */
+async function fireInstallPrompt(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(event, {
+      prompt: async () => undefined,
+      userChoice: Promise.resolve({ outcome: 'dismissed' }),
+    });
+    window.dispatchEvent(event);
+  });
+}
+
+test.describe('arriving on the site from an iPhone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',
+  });
+
+  test('nothing is offered before signing in', async ({ page }) => {
+    for (const path of ['/', '/connexion', '/inscription']) {
+      await page.goto(path);
+      await expect(page.getByRole('main').first()).toBeVisible();
+      await expect(page.getByRole('dialog', INSTALL_SHEET), path).toHaveCount(
+        0,
+      );
+    }
+  });
+});
+
+test('the installation videos, their picture and captions are served', async ({
+  request,
+}) => {
+  for (const guide of ['safari-26', 'safari']) {
+    const base = `/videos/installer-iphone-${guide}`;
+    const video = await request.get(`${base}.mp4`, {
+      headers: { Range: 'bytes=0-1023' },
+    });
+    // Safari reads a video by ranges: it plays nothing without 206.
+    expect(video.status(), guide).toBe(206);
+    expect(video.headers()['content-type']).toContain('video/mp4');
+    const poster = await request.get(`${base}.webp`);
+    expect(poster.ok(), guide).toBe(true);
+    const captions = await request.get(`${base}.vtt`);
+    expect(captions.ok(), guide).toBe(true);
+    expect(await captions.text()).toMatch(/^WEBVTT/);
+  }
+});
+
+test.describe('arriving on the site from Android', () => {
+  test.use({
+    viewport: { width: 412, height: 915 },
+    hasTouch: true,
+    isMobile: true,
+    userAgent:
+      'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36',
+  });
+
+  test('nothing is offered before signing in, even when Chrome could install', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await fireInstallPrompt(page);
+    await expect(page.getByRole('dialog', INSTALL_SHEET)).toHaveCount(0);
+  });
+});

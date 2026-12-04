@@ -6,6 +6,12 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 
 - **Factures payées dans le chiffre d’affaires** (ADR-080) : à l’Accueil, dans les Statistiques et la comparaison des boutiques, au jour de chaque paiement ; jamais deux fois pour la facture d’une vente.
 
+## Non publié — branche `claude/installer-des-l-accueil`
+
+- **Installation proposée une fois connecté** : la boîte « Installer Nagaw Business » s’ouvre juste après la création du compte ou dès la connexion, quand l’application n’est pas installée sur le téléphone ; jamais sur le site public ni sur les pages de connexion. Sur Android, « Installer » ouvre directement l’installation ; sur iPhone, les gestes à faire sont montrés.
+- **Application déjà installée reconnue sur l’appareil** : sur Android et ordinateur, Chrome dit au site si l’application est sur l’appareil ; ouverte dans le navigateur, elle n’est plus proposée. La vérification se fait sur l’appareil, rien n’est gardé sur le serveur. Sur iPhone, Safari ne le permet pas : la proposition s’arrête quand on la ferme sur ce téléphone, et rien n’est proposé dans l’application ouverte depuis l’écran d’accueil.
+- **Vidéo d’installation sur iPhone** : sur Safari, une vidéo de 30 secondes sous-titrée en français (voix off à ajouter) montre les gestes un par un (0,5 Mo, téléchargée seulement si on appuie sur Lecture). Les étapes écrites restent en dessous.
+
 ## Non publié — branche `claude/scan-panier`
 
 - **Pas de doublon au panier** (ADR-079) : un code scanné dont le produit est déjà au panier n’ajoute rien ; la quantité se change dans le panier.

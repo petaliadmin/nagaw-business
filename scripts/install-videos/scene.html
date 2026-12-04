@@ -1,0 +1,1155 @@
+<!doctype html>
+<!--
+  Animated scene of the iPhone installation videos (see README.md).
+  `window.setup(config)` then `window.setTime(seconds)` draw one frame:
+  everything on screen is a pure function of the time, so the renderer can
+  film it frame by frame at any rate.
+  The phone and the browser are drawn generically (no Apple artwork): only
+  the gestures and the words of iOS are reproduced.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --brand: #6655d6;
+        --brand-strong: #4f3fd1;
+        --brand-soft: #efedff;
+        --ink: #12101c;
+        --muted: #5d5a6b;
+        --ios-blue: #0a72e8;
+        --ios-green: #2fb052;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 720px;
+        height: 960px;
+        overflow: hidden;
+        background: var(--brand-soft);
+        font-family: 'Inter', system-ui, sans-serif;
+        color: var(--ink);
+      }
+      svg.i {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+
+      /* Caption above the phone */
+      #captionBand {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 200px;
+        background: var(--brand-soft);
+        box-shadow: 0 10px 18px -8px rgba(40, 30, 110, 0.12);
+        z-index: 200;
+      }
+      #cam {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 720px;
+        height: 960px;
+        transform-origin: 0 0;
+      }
+      #caption {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        top: 34px;
+        height: 150px;
+        z-index: 201;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      #badge {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--brand);
+        color: #fff;
+        font-size: 34px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      #badge svg.i {
+        width: 38px;
+        height: 38px;
+        stroke-width: 3;
+      }
+      #captionText {
+        font-size: 33px;
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -0.01em;
+      }
+      #captionSub {
+        margin-top: 8px;
+        font-size: 23px;
+        font-weight: 500;
+        color: var(--muted);
+        line-height: 1.25;
+      }
+
+      /* The phone */
+      #phone {
+        position: absolute;
+        left: 174px;
+        top: 206px;
+        width: 372px;
+        height: 740px;
+        border-radius: 58px;
+        background: #1d1b26;
+        box-shadow:
+          0 30px 60px rgba(40, 30, 110, 0.28),
+          inset 0 0 0 2px #3a3747;
+      }
+      #screen {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        width: 352px;
+        height: 720px;
+        border-radius: 48px;
+        overflow: hidden;
+        background: #fff;
+      }
+      #island {
+        position: absolute;
+        left: 50%;
+        top: 12px;
+        width: 104px;
+        height: 30px;
+        margin-left: -52px;
+        border-radius: 15px;
+        background: #000;
+        z-index: 50;
+      }
+      .status {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 30px 0 34px;
+        font-size: 16px;
+        font-weight: 700;
+        z-index: 40;
+      }
+      .status .bars {
+        display: flex;
+        gap: 3px;
+        align-items: flex-end;
+      }
+      .status .bars i {
+        display: block;
+        width: 4px;
+        background: currentColor;
+        border-radius: 1px;
+      }
+
+      /* Browser */
+      #page {
+        position: absolute;
+        left: 0;
+        top: 50px;
+        width: 352px;
+      }
+      #page img {
+        width: 352px;
+        display: block;
+      }
+      .glass {
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow:
+          0 6px 20px rgba(0, 0, 0, 0.14),
+          0 0 0 1px rgba(0, 0, 0, 0.05);
+      }
+      #bar26 {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 18px;
+        height: 52px;
+        display: flex;
+        gap: 8px;
+        z-index: 10;
+      }
+      .round {
+        width: 52px;
+        height: 52px;
+        border-radius: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .pill {
+        flex: 1;
+        height: 52px;
+        border-radius: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      #barOld {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 136px;
+        background: rgba(248, 248, 250, 0.97);
+        border-top: 1px solid #dcdce2;
+        z-index: 10;
+      }
+      #barOld .address {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        top: 10px;
+        height: 44px;
+        border-radius: 12px;
+        background: #e6e6ec;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      #barOld .tools {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        top: 64px;
+        height: 52px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        color: var(--ios-blue);
+      }
+      #barOld .tools svg.i {
+        width: 27px;
+        height: 27px;
+      }
+      #barOld .tools .off {
+        color: #b9b9c2;
+      }
+
+      /* « … » menu (iOS 26) */
+      #menu {
+        position: absolute;
+        right: 12px;
+        bottom: 80px;
+        width: 250px;
+        padding: 8px 0;
+        border-radius: 24px;
+        transform-origin: 90% 100%;
+        z-index: 20;
+      }
+      .row {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 18px;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .row.pressed {
+        background: rgba(0, 0, 0, 0.09);
+      }
+
+      /* Share sheet */
+      .dim {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.32);
+        z-index: 25;
+      }
+      #share {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 250px;
+        height: 520px;
+        border-radius: 26px 26px 0 0;
+        background: #f2f2f6;
+        z-index: 30;
+        overflow: hidden;
+      }
+      #share .head,
+      #share .apps {
+        position: relative;
+        z-index: 2;
+        background: #f2f2f6;
+      }
+      #share .head {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 18px;
+      }
+      #share .head img {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+      }
+      #share .head b {
+        display: block;
+        font-size: 16px;
+      }
+      #share .head span {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      #share .close {
+        margin-left: auto;
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        background: #e3e3e9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #77767f;
+      }
+      #share .close svg.i {
+        width: 18px;
+        height: 18px;
+      }
+      #share .apps {
+        height: 92px;
+        display: flex;
+        gap: 22px;
+        padding: 4px 22px 0;
+      }
+      #share .apps div {
+        width: 58px;
+      }
+      #share .apps i {
+        display: block;
+        width: 58px;
+        height: 58px;
+        border-radius: 15px;
+        background: #d9d8e2;
+      }
+      #share .apps i.c {
+        border-radius: 29px;
+        background: #cfd3dd;
+      }
+      #share .apps u {
+        display: block;
+        width: 44px;
+        height: 8px;
+        border-radius: 4px;
+        margin: 9px auto 0;
+        background: #d4d4dc;
+        text-decoration: none;
+      }
+      #list {
+        position: relative;
+        z-index: 1;
+        margin: 6px 14px 0;
+        border-radius: 14px;
+        background: #fff;
+      }
+      #list .row {
+        justify-content: space-between;
+        border-bottom: 1px solid #ececf1;
+      }
+      #list .row:last-child {
+        border-bottom: 0;
+      }
+
+      /* Add to home screen sheet */
+      #add {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 54px;
+        bottom: 0;
+        border-radius: 26px 26px 0 0;
+        background: #f2f2f6;
+        z-index: 35;
+      }
+      #add .top {
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        font-size: 17px;
+        color: var(--ios-blue);
+      }
+      #add .top b {
+        font-weight: 700;
+        padding: 8px 4px;
+        border-radius: 10px;
+      }
+      #add .top b.pressed {
+        background: rgba(10, 114, 232, 0.14);
+      }
+      #add .card {
+        margin: 14px 16px 0;
+        border-radius: 14px;
+        background: #fff;
+        display: flex;
+        gap: 14px;
+        padding: 14px;
+      }
+      #add .card img {
+        width: 66px;
+        height: 66px;
+        border-radius: 16px;
+      }
+      #add .field {
+        flex: 1;
+      }
+      #add .field b {
+        display: block;
+        font-size: 18px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e5e5eb;
+      }
+      #add .field span {
+        display: block;
+        padding-top: 10px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      #add .toggle {
+        margin: 16px 16px 0;
+        height: 56px;
+        border-radius: 14px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .switch {
+        width: 52px;
+        height: 32px;
+        border-radius: 16px;
+        background: var(--ios-green);
+        position: relative;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        right: 2px;
+        top: 2px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+      #add .note {
+        margin: 12px 30px 0;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--muted);
+      }
+
+      /* Home screen */
+      #home {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 25% 15%, #a99cf5 0, transparent 55%),
+          linear-gradient(160deg, #7c6be0 0%, #4f3fd1 60%, #2f2696 100%);
+        color: #fff;
+        z-index: 45;
+      }
+      #grid {
+        position: absolute;
+        left: 22px;
+        right: 22px;
+        top: 76px;
+        display: grid;
+        grid-template-columns: repeat(4, 64px);
+        justify-content: space-between;
+        row-gap: 26px;
+      }
+      .app {
+        width: 64px;
+        text-align: center;
+      }
+      .app i {
+        display: block;
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.24);
+      }
+      .app u {
+        display: block;
+        width: 40px;
+        height: 7px;
+        border-radius: 4px;
+        margin: 9px auto 0;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      #nagawApp img {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        display: block;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      }
+      #nagawApp span {
+        display: block;
+        margin-top: 6px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      #dock {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+        height: 92px;
+        border-radius: 34px;
+        background: rgba(255, 255, 255, 0.22);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+      }
+      #dock i {
+        width: 62px;
+        height: 62px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      /* Touch */
+      #finger {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        margin: -25px 0 0 -25px;
+        border-radius: 50%;
+        background: rgba(102, 85, 214, 0.3);
+        border: 3px solid #fff;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        z-index: 100;
+      }
+      #ripple,
+      #pulse {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        margin: -25px 0 0 -25px;
+        border-radius: 50%;
+        border: 4px solid var(--brand);
+        z-index: 99;
+      }
+      #pulse {
+        border-color: #ffb020;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="captionBand"></div>
+    <div id="caption">
+      <div id="badge"></div>
+      <div>
+        <div id="captionText"></div>
+        <div id="captionSub"></div>
+      </div>
+    </div>
+
+    <div id="cam">
+      <div id="phone">
+        <div id="screen">
+          <div id="island"></div>
+          <div class="status" id="status">
+            <span>9:41</span>
+            <span class="bars"
+              ><i style="height: 5px"></i><i style="height: 8px"></i
+              ><i style="height: 11px"></i><i style="height: 14px"></i
+            ></span>
+          </div>
+          <div id="page"><img id="pageImg" alt="" /></div>
+
+          <div id="bar26">
+            <div class="round glass" style="color: #2b2a33">
+              <svg class="i" viewBox="0 0 24 24">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </div>
+            <div class="pill glass">naagaw.com</div>
+            <div class="round glass" id="dots" style="color: #2b2a33">
+              <svg class="i" viewBox="0 0 24 24" style="stroke-width: 3">
+                <circle cx="12" cy="12" r="1" />
+                <circle cx="19" cy="12" r="1" />
+                <circle cx="5" cy="12" r="1" />
+              </svg>
+            </div>
+          </div>
+
+          <div id="barOld">
+            <div class="address">naagaw.com</div>
+            <div class="tools">
+              <svg class="i" viewBox="0 0 24 24">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              <svg class="i off" viewBox="0 0 24 24">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+              <svg class="i" viewBox="0 0 24 24" id="shareIcon">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" x2="12" y1="2" y2="15" />
+              </svg>
+              <svg class="i" viewBox="0 0 24 24">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+              <svg class="i" viewBox="0 0 24 24">
+                <rect width="14" height="14" x="8" y="8" rx="2" />
+                <path
+                  d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div id="menu" class="glass" style="background: #fff">
+            <div class="row" id="menuShare">
+              <svg class="i" viewBox="0 0 24 24">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" x2="12" y1="2" y2="15" /></svg
+              >Partager
+            </div>
+            <div class="row">
+              <svg class="i" viewBox="0 0 24 24">
+                <path
+                  d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"
+                /></svg
+              >Ajouter aux signets
+            </div>
+            <div class="row">
+              <svg class="i" viewBox="0 0 24 24">
+                <polygon
+                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                /></svg
+              >Ajouter aux favoris
+            </div>
+            <div class="row">
+              <svg class="i" viewBox="0 0 24 24">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" /></svg
+              >Nouvel onglet
+            </div>
+          </div>
+
+          <div class="dim" id="dim"></div>
+          <div id="share">
+            <div class="head">
+              <img id="shareIconImg" alt="" />
+              <div><b>Nagaw Business</b><span>naagaw.com</span></div>
+              <div class="close">
+                <svg class="i" viewBox="0 0 24 24">
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </div>
+            </div>
+            <div class="apps">
+              <div><i class="c"></i><u></u></div>
+              <div><i class="c"></i><u></u></div>
+              <div><i></i><u></u></div>
+              <div><i></i><u></u></div>
+            </div>
+            <div id="list"></div>
+          </div>
+
+          <div id="add">
+            <div class="top">
+              <span>Annuler</span><b id="addButton">Ajouter</b>
+            </div>
+            <div class="card">
+              <img id="addIcon" alt="" />
+              <div class="field">
+                <b>Nagaw</b><span>https://naagaw.com/espace</span>
+              </div>
+            </div>
+            <div class="toggle" id="toggleRow">
+              Ouvrir comme app web
+              <div class="switch"></div>
+            </div>
+            <p class="note">
+              Une icône sera ajoutée à votre écran d’accueil pour ouvrir ce site
+              rapidement.
+            </p>
+          </div>
+
+          <div id="home">
+            <div class="status" style="color: #fff">
+              <span>9:41</span>
+              <span class="bars"
+                ><i style="height: 5px"></i><i style="height: 8px"></i
+                ><i style="height: 11px"></i><i style="height: 14px"></i
+              ></span>
+            </div>
+            <div id="grid"></div>
+            <div id="dock"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pulse"></div>
+      <div id="ripple"></div>
+      <div id="finger"></div>
+    </div>
+
+    <script>
+      const ICON = {
+        share:
+          '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+        copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+        book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+        bookmark:
+          '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+        star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        plus: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+        pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+      };
+      const svg = (name) =>
+        `<svg class="i" viewBox="0 0 24 24">${ICON[name]}</svg>`;
+      const $ = (id) => document.getElementById(id);
+
+      // Screen origin in the stage (phone left/top + screen inset).
+      const SX = 184;
+      const SY = 216;
+      const ROW = 52;
+      const LIST_TOP = 250 + 76 + 92 + 6; // share sheet top + head + apps + margin
+
+      let C; // configuration
+      let L; // derived timeline
+
+      const clamp = (v) => Math.max(0, Math.min(1, v));
+      const ease = (v) =>
+        v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
+      const easeOut = (v) => 1 - Math.pow(1 - v, 3);
+      const prog = (t, a, b) => clamp((t - a) / (b - a));
+
+      window.setup = (config) => {
+        C = config;
+        for (const id of ['pageImg', 'shareIconImg', 'addIcon'])
+          $(id).src = id === 'pageImg' ? C.page : C.icon;
+        const old = C.variant === 'safari';
+        $('bar26').style.display = old ? 'none' : 'flex';
+        $('menu').style.display = old ? 'none' : 'block';
+        $('barOld').style.display = old ? 'block' : 'none';
+        $('toggleRow').style.display = old ? 'none' : 'flex';
+
+        const rows = old
+          ? [
+              ['Copier', 'copy'],
+              ['Ajouter à la liste de lecture', 'book'],
+              ['Ajouter aux signets', 'bookmark'],
+              ['Ajouter aux favoris', 'star'],
+              ['Rechercher dans la page', 'search'],
+              ['Sur l’écran d’accueil', 'plus'],
+              ['Annoter', 'pen'],
+            ]
+          : [
+              ['Copier', 'copy'],
+              ['Ajouter à la liste de lecture', 'book'],
+              ['Ajouter aux favoris', 'star'],
+              ['Sur l’écran d’accueil', 'plus'],
+              ['Rechercher dans la page', 'search'],
+            ];
+        $('list').innerHTML = rows
+          .map(
+            ([label, icon]) =>
+              `<div class="row"${icon === 'plus' ? ' id="homeRow"' : ''}><span>${label}</span>${svg(icon)}</div>`,
+          )
+          .join('');
+        const homeIndex = rows.findIndex(([, icon]) => icon === 'plus');
+
+        const slots = [];
+        for (let i = 0; i < 20; i++)
+          slots.push(
+            i === 13
+              ? '<div class="app" id="nagawApp"><img src="' +
+                  C.icon +
+                  '" alt=""><span>Nagaw</span></div>'
+              : i < 13
+                ? '<div class="app"><i></i><u></u></div>'
+                : '<div class="app"></div>',
+          );
+        $('grid').innerHTML = slots.join('');
+
+        L = old ? timelineOld(C.seg, homeIndex) : timeline26(C.seg, homeIndex);
+        L.duration = C.seg[C.seg.length - 1][1] + 1.4;
+        return L.duration;
+      };
+
+      // Points on the screen, in screen coordinates.
+      const P = {
+        dots: [314, 676],
+        menuShare: [352 - 12 - 125, 720 - 80 - 8 * 2 - ROW * 4 + 8 + ROW / 2],
+        shareIcon: [176, 720 - 136 + 64 + 26],
+        add: [297, 54 + 30],
+        toggle: [294, 54 + 60 + 14 + 94 + 16 + 28],
+      };
+      const WHOLE = [176, 360];
+      // Nagaw on the home screen: 14th place, 2nd column of the 4th row.
+      const ICON_POINT = [
+        22 + 64 + (352 - 44 - 256) / 3 + 32,
+        76 + 3 * 106 + 40,
+      ];
+      const rowPoint = (index, scroll) => [
+        250,
+        LIST_TOP + ROW / 2 + ROW * index - scroll,
+      ];
+
+      function timeline26(seg, homeIndex) {
+        const [, s1, s2, s3, s4] = seg;
+        const d3 = s3[1] - s3[0];
+        const tap1 = Math.min(s1[0] + 1.5, s2[0] - 0.25);
+        const tap2 = Math.min(s2[0] + 1.0, s3[0] - 0.2);
+        const tap3 = s3[0] + 0.3 * d3;
+        const toggleAt = s3[0] + 0.42 * d3;
+        const tap4 = s3[0] + 0.94 * d3;
+        const homeRow = rowPoint(homeIndex, 0);
+        return {
+          scroll: () => 0,
+          taps: [tap1, tap2, tap3, tap4],
+          finger: [
+            [s1[0] + 0.1, [330, 760], false],
+            [tap1 - 0.15, P.dots, true],
+            [tap2 - 0.15, P.menuShare, true],
+            [tap3 - 0.15, homeRow, true],
+            [toggleAt, homeRow, true],
+            [toggleAt + 0.7, P.toggle, true],
+            [tap4 - 0.6, P.toggle, true],
+            [tap4 - 0.15, P.add, true],
+            [tap4 + 0.6, P.add, false],
+          ],
+          pulse: [
+            [tap1 - 1.0, tap1, P.dots],
+            [tap2 - 0.8, tap2, P.menuShare],
+            [tap3 - 0.9, tap3, homeRow],
+            [toggleAt + 0.6, tap4 - 0.7, P.toggle],
+            [tap4 - 0.6, tap4, P.add],
+          ],
+          menu: [tap1 + 0.08, tap2 + 0.15],
+          share: [tap2 + 0.1, tap3 + 0.4],
+          add: [tap3 + 0.1, tap4 + 0.35],
+          home: tap4 + 0.35,
+          camera: [
+            [0, 1, WHOLE],
+            [tap1 - 1.6, 1, WHOLE],
+            [tap1 - 0.5, 1.75, [205, 590]],
+            [tap2 + 0.2, 1.75, [205, 590]],
+            [tap2 + 0.8, 1.55, [176, 500]],
+            [tap3 + 0.15, 1.55, [176, 500]],
+            [tap3 + 0.7, 1.6, [176, 200]],
+            [tap4 + 0.25, 1.6, [176, 200]],
+            [tap4 + 0.95, 1, WHOLE],
+            [tap4 + 1.6, 1, WHOLE],
+            [tap4 + 2.6, 1.55, ICON_POINT],
+          ],
+          pressed: { menuShare: tap2, homeRow: tap3, addButton: tap4 },
+          captions: [
+            [
+              0,
+              'intro',
+              'Installer Nagaw Business',
+              'Sur iPhone et iPad · Safari',
+            ],
+            [s1[0], '1', 'Touchez « … »', 'à droite de l’adresse du site'],
+            [s2[0], '2', 'Touchez « Partager »', ''],
+            [s3[0], '3', 'Choisissez « Sur l’écran d’accueil »', ''],
+            [
+              toggleAt + 0.2,
+              '3',
+              'Laissez « Ouvrir comme app web » activé',
+              '',
+            ],
+            [tap4 - 0.7, '3', 'Touchez « Ajouter »', 'en haut à droite'],
+            [
+              s4[0],
+              'done',
+              'C’est fait !',
+              'Nagaw s’ouvre depuis l’écran d’accueil',
+            ],
+            [
+              s4[0] + 0.52 * (s4[1] - s4[0]),
+              'done',
+              'Première ouverture',
+              'connectez-vous une fois avec votre numéro et votre code',
+            ],
+          ],
+        };
+      }
+
+      function timelineOld(seg, homeIndex) {
+        const [, s1, s2, s3] = seg;
+        const d1 = s1[1] - s1[0];
+        const d2 = s2[1] - s2[0];
+        const tap1 = s1[0] + Math.min(1.6, 0.3 * d1);
+        const scrollFrom = s2[0] + 0.12 * d2;
+        const scrollTo = s2[0] + 0.36 * d2;
+        const SCROLL = 150;
+        const tap3 = s2[0] + 0.6 * d2;
+        const tap4 = s2[0] + 0.95 * d2;
+        const homeRow = rowPoint(homeIndex, SCROLL);
+        return {
+          scroll: (t) => SCROLL * ease(prog(t, scrollFrom, scrollTo)),
+          taps: [tap1, tap3, tap4],
+          finger: [
+            [s1[0] + 0.1, [176, 780], false],
+            [tap1 - 0.15, P.shareIcon, true],
+            [scrollFrom - 0.2, [250, 640], true],
+            [scrollFrom, [250, 640], true],
+            [scrollTo, [250, 490], true],
+            [tap3 - 0.15, homeRow, true],
+            [tap4 - 0.15, P.add, true],
+            [tap4 + 0.6, P.add, false],
+          ],
+          pulse: [
+            [tap1 - 1.0, tap1, P.shareIcon],
+            [scrollTo + 0.05, tap3, homeRow],
+            [tap4 - 0.6, tap4, P.add],
+          ],
+          menu: [Infinity, Infinity],
+          share: [tap1 + 0.1, tap3 + 0.4],
+          add: [tap3 + 0.1, tap4 + 0.35],
+          home: tap4 + 0.35,
+          camera: [
+            [0, 1, WHOLE],
+            [tap1 - 1.6, 1, WHOLE],
+            [tap1 - 0.5, 1.7, [176, 600]],
+            [tap1 + 0.2, 1.7, [176, 600]],
+            [tap1 + 0.8, 1.55, [176, 500]],
+            [tap3 + 0.15, 1.55, [176, 500]],
+            [tap3 + 0.7, 1.6, [176, 200]],
+            [tap4 + 0.25, 1.6, [176, 200]],
+            [tap4 + 0.95, 1, WHOLE],
+            [tap4 + 1.6, 1, WHOLE],
+            [tap4 + 2.6, 1.55, ICON_POINT],
+          ],
+          pressed: { homeRow: tap3, addButton: tap4 },
+          captions: [
+            [
+              0,
+              'intro',
+              'Installer Nagaw Business',
+              'Sur iPhone et iPad · Safari',
+            ],
+            [
+              s1[0],
+              '1',
+              'Touchez « Partager »',
+              'le carré avec une flèche, en bas',
+            ],
+            [
+              s1[0] + 0.62 * d1,
+              '1',
+              'Touchez « Partager »',
+              'Sur iPad, il est en haut de l’écran',
+            ],
+            [s2[0], '2', 'Faites défiler, puis « Sur l’écran d’accueil »', ''],
+            [tap4 - 0.7, '2', 'Touchez « Ajouter »', 'en haut à droite'],
+            [
+              s3[0],
+              'done',
+              'C’est fait !',
+              'Nagaw s’ouvre depuis l’écran d’accueil',
+            ],
+            [
+              s3[0] + 0.52 * (s3[1] - s3[0]),
+              'done',
+              'Première ouverture',
+              'connectez-vous une fois avec votre numéro et votre code',
+            ],
+          ],
+        };
+      }
+
+      function fingerAt(t) {
+        const f = L.finger;
+        if (t <= f[0][0]) return null;
+        for (let i = 1; i < f.length; i++) {
+          const [ta, pa, va] = f[i - 1];
+          const [tb, pb, vb] = f[i];
+          if (t <= tb) {
+            const k = ease(prog(t, ta, tb));
+            const opacity = va && vb ? 1 : va ? 1 - k : k;
+            return [
+              pa[0] + (pb[0] - pa[0]) * k,
+              pa[1] + (pb[1] - pa[1]) * k,
+              opacity,
+            ];
+          }
+        }
+        const last = f[f.length - 1];
+        return last[2] ? [last[1][0], last[1][1], 1] : null;
+      }
+
+      // Camera: [time, zoom, focus point in screen coordinates].
+      function camera(t) {
+        const keys = L.camera;
+        let [, zoom, [fx, fy]] = keys.at(-1);
+        for (let i = 1; i < keys.length; i++) {
+          if (t < keys[i][0]) {
+            const [ta, za, pa] = keys[i - 1];
+            const [tb, zb, pb] = keys[i];
+            const q = ease(prog(t, ta, tb));
+            zoom = za + (zb - za) * q;
+            fx = pa[0] + (pb[0] - pa[0]) * q;
+            fy = pa[1] + (pb[1] - pa[1]) * q;
+            break;
+          }
+        }
+        // The focus goes to the middle of the space under the caption.
+        const tx = 360 - (SX + fx) * zoom;
+        const ty = 590 - (SY + fy) * zoom;
+        $('cam').style.transform = `translate(${tx}px, ${ty}px) scale(${zoom})`;
+      }
+
+      function sheet(el, [open, close], t, from) {
+        const shown = t >= open && t < close + 0.3;
+        el.style.display = shown ? '' : 'none';
+        if (!shown) return 0;
+        const k =
+          easeOut(prog(t, open, open + 0.35)) *
+          (1 - ease(prog(t, close, close + 0.3)));
+        el.style.transform = `translateY(${(1 - k) * from}px)`;
+        return k;
+      }
+
+      window.setTime = (t) => {
+        camera(t);
+        // Captions
+        let current = L.captions[0];
+        for (const c of L.captions) if (t >= c[0]) current = c;
+        const [start, badge, text, sub] = current;
+        $('badge').innerHTML =
+          badge === 'intro'
+            ? `<svg class="i" viewBox="0 0 24 24" style="width:34px;height:34px">${ICON.plus}</svg>`
+            : badge === 'done'
+              ? svg('check')
+              : badge;
+        $('badge').style.background = badge === 'done' ? '#1f9d55' : '';
+        const nb = (v) => v.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
+        $('captionText').textContent = nb(text);
+        $('captionSub').textContent = nb(sub);
+        $('captionSub').style.display = sub ? '' : 'none';
+        const fade = easeOut(prog(t, start, start + 0.3));
+        $('caption').style.opacity = start === 0 ? 1 : 0.15 + 0.85 * fade;
+        $('caption').style.transform = `translateY(${(1 - fade) * 10}px)`;
+
+        // Menu (iOS 26)
+        const m = $('menu');
+        const [mo, mc] = L.menu;
+        const mShown = t >= mo && t < mc + 0.2;
+        m.style.display = mShown && C.variant !== 'safari' ? 'block' : 'none';
+        if (mShown) {
+          const k =
+            easeOut(prog(t, mo, mo + 0.25)) * (1 - prog(t, mc, mc + 0.2));
+          m.style.opacity = k;
+          m.style.transform = `scale(${0.85 + 0.15 * k})`;
+        }
+
+        // Share sheet, dim, list scroll
+        const ks = sheet($('share'), L.share, t, 520);
+        $('dim').style.display = ks > 0 ? '' : 'none';
+        $('dim').style.opacity = ks;
+        $('list').style.transform = `translateY(${-L.scroll(t)}px)`;
+
+        // Add sheet
+        sheet($('add'), L.add, t, 700);
+
+        // Pressed states
+        for (const [id, at] of Object.entries(L.pressed)) {
+          const el = $(id);
+          if (el)
+            el.classList.toggle('pressed', t >= at - 0.05 && t < at + 0.3);
+        }
+
+        // Home screen
+        const h = $('home');
+        h.style.display = t >= L.home ? '' : 'none';
+        if (t >= L.home) {
+          const k = easeOut(prog(t, L.home, L.home + 0.5));
+          h.style.opacity = k;
+          h.style.transform = `scale(${1.08 - 0.08 * k})`;
+          const pop = prog(t, L.home + 0.5, L.home + 1.0);
+          const app = $('nagawApp');
+          app.style.transform = `scale(${Math.max(0, pop < 0.8 ? easeOut(pop / 0.8) * 1.15 : 1.15 - 0.15 * prog(pop, 0.8, 1))})`;
+        }
+
+        // Finger, pulse, ripple
+        const f = fingerAt(t);
+        const finger = $('finger');
+        let tapScale = 1;
+        let ripple = null;
+        let rippleAt = null;
+        for (const tap of L.taps) {
+          if (t >= tap - 0.12 && t < tap + 0.15) tapScale = 0.78;
+          if (t >= tap && t < tap + 0.5) {
+            ripple = prog(t, tap, tap + 0.5);
+            rippleAt = fingerAt(tap);
+          }
+        }
+        if (f) {
+          finger.style.display = '';
+          finger.style.left = SX + f[0] + 'px';
+          finger.style.top = SY + f[1] + 'px';
+          finger.style.opacity = f[2];
+          finger.style.transform = `scale(${tapScale})`;
+        } else finger.style.display = 'none';
+        const r = $('ripple');
+        if (rippleAt && ripple !== null) {
+          r.style.display = '';
+          r.style.left = SX + rippleAt[0] + 'px';
+          r.style.top = SY + rippleAt[1] + 'px';
+          r.style.opacity = 1 - ripple;
+          r.style.transform = `scale(${1 + 1.6 * ripple})`;
+        } else r.style.display = 'none';
+        const p = $('pulse');
+        const active = L.pulse.find(([a, b]) => t >= a && t < b);
+        if (active) {
+          const phase = ((t - active[0]) % 0.8) / 0.8;
+          p.style.display = '';
+          p.style.left = SX + active[2][0] + 'px';
+          p.style.top = SY + active[2][1] + 'px';
+          p.style.opacity = 0.9 * (1 - phase);
+          p.style.transform = `scale(${1 + 0.9 * phase})`;
+        } else p.style.display = 'none';
+      };
+    </script>
+  </body>
+</html>

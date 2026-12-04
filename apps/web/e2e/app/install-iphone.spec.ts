@@ -37,6 +37,18 @@ test.describe('Safari 26', () => {
     await expect(sheet.getByText(/Touchez « … »/)).toBeVisible();
     await expect(sheet.getByText('Ouvrir comme app web')).toBeVisible();
     await expect(sheet.getByText(/connectez-vous une fois/)).toBeVisible();
+    // The gestures filmed, downloaded only when played.
+    const video = sheet.locator('video');
+    await expect(video).toBeVisible();
+    await expect(video).toHaveAttribute('preload', 'none');
+    await expect(video.locator('track[kind="captions"]')).toHaveAttribute(
+      'srclang',
+      'fr',
+    );
+    expect(await video.locator('source').getAttribute('src')).toBe(
+      '/videos/installer-iphone-safari-26.mp4',
+    );
+    await expect(sheet.getByText(/Vidéo.* s · .* Mo/)).toBeVisible();
     await expectAccessible(page, 'installation iPhone');
     await sheet.getByRole('button', { name: 'J’ai compris' }).click();
     await expect(sheet).toBeHidden();
