@@ -753,7 +753,36 @@ export interface PlatformSettingsTable {
   storefront_declined_retention_days: number;
   subscription_grace_days: Generated<number>;
   session_idle_minutes: Generated<number>;
+  login_ad_rotation_seconds: Generated<number>;
+  login_ad_max_shown: Generated<number>;
   updated_at: ColumnType<Date, never, never>;
+}
+
+export interface LoginAdsTable {
+  id: Generated<string>;
+  title: string;
+  body: Generated<string>;
+  link_url: string | null;
+  link_label: Generated<string>;
+  starts_on: NullableCalendarDate;
+  ends_on: NullableCalendarDate;
+  active: Generated<boolean>;
+  position: Generated<number>;
+  image_sha256: string | null;
+  archived_at: NullableTimestamp;
+  created_by: string;
+  updated_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface LoginAdImagesTable {
+  ad_id: string;
+  content_type: ProductPhotoType;
+  data: Buffer;
+  sha256: string;
+  updated_by: string;
+  updated_at: Timestamp;
 }
 
 export interface StorefrontSlugsTable {
@@ -944,6 +973,8 @@ export interface Database {
   'app.platform_admins': PlatformAdminsTable;
   'app.platform_shop_accesses': PlatformShopAccessesTable;
   'app.platform_settings': PlatformSettingsTable;
+  'app.login_ads': LoginAdsTable;
+  'app.login_ad_images': LoginAdImagesTable;
   'app.phone_sign_in_failures': PhoneSignInFailuresTable;
   'app.sync_batches': SyncBatchesTable;
   'app.sync_rejections': SyncRejectionsTable;

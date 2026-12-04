@@ -1108,3 +1108,18 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - restent aux **ventes de la caisse seules** : le nombre de ventes, le panier moyen, les ventes par moyen de paiement, les produits les plus vendus et les produits sans vente ; la marge dit la part du chiffre d'affaires qu'elle couvre (les factures n'ont pas de prix d'achat figé) ;
   - `StatsSummaryDto` gagne `salesRevenue` (ventes seules) et `invoices { count, amount }` ; l'Accueil affiche « · N facture(s) payée(s) » à côté du nombre de ventes, les Statistiques « Dont factures payées (N) ».
 - **Conséquences** : aucune migration ; le chiffre d'affaires d'une période passée augmente des factures payées dans cette période ; un avoir n'annule pas un paiement déjà reçu (même règle que la trésorerie).
+
+## ADR-081 — Annonces de la plateforme sur la page de connexion (ordinateur)
+
+- **Date** : 2026-12-04
+- **Statut** : demandé par le propriétaire, **à valider** sur une préversion.
+- **Contexte** : le propriétaire veut afficher des publicités à gauche de l'écran de connexion sur ordinateur, là où s'affiche la présentation Nagaw en violet (ADR-064, ADR-076).
+- **Décision** :
+  - ce sont les **annonces de la plateforme** (offres, partenaires, nouveautés), écrites dans l'administration (`/admin/annonces`) : **aucune régie ni script tiers** sur la page où l'on tape son code (pas de risque de capture du code, CSP inchangée, pas de bandeau de consentement) ;
+  - elles **remplacent la présentation Nagaw dans le panneau violet**, une à la fois, l'étiquette « Annonce » en haut ; sans annonce affichée aujourd'hui (ou si l'API ne répond pas), la présentation revient ; le formulaire n'attend jamais les annonces (`Suspense`, cache d'une minute) ;
+  - une annonce : titre (80), texte (200), image facultative (redimensionnée sur l'appareil, 512 Ko au plus, même contrôle que les photos de produits), bouton facultatif vers une adresse **https uniquement**, ouvert dans un nouvel onglet (`noopener noreferrer sponsored`), premier et dernier jour (inclus, UTC, l'heure de Dakar), en ligne ou non, ordre ;
+  - défilement selon `platform_settings.login_ad_rotation_seconds` (8 s), au plus `login_ad_max_shown` (5) annonces ; points pour choisir, arrêt au survol, au focus et par le bouton pause (WCAG 2.2.2), aucun défilement automatique si l'appareil demande moins de mouvement ;
+  - tables `app.login_ads` et `app.login_ad_images`, rien n'est supprimé : une annonce s'**archive**, une image se détache (comme les logos, ADR-044) ; chaque changement est inscrit au journal d'audit (`login_ad.*`, sans boutique) ;
+  - routes publiques `GET /public/login-ads` (seulement ce qu'un visiteur voit) et `GET /public/login-ads/:id/image` (seulement pour une annonce affichée) ; routes `admin/login-ads` réservées à l'administration de la plateforme ;
+  - rien sur téléphone : le panneau y reste caché et ses images, en chargement différé, ne sont pas téléchargées.
+- **Conséquences** : une migration ; une annonce ajoutée apparaît à la connexion dans la minute (cache) ; pas de statistiques de vues ni de clics (à décider : compter les clics demanderait une route de redirection et une politique de données).

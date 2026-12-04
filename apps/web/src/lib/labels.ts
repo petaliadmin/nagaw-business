@@ -126,6 +126,11 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'subscription.plan_changed': 'Offre changée par la plateforme',
   'feedback.sent': 'Avis envoyé à l’équipe Nagaw',
   'feedback.answered': 'Avis traité par la plateforme',
+  'login_ad.created': 'Annonce de connexion ajoutée',
+  'login_ad.updated': 'Annonce de connexion modifiée',
+  'login_ad.archived': 'Annonce de connexion archivée',
+  'login_ad.image_changed': 'Image d’annonce changée',
+  'login_ad.image_removed': 'Image d’annonce retirée',
 };
 
 /** Human label for an audit action; unknown actions show their raw key. */

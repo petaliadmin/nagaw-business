@@ -35,6 +35,11 @@ const PORT = Number(process.env.FAKE_BACKEND_PORT ?? 54400);
 const ORIGIN = `http://localhost:${PORT}`;
 const ISSUER = `${ORIGIN}/auth/v1`;
 const kid = randomUUID();
+/** A 1 × 1 PNG, the image of the fake announcements (ADR-081). */
+const PNG_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
 const { privateKey, publicKey } = await generateKeyPair('ES256');
 const jwks = {
   keys: [{ ...(await exportJWK(publicKey)), kid, alg: 'ES256', use: 'sig' }],
@@ -226,6 +231,41 @@ function makeState() {
     invitations: [],
     // Feedback of the shops (ADR-032).
     feedback: [],
+    // Announcements of the sign-in page (ADR-081), with one shown today.
+    loginAds: [
+      {
+        id: 'a1b2c3d4-0000-4000-8000-000000000081',
+        title: 'Encaissez par Wave sans frais',
+        body: 'Le premier mois offert aux nouvelles boutiques.',
+        linkUrl: 'https://example.com/wave',
+        linkLabel: 'Voir l’offre',
+        startsOn: null,
+        endsOn: null,
+        active: true,
+        position: 1,
+        imageVersion: '0123456789abcdef',
+        shownNow: true,
+        archivedAt: null,
+        createdAt: created,
+        updatedAt: created,
+      },
+      {
+        id: 'a1b2c3d4-0000-4000-8000-000000000082',
+        title: 'Imprimez vos étiquettes',
+        body: 'Codes-barres prêts à coller, depuis la fiche produit.',
+        linkUrl: null,
+        linkLabel: '',
+        startsOn: null,
+        endsOn: null,
+        active: true,
+        position: 2,
+        imageVersion: null,
+        shownNow: true,
+        archivedAt: null,
+        createdAt: created,
+        updatedAt: created,
+      },
+    ],
     subscriptions: {
       // Acme's term ends in ten days, with an invoice to pay (ADR-073).
       [ACME]: {
@@ -503,6 +543,28 @@ const server = createServer(async (req, res) => {
   // The offer grid, the same for everyone and public (ADR-029, ADR-034).
   if (path === '/api/v1/plans' && req.method === 'GET')
     return send(res, 200, PLANS);
+  // Announcements of the sign-in page (ADR-081): public.
+  if (path === '/api/v1/public/login-ads' && req.method === 'GET')
+    return send(res, 200, {
+      ads: state.loginAds
+        .filter((ad) => ad.shownNow && !ad.archivedAt)
+        .map(({ id, title, body, linkUrl, linkLabel, imageVersion }) => ({
+          id,
+          title,
+          body,
+          linkUrl,
+          linkLabel,
+          imageVersion,
+        })),
+      rotationSeconds: 8,
+    });
+  if (
+    /^\/api\/v1\/(public|admin)\/login-ads\/[^/]+\/image$/.test(path) &&
+    req.method === 'GET'
+  ) {
+    res.writeHead(200, { 'content-type': 'image/png' });
+    return res.end(PNG_PIXEL);
+  }
   const user = await authenticate(req);
   if (!user)
     return apiError(res, 401, 'UNAUTHENTICATED', 'Authentification requise.');
@@ -1116,6 +1178,48 @@ const server = createServer(async (req, res) => {
         status: subscription.pending.status,
         note,
       });
+    }
+    if (path === '/api/v1/admin/login-ads' && req.method === 'GET')
+      return send(
+        res,
+        200,
+        state.loginAds.filter(
+          (ad) => !ad.archivedAt || url.searchParams.get('archived'),
+        ),
+      );
+    if (path === '/api/v1/admin/login-ads' && req.method === 'POST') {
+      const body = await readJson(req);
+      if (!body.title?.trim())
+        return apiError(res, 400, 'VALIDATION_FAILED', 'Données invalides.');
+      const now = new Date().toISOString();
+      const ad = {
+        id: randomUUID(),
+        title: body.title.trim(),
+        body: body.body ?? '',
+        linkUrl: body.linkUrl ?? null,
+        linkLabel: body.linkLabel ?? '',
+        startsOn: body.startsOn ?? null,
+        endsOn: body.endsOn ?? null,
+        active: body.active ?? true,
+        position: body.position ?? 0,
+        imageVersion: null,
+        shownNow: body.active ?? true,
+        archivedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      state.loginAds.push(ad);
+      return send(res, 201, ad);
+    }
+    const loginAdArchive =
+      /^\/api\/v1\/admin\/login-ads\/([^/]+)\/archive$/.exec(path);
+    if (loginAdArchive && req.method === 'POST') {
+      const ad = state.loginAds.find((a) => a.id === loginAdArchive[1]);
+      if (!ad || ad.archivedAt)
+        return apiError(res, 404, 'LOGIN_AD_NOT_FOUND', 'Annonce introuvable.');
+      ad.archivedAt = new Date().toISOString();
+      ad.shownNow = false;
+      return send(res, 200, ad);
     }
     if (path === '/api/v1/admin/feedback' && req.method === 'GET') {
       const status = url.searchParams.get('status');

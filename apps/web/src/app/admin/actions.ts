@@ -15,6 +15,9 @@ import {
   type AdminFeedbackDto,
   type AdminPlanRequestDto,
   type AdminShopDto,
+  loginAdSchema,
+  PRODUCT_PHOTO_MAX_BYTES,
+  type AdminLoginAdDto,
 } from '@nagaw/shared';
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -361,4 +364,96 @@ export async function actOnShopData(
           ? 'Restauré.'
           : 'Annulé.',
   };
+}
+
+/**
+ * Creates or changes an announcement of the sign-in page (ADR-081), then
+ * its image, already resized on the device.
+ */
+export async function saveLoginAd(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = await adminToken();
+  const adId = text(formData, 'adId');
+  const position = text(formData, 'position').trim();
+  const parsed = parseValues(loginAdSchema, {
+    title: text(formData, 'title'),
+    body: text(formData, 'body'),
+    linkUrl: text(formData, 'linkUrl').trim() || null,
+    linkLabel: text(formData, 'linkLabel'),
+    startsOn: text(formData, 'startsOn') || null,
+    endsOn: text(formData, 'endsOn') || null,
+    active: formData.get('active') === 'on',
+    position: position === '' ? 0 : Number(position),
+  });
+  if (!parsed.ok) return parsed.state;
+  const file = formData.get('photo');
+  const image = file instanceof File && file.size > 0 ? file : null;
+  if (image && image.size > PRODUCT_PHOTO_MAX_BYTES)
+    return {
+      status: 'error',
+      message: 'Annonce non enregistrée.',
+      fieldErrors: { photo: 'Image trop lourde : 512 Ko au plus.' },
+    };
+
+  const saved = await apiAsUser<AdminLoginAdDto>(token, {
+    method: adId ? 'PATCH' : 'POST',
+    path: adId
+      ? `/admin/login-ads/${encodeURIComponent(adId)}`
+      : '/admin/login-ads',
+    body: parsed.data,
+  });
+  if (!saved.ok) return apiErrorState(saved);
+
+  const imagePath = `/admin/login-ads/${encodeURIComponent(saved.data.id)}/image`;
+  if (image) {
+    const result = await apiAsUser<AdminLoginAdDto>(token, {
+      method: 'PUT',
+      path: imagePath,
+      rawBody: { data: image, contentType: image.type },
+    });
+    if (!result.ok) {
+      refresh();
+      return {
+        status: 'error',
+        message: `Annonce enregistrée, mais pas son image : ${result.message}`,
+        fieldErrors: { photo: result.message },
+      };
+    }
+  } else if (formData.get('removePhoto') === 'on') {
+    const result = await apiAsUser<AdminLoginAdDto>(token, {
+      method: 'DELETE',
+      path: imagePath,
+    });
+    if (!result.ok) {
+      refresh();
+      return {
+        status: 'error',
+        message: `Annonce enregistrée, mais l’image n’a pas été retirée : ${result.message}`,
+      };
+    }
+  }
+  refresh();
+  return {
+    status: 'success',
+    message: adId
+      ? 'Annonce enregistrée.'
+      : 'Annonce ajoutée. Elle s’affiche à la connexion dans la minute si elle est en ligne aujourd’hui.',
+  };
+}
+
+/** Archived: no longer shown, kept for the record (ADR-081). */
+export async function archiveLoginAd(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = await adminToken();
+  const result = await apiAsUser<AdminLoginAdDto>(token, {
+    method: 'POST',
+    path: `/admin/login-ads/${id(formData, 'adId')}/archive`,
+  });
+  if (!result.ok) return apiErrorState(result);
+  refresh();
+  return { status: 'success', message: 'Annonce archivée.' };
 }

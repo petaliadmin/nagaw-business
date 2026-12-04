@@ -76,7 +76,8 @@ export async function apiPublic<T>(
 export async function fetchBinaryAsUser(
   accessToken: string,
   path: string,
-  organizationId: string,
+  /** None for the platform's own routes (ADR-030). */
+  organizationId?: string,
 ): Promise<
   | { ok: true; data: ArrayBuffer; contentType: string }
   | { ok: false; status: number }
@@ -85,8 +86,8 @@ export async function fetchBinaryAsUser(
   if (!baseUrl) return { ok: false, status: 503 };
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
-    'X-Organization-Id': organizationId,
   };
+  if (organizationId) headers['X-Organization-Id'] = organizationId;
   const bypass = apiProtectionBypass();
   if (bypass) headers['x-vercel-protection-bypass'] = bypass;
   try {

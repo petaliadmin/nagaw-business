@@ -4,6 +4,7 @@ import {
   FileText,
   Inbox,
   LayoutDashboard,
+  Megaphone,
   MessageSquare,
   RefreshCw,
   Store,
@@ -28,6 +29,7 @@ const LINKS = [
   { href: '/admin/finances', label: 'Finances', icon: Wallet },
   { href: '/admin/synchronisation', label: 'Synchronisation', icon: RefreshCw },
   { href: '/admin/avis', label: 'Avis', icon: MessageSquare },
+  { href: '/admin/annonces', label: 'Annonces', icon: Megaphone },
 ] as const;
 
 /** The phone's bottom bar: the pages of every day (ADR-063). */
