@@ -95,6 +95,13 @@ async function Statistics({ searchParams }: PageProps<'/espace/statistiques'>) {
                 value={money(stats.data.revenue)}
               />
               <Stat label="Nombre de ventes" value={stats.data.salesCount} />
+              {/* In the revenue, on the day of each payment (ADR-080). */}
+              {stats.data.invoices.count > 0 && (
+                <Stat
+                  label={`Dont factures payées (${stats.data.invoices.count})`}
+                  value={money(stats.data.invoices.amount)}
+                />
+              )}
               <Stat
                 label="Panier moyen"
                 value={money(stats.data.averageBasket)}

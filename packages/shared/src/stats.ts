@@ -7,11 +7,21 @@ export interface StatsSummaryDto {
   from: string;
   to: string;
   salesCount: number;
-  /** Sum of the completed sales, taxes included. */
+  /**
+   * Sum of the completed sales and of the invoices paid in the period
+   * (ADR-080), taxes included.
+   */
   revenue: number;
+  /** The completed sales alone: the basket and the sales by method. */
+  salesRevenue: number;
+  /**
+   * Payments of invoices received in the period, on their day (ADR-080).
+   * Those copied from a sale (`from_sale`) are the sale, counted once.
+   */
+  invoices: { count: number; amount: number };
   discount: number;
   taxTotal: number;
-  /** Revenue over the number of sales, rounded; 0 without sale. */
+  /** Sales revenue over the number of sales, rounded; 0 without sale. */
   averageBasket: number;
   /**
    * Gross margin of the lines whose purchase price was known at the time
@@ -29,7 +39,10 @@ export interface StatsSummaryDto {
    * each sale (ADR-071), for a shop that sells both.
    */
   byKind: Record<ProductKind, number>;
-  /** One entry per day of the period, days without sale included. */
+  /**
+   * One entry per day of the period, days without sale included: the
+   * revenue counts the invoices paid that day, `count` the sales only.
+   */
   days: { day: string; revenue: number; count: number }[];
   topProducts: {
     productId: string;

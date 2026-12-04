@@ -210,6 +210,9 @@ function Essentials({
             {period}
             <p className="text-base font-bold text-[#c9c5ff]">
               {stats.salesCount} vente{stats.salesCount > 1 ? 's' : ''}
+              {/* Counted in the revenue too (ADR-080). */}
+              {stats.invoices.count > 0 &&
+                ` · ${stats.invoices.count} facture${stats.invoices.count > 1 ? 's' : ''} payée${stats.invoices.count > 1 ? 's' : ''}`}
             </p>
           </div>
           <HideAmountsButton compact />
