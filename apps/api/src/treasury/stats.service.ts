@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   computeDocumentTotals,
+  monthPeriod,
   PAYMENT_METHODS,
   roleHasPermission,
   shareBasisPoints,
@@ -16,6 +17,8 @@ import { invalid, toNumber } from '../catalog/catalog.errors.js';
 import type { TenantContext } from '../common/request-context.js';
 import { today } from '../common/today.js';
 import { DatabaseService } from '../database/database.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
+import { renderMonthReportPdf } from './report-pdf.js';
 import { addDays, TreasuryService } from './treasury.service.js';
 
 /**
@@ -30,7 +33,33 @@ export class StatsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly treasury: TreasuryService,
+    private readonly documents: DocumentsService,
   ) {}
+
+  /**
+   * The sales report of a month as a PDF (ADR-082): the figures of the
+   * month, with the identity and the logo of the shop.
+   */
+  async monthReport(
+    tenant: TenantContext,
+    month: string,
+  ): Promise<{ data: Uint8Array; fileName: string }> {
+    const organizationId = tenant.organizationId;
+    const [stats, shop, logo] = await Promise.all([
+      this.summary(tenant, monthPeriod(month)),
+      this.documents.shop(this.database.db, organizationId),
+      this.documents.logo(organizationId),
+    ]);
+    const data = await renderMonthReportPdf({
+      shop: this.documents.identity(shop),
+      currency: shop.default_currency,
+      month,
+      stats,
+      madeOn: today(shop.timezone),
+      logo,
+    });
+    return { data, fileName: `rapport-ventes-${month}` };
+  }
 
   private async period(organizationId: string, query: PeriodQuery) {
     const timeZone = await this.treasury.timeZone(

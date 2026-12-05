@@ -206,12 +206,16 @@ export async function handleSales(ctx) {
 
   if (path === '/api/v1/sales' && req.method === 'GET') {
     const day = url.searchParams.get('day') ?? today(timeZone);
+    // A whole month (ADR-082), in the shop's time zone.
+    const month = url.searchParams.get('month');
     const listed = paged(
       visibleSales()
         .filter(
           (s) =>
             url.searchParams.get('all') === 'true' ||
-            dayOf(s.occurredAt, timeZone) === day,
+            (month
+              ? dayOf(s.occurredAt, timeZone).startsWith(`${month}-`)
+              : dayOf(s.occurredAt, timeZone) === day),
         )
         .reverse(),
       url,
@@ -591,9 +595,14 @@ export async function handleSales(ctx) {
     return true;
   }
   if (path === '/api/v1/sales/summary' && req.method === 'GET') {
-    const day = url.searchParams.get('day') ?? today(timeZone);
-    const ofDay = visibleSales().filter(
-      (s) => dayOf(s.occurredAt, timeZone) === day,
+    const month = url.searchParams.get('month');
+    const day = month
+      ? `${month}-01`
+      : (url.searchParams.get('day') ?? today(timeZone));
+    const ofDay = visibleSales().filter((s) =>
+      month
+        ? dayOf(s.occurredAt, timeZone).startsWith(`${month}-`)
+        : dayOf(s.occurredAt, timeZone) === day,
     );
     const done = ofDay.filter((s) => s.status === 'completed');
     const byMethod = { cash: 0, mobile_money: 0, card: 0, credit: 0 };
@@ -601,6 +610,7 @@ export async function handleSales(ctx) {
       byMethod[p.method] += p.amount;
     return reply(200, {
       day,
+      month,
       count: done.length,
       total: done.reduce((sum, s) => sum + s.total, 0),
       byMethod,

@@ -17,13 +17,13 @@ import {
   type PDFPage,
 } from 'pdf-lib';
 
-const PAGE = { width: 595.28, height: 841.89 };
-const MARGIN = 40;
-const INK = rgb(0.11, 0.11, 0.14);
-const MUTED = rgb(0.38, 0.38, 0.44);
-const LINE = rgb(0.85, 0.85, 0.88);
+export const PAGE = { width: 595.28, height: 841.89 };
+export const MARGIN = 40;
+export const INK = rgb(0.11, 0.11, 0.14);
+export const MUTED = rgb(0.38, 0.38, 0.44);
+export const LINE = rgb(0.85, 0.85, 0.88);
 // The shop's colour comes with each document; these never change.
-const ROW = rgb(0.973, 0.969, 0.988);
+export const ROW = rgb(0.973, 0.969, 0.988);
 const SUCCESS = rgb(0.082, 0.502, 0.239);
 const DANGER = rgb(0.725, 0.11, 0.11);
 
@@ -47,19 +47,19 @@ export function pdfText(text: string): string {
     .join('');
 }
 
-function formatDay(day: string): string {
+export function formatDay(day: string): string {
   const [y, m, d] = day.split('-');
   return `${d}/${m}/${y}`;
 }
 
-function quantity(value: number): string {
+export function quantity(value: number): string {
   return new Intl.NumberFormat('fr', { maximumFractionDigits: 3 }).format(
     value,
   );
 }
 
 /** Splits a text into lines no wider than `width`. */
-function wrap(
+export function wrap(
   text: string,
   font: PDFFont,
   size: number,
@@ -139,7 +139,7 @@ export function pdfPalette(color: string) {
   };
 }
 
-class Writer {
+export class Writer {
   page!: PDFPage;
   y = 0;
 
@@ -201,8 +201,8 @@ class Writer {
   }
 }
 
-const RIGHT = PAGE.width - MARGIN;
-const CONTENT_WIDTH = RIGHT - MARGIN;
+export const RIGHT = PAGE.width - MARGIN;
+export const CONTENT_WIDTH = RIGHT - MARGIN;
 const COLUMNS = {
   label: MARGIN + 8,
   quantity: 315,
@@ -212,7 +212,7 @@ const COLUMNS = {
 };
 
 /** Bottom of the printed area: under it, the footer of the page. */
-const FOOTER_TOP = MARGIN + 18;
+export const FOOTER_TOP = MARGIN + 18;
 
 function tableHeader(w: Writer) {
   w.box(MARGIN, w.y + 13, CONTENT_WIDTH, 22, w.colors.accent);
@@ -524,6 +524,20 @@ export async function renderDocumentPdf(
     w.y -= MARK_BOX.height;
   }
 
+  drawFooters(pdf, regular, shop, () => base.number ?? title);
+  return pdf.save();
+}
+
+/**
+ * The footer of every page: the shop's legal identity, left; what the
+ * document is and its page, right.
+ */
+export function drawFooters(
+  pdf: PDFDocument,
+  regular: PDFFont,
+  shop: ShopIdentityDto,
+  name: () => string,
+) {
   const pages = pdf.getPages();
   const legal = [
     shop.legalName || shop.name,
@@ -547,9 +561,7 @@ export async function renderDocumentPdf(
       font: regular,
       color: MUTED,
     });
-    const label = pdfText(
-      `${base.number ?? title} — page ${index + 1}/${pages.length}`,
-    );
+    const label = pdfText(`${name()} — page ${index + 1}/${pages.length}`);
     page.drawText(label, {
       x: PAGE.width - MARGIN - regular.widthOfTextAtSize(label, 8),
       y: MARGIN - 10,
@@ -558,7 +570,6 @@ export async function renderDocumentPdf(
       color: MUTED,
     });
   });
-  return pdf.save();
 }
 
 const PAYMENT_LABELS: Record<InvoiceDto['payments'][number]['method'], string> =

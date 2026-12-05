@@ -260,11 +260,17 @@ export class SalesService {
       .orderBy('s.id', 'desc');
     if (!query.all) {
       const bounds = await this.dayOf(tenant.organizationId, query.day);
-      rows = rows.where(
-        sql<string>`(s.occurred_at at time zone ${bounds.timezone})::date::text`,
-        '=',
-        bounds.day,
-      );
+      rows = query.month
+        ? rows.where(
+            sql<string>`to_char(s.occurred_at at time zone ${bounds.timezone}, 'YYYY-MM')`,
+            '=',
+            query.month,
+          )
+        : rows.where(
+            sql<string>`(s.occurred_at at time zone ${bounds.timezone})::date::text`,
+            '=',
+            bounds.day,
+          );
     }
     if (sellerId) rows = rows.where('s.seller_id', '=', sellerId);
     return (await pageOf(rows, query, 500).execute()).map((row) => ({
@@ -286,11 +292,19 @@ export class SalesService {
   async summary(
     tenant: TenantContext,
     user: AuthContext,
-    day?: string,
+    query: { day?: string; month?: string },
   ): Promise<SalesDaySummaryDto> {
-    const bounds = await this.dayOf(tenant.organizationId, day);
+    const month = query.month ?? null;
+    const bounds = await this.dayOf(
+      tenant.organizationId,
+      month ? `${month}-01` : query.day,
+    );
     const sellerId = sellerScope(tenant, user);
-    const onDay = sql<string>`(s.occurred_at at time zone ${bounds.timezone})::date::text`;
+    // A day, or a whole month (ADR-082), in the shop's time zone.
+    const onDay = month
+      ? sql<string>`to_char(s.occurred_at at time zone ${bounds.timezone}, 'YYYY-MM')`
+      : sql<string>`(s.occurred_at at time zone ${bounds.timezone})::date::text`;
+    const period = month ?? bounds.day;
     let sales = this.database.db
       .selectFrom('app.sales as s')
       .select([
@@ -303,7 +317,7 @@ export class SalesService {
         ),
       ])
       .where('s.organization_id', '=', tenant.organizationId)
-      .where(onDay, '=', bounds.day);
+      .where(onDay, '=', period);
     let methods = this.database.db
       .selectFrom('app.sale_payments as p')
       .innerJoin('app.sales as s', (join) =>
@@ -315,7 +329,7 @@ export class SalesService {
       .select((eb) => eb.fn.sum<string>('p.amount').as('amount'))
       .where('s.organization_id', '=', tenant.organizationId)
       .where('s.status', '=', 'completed')
-      .where(onDay, '=', bounds.day)
+      .where(onDay, '=', period)
       .groupBy('p.method');
     if (sellerId) {
       sales = sales.where('s.seller_id', '=', sellerId);
@@ -334,6 +348,7 @@ export class SalesService {
     for (const row of byMethodRows) byMethod[row.method] = toNumber(row.amount);
     return {
       day: bounds.day,
+      month,
       count: Number(totals.count),
       total: toNumber(totals.total),
       byMethod,

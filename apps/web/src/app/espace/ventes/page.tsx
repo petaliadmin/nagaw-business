@@ -1,6 +1,9 @@
 import {
   formatAmount,
+  isoMonthSchema,
+  monthLabel,
   PAYMENT_METHODS,
+  previousMonth,
   type PaymentMethod,
   roleHasPermission,
   type SaleListItemDto,
@@ -9,6 +12,7 @@ import {
 import {
   Banknote,
   CalendarDays,
+  CalendarRange,
   CheckCheck,
   CreditCard,
   HandCoins,
@@ -20,6 +24,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { SharePdfButton } from '@/app/espace/factures/document-actions';
 import { CONTROL } from '@/components/form-field';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -59,6 +64,13 @@ function previousDay(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The months offered in « Autre mois », newest first. */
+function lastMonths(current: string, count: number): string[] {
+  const months = [current];
+  while (months.length < count) months.push(previousMonth(months.at(-1)!));
+  return months;
+}
+
 async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
@@ -69,6 +81,14 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
   const raw = await searchParams;
   const requested = raw.jour;
   const everyDay = raw.vue === 'toutes';
+  // A whole month (ADR-082): its sales, their totals and its report.
+  const thisMonth = today.slice(0, 7);
+  const month =
+    !everyDay &&
+    typeof raw.mois === 'string' &&
+    isoMonthSchema.safeParse(raw.mois).success
+      ? raw.mois
+      : null;
   const page = pageNumber(raw.page);
   const day =
     typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested)
@@ -79,30 +99,38 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
   const [sales, summary] = await Promise.all([
     apiAsUser<SaleListItemDto[]>(accessToken, {
       path: `/sales?${new URLSearchParams({
-        ...(everyDay ? { all: 'true' } : { day }),
+        ...(everyDay ? { all: 'true' } : month ? { month } : { day }),
         ...pageParams(page),
       })}`,
       organizationId: organization.id,
     }),
     apiAsUser<SalesDaySummaryDto>(accessToken, {
-      path: `/sales/summary?day=${day}`,
+      path: `/sales/summary?${month ? `month=${month}` : `day=${day}`}`,
       organizationId: organization.id,
     }),
   ]);
   const list = sales.ok ? pageRows(sales.data) : null;
   const listParams = new URLSearchParams();
   if (everyDay) listParams.set('vue', 'toutes');
+  else if (month) listParams.set('mois', month);
   else if (day !== today) listParams.set('jour', day);
-  const dayLabel =
-    day === today
+  const dayLabel = month
+    ? monthLabel(month)
+    : day === today
       ? 'Aujourd’hui'
       : day === previousDay(today)
         ? 'Hier'
         : formatCalendarDate(day);
+  // « 12 ventes aujourd’hui », « 340 ventes en décembre 2026 ».
+  const shownLabel = month ? `en ${dayLabel}` : dayLabel.toLowerCase();
+  const byDay = !everyDay && !month;
 
-  const isToday = !everyDay && day === today;
-  const isYesterday = !everyDay && day === previousDay(today);
-  const isOther = !everyDay && !isToday && !isYesterday;
+  const isToday = byDay && day === today;
+  const isYesterday = byDay && day === previousDay(today);
+  const isOther = byDay && !isToday && !isYesterday;
+  const isThisMonth = month === thisMonth;
+  const isOtherMonth = month !== null && !isThisMonth;
+  const readsFigures = roleHasPermission(organization.role, 'stats.read');
   const chip = (current: boolean) =>
     buttonClasses(current ? 'primary' : 'secondary', 'shrink-0');
 
@@ -139,6 +167,13 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
             Hier
           </Link>
           <Link
+            href={`/espace/ventes?mois=${thisMonth}`}
+            aria-current={isThisMonth ? 'true' : undefined}
+            className={chip(isThisMonth)}
+          >
+            Ce mois
+          </Link>
+          <Link
             href="/espace/ventes?vue=toutes"
             aria-current={everyDay ? 'true' : undefined}
             className={chip(everyDay)}
@@ -172,6 +207,39 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
             </button>
           </form>
         </details>
+        <details open={isOtherMonth || undefined} className="open:basis-full">
+          <summary
+            className={`${chip(isOtherMonth)} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+          >
+            <CalendarRange aria-hidden className="size-5" />
+            Autre mois
+          </summary>
+          <form action="/espace/ventes" className="mt-3 flex items-end gap-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="sales-month" className="font-semibold">
+                Mois
+              </label>
+              <select
+                id="sales-month"
+                name="mois"
+                defaultValue={month ?? thisMonth}
+                className={CONTROL}
+              >
+                {lastMonths(thisMonth, 24).map((m) => {
+                  const label = monthLabel(m);
+                  return (
+                    <option key={m} value={m}>
+                      {label.charAt(0).toUpperCase() + label.slice(1)}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <button type="submit" className={buttonClasses('secondary')}>
+              Voir
+            </button>
+          </form>
+        </details>
       </div>
 
       {/* A day has its totals; the whole history is only a list. */}
@@ -185,7 +253,7 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
           <h2 id="day-summary" className="text-sm font-bold text-ink-muted">
             <span className="sr-only">{dayLabel} : </span>
             {summary.data.count} vente{summary.data.count > 1 ? 's' : ''}{' '}
-            <span aria-hidden>{dayLabel.toLowerCase()}</span>
+            <span aria-hidden>{shownLabel}</span>
           </h2>
           <dl className="flex flex-col gap-3">
             <div className="@container flex flex-col">
@@ -213,6 +281,20 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
               )}
             </div>
           </dl>
+          {/* The report of the month, to send by WhatsApp or e-mail
+              (ADR-082): for those who read the shop's figures. */}
+          {month && readsFigures && (
+            <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
+              <p className="text-ink-muted">
+                Le rapport PDF du mois, à envoyer par WhatsApp ou par e-mail.
+              </p>
+              <SharePdfButton
+                href={`/espace/ventes/rapport?mois=${month}`}
+                fileName={`rapport-ventes-${month}`}
+                label="Envoyer le rapport du mois"
+              />
+            </div>
+          )}
         </section>
       )}
 
@@ -221,7 +303,11 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
       ) : !list || list.rows.length === 0 ? (
         <EmptyState
           title={
-            everyDay ? 'Aucune vente pour le moment' : 'Aucune vente ce jour-là'
+            everyDay
+              ? 'Aucune vente pour le moment'
+              : month
+                ? 'Aucune vente ce mois-là'
+                : 'Aucune vente ce jour-là'
           }
         />
       ) : (
@@ -257,7 +343,7 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
                   </span>
                   <span className="break-words text-ink-muted">
                     {sale.methods.map((m) => PAYMENT_LABELS[m]).join(', ')} ·{' '}
-                    {everyDay
+                    {!byDay
                       ? formatDateTime(sale.occurredAt, organization.timezone)
                       : new Intl.DateTimeFormat('fr', {
                           timeStyle: 'short',
