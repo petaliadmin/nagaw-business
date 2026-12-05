@@ -310,9 +310,11 @@ export function InvoiceFromSaleForm({
 export function SharePdfButton({
   href,
   fileName,
+  label = 'Envoyer le PDF',
 }: {
   href: string;
   fileName: string;
+  label?: string;
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -350,7 +352,7 @@ export function SharePdfButton({
         className={buttonClasses('secondary')}
       >
         <Share2 aria-hidden className="size-5" />
-        {busy ? 'Préparation…' : 'Envoyer le PDF'}
+        {busy ? 'Préparation…' : label}
       </button>
       {message && <Alert tone="error">{message}</Alert>}
     </div>

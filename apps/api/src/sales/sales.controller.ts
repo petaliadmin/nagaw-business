@@ -82,7 +82,7 @@ export class SalesController {
     @CurrentUser() user: AuthContext,
     @Query(new ZodValidationPipe(saleListQuerySchema)) query: SaleListQuery,
   ): Promise<SalesDaySummaryDto> {
-    return this.sales.summary(tenant, user, query.day);
+    return this.sales.summary(tenant, user, query);
   }
 
   /** The caller's own figures, never the shop's (ADR-036). */

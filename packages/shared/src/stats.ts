@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { ProductKind, Unit } from './catalog.js';
 import type { Role } from './permissions.js';
 import type { PaymentMethod } from './sales.js';
@@ -77,3 +78,44 @@ export function shareBasisPoints(part: number, whole: number): number {
   if (whole <= 0) return 0;
   return Math.floor((part * 10000) / whole);
 }
+
+// ---------------------------------------------------------------------------
+// A calendar month (ADR-082): sales of a month, monthly report
+// ---------------------------------------------------------------------------
+
+/** A calendar month, `AAAA-MM`. */
+export const isoMonthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois invalide (AAAA-MM)');
+
+/** The first and the last day of a month (`AAAA-MM`). */
+export function monthPeriod(month: string): { from: string; to: string } {
+  const [year, index] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  return {
+    from: `${month}-01`,
+    to: `${month}-${String(last).padStart(2, '0')}`,
+  };
+}
+
+/** « décembre 2026 ». */
+export function monthLabel(month: string): string {
+  return new Intl.DateTimeFormat('fr', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${month}-15T12:00:00Z`));
+}
+
+/** The month before (`AAAA-MM`). */
+export function previousMonth(month: string): string {
+  const [year, index] = month.split('-').map(Number) as [number, number];
+  return index === 1
+    ? `${year - 1}-12`
+    : `${year}-${String(index - 1).padStart(2, '0')}`;
+}
+
+export const monthReportQuerySchema = z
+  .object({ month: isoMonthSchema })
+  .strict();
+export type MonthReportQuery = z.infer<typeof monthReportQuerySchema>;

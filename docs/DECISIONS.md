@@ -1123,3 +1123,16 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - routes publiques `GET /public/login-ads` (seulement ce qu'un visiteur voit) et `GET /public/login-ads/:id/image` (seulement pour une annonce affichée) ; routes `admin/login-ads` réservées à l'administration de la plateforme ;
   - rien sur téléphone : le panneau y reste caché et ses images, en chargement différé, ne sont pas téléchargées.
 - **Conséquences** : une migration ; une annonce ajoutée apparaît à la connexion dans la minute (cache) ; pas de statistiques de vues ni de clics (à décider : compter les clics demanderait une route de redirection et une politique de données).
+
+## ADR-082 — Ventes d'un mois et rapport PDF du mois à partager
+
+- **Date** : 2026-12-05
+- **Statut** : demandé par le propriétaire, **à valider** sur une préversion.
+- **Contexte** : le propriétaire veut filtrer les ventes par mois et partager le rapport PDF des ventes de chaque mois par WhatsApp, e-mail, etc. Il n'existait que les PDF des factures et devis (ADR-026) et les exports CSV de la comptabilité (ADR-028).
+- **Décision** :
+  - **Ventes** : « Ce mois » à côté de « Aujourd'hui », « Hier » et « Toutes », et « Autre mois » (les 24 derniers mois) ; `?mois=AAAA-MM` ; le mois est celui du fuseau de la boutique ; la vue du mois montre le total, les moyens de paiement et la liste (date et heure de chaque ticket). Un vendeur ne voit que ses ventes du mois, comme pour un jour (ADR-036). API : `month` sur `GET /sales` et `GET /sales/summary`, exclusif de `day` et `all` ; `SalesDaySummaryDto.month`.
+  - **Rapport du mois** : `GET /stats/report/pdf?month=AAAA-MM` (`stats.read`, jamais pour un vendeur), PDF A4 fait par l'API avec `pdf-lib`, aux couleurs et avec le logo de la boutique : l'essentiel (chiffre d'affaires, nombre de ventes, factures payées, panier moyen, marge brute, dépenses, taxes, remises), les moyens de paiement, les plus vendus, les ventes jour par jour. Mêmes chiffres que la page Statistiques (`StatsService.summary`, ADR-027, ADR-080) : aucun calcul à part.
+  - **Partage** : bouton « Envoyer le rapport du mois » dans la vue du mois des Ventes et dans Statistiques pour « Ce mois » et « Mois dernier » ; il passe le fichier à la **feuille de partage du téléphone** (WhatsApp, e-mail, Bluetooth…) comme « Envoyer le PDF » des factures ; sans partage de fichiers (ordinateur), le PDF s'ouvre pour être enregistré ou joint. Route web `/espace/ventes/rapport?mois=` (jeton de l'utilisateur, boutique ouverte).
+  - **Pas d'envoi par le serveur** (ni e-mail ni WhatsApp Business) : il faudrait un prestataire, des secrets et une politique de données à décider par le propriétaire.
+- **Conséquences** : aucune migration ; le rapport du mois en cours est provisoire (« Édité le … ») ; `pdf.ts` expose ses outils de dessin (`Writer`, `wrap`, `drawFooters`) au rapport.
+- **Problèmes connus / non fait** : pas d'envoi automatique en fin de mois ; police standard (les caractères hors alphabet latin s'impriment « ? », comme les factures) ; non essayé sur un vrai téléphone depuis le poste de développement.

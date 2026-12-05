@@ -620,6 +620,32 @@ export async function handleTreasury(ctx) {
     }
   }
 
+  // The sales report of a month (ADR-082): a PDF, for who reads the figures.
+  if (path === '/api/v1/stats/report/pdf') {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? ''))
+      return invalid([{ path: ['month'], message: 'Mois invalide (AAAA-MM)' }]);
+    res.writeHead(200, {
+      'content-type': 'application/pdf',
+      'content-disposition': `inline; filename="rapport-ventes-${params.month}.pdf"`,
+    });
+    res.end(
+      Buffer.from(
+        [
+          '%PDF-1.4',
+          // What was asked, for the test to check the right report came.
+          `% Rapport des ventes ${params.month} ${orgId}`,
+          '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
+          '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj',
+          '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj',
+          'trailer<</Root 1 0 R>>',
+          '%%EOF',
+          '',
+        ].join('\n'),
+      ),
+    );
+    return true;
+  }
+
   if (path === '/api/v1/stats/summary') {
     const parsed = periodQuerySchema.safeParse(params);
     if (!parsed.success) return invalid(parsed.error.issues);

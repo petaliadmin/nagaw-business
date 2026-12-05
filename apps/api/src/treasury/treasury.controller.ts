@@ -20,6 +20,7 @@ import {
   createExpenseSchema,
   createTransferSchema,
   expectedClosingQuerySchema,
+  monthReportQuerySchema,
   movementsQuerySchema,
   expenseListQuerySchema,
   periodQuerySchema,
@@ -36,6 +37,7 @@ import {
   type ExpectedClosingDto,
   type ExpenseCategoryDto,
   type ExpenseDto,
+  type MonthReportQuery,
   type MovementsQuery,
   type ExpenseListQuery,
   type PeriodQuery,
@@ -84,6 +86,23 @@ export class TreasuryController {
     @Query(new ZodValidationPipe(periodQuerySchema)) query: PeriodQuery,
   ): Promise<StatsSummaryDto> {
     return this.stats.summary(tenant, query);
+  }
+
+  /** The sales report of a month, a PDF to send (ADR-082). */
+  @Get('stats/report/pdf')
+  @RequirePermission('stats.read')
+  async monthReport(
+    @CurrentTenant() tenant: TenantContext,
+    @Query(new ZodValidationPipe(monthReportQuerySchema))
+    query: MonthReportQuery,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const report = await this.stats.monthReport(tenant, query.month);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(Buffer.from(report.data), {
+      type: 'application/pdf',
+      disposition: `inline; filename="${report.fileName}.pdf"`,
+    });
   }
 
   /** Across the person's shops: no active shop, each membership checked. */

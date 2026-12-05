@@ -1215,3 +1215,15 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Tests exécutés** (2026-12-04) : `login-ads.integration-spec.ts` (accès réservé, annonces du jour seulement, ordre, nombre et rythme réglables, liens refusés, image publique seulement si affichée, audit, archivage), `routes.integration-spec.ts`, `database-security.integration-spec.ts` ; `login-ads.spec.ts` (shared) ; Playwright `e2e/app/login-ads.spec.ts` (panneau sur ordinateur, caché sur téléphone, lien et image, WCAG ; ajout et archivage dans l'administration). Build web vérifié avec une police locale temporaire (le poste n'atteint pas fonts.googleapis.com).
 - **Problèmes connus / non fait** : pas de compteur de vues ni de clics ; le rythme et le nombre affiché se règlent en base (`platform_settings`), pas encore dans l'administration.
 - **Configuration nécessaire** : appliquer la migration avant de déployer l'API.
+
+## Ventes d'un mois et rapport PDF du mois (ADR-082)
+
+- **Statut** : **à valider par le propriétaire**.
+- **Fonctionnalités terminées** :
+  - `packages/shared/src/stats.ts` : `isoMonthSchema`, `monthPeriod`, `monthLabel`, `previousMonth`, `monthReportQuerySchema` ; `saleListQuerySchema.month` (un jour, un mois ou toutes, un seul choix) ; `SalesDaySummaryDto.month` ;
+  - API : `month` sur `GET /sales` et `GET /sales/summary` (mois du fuseau de la boutique, vendeur limité à ses ventes) ; `GET /stats/report/pdf?month=` (`stats.read`) : `treasury/report-pdf.ts` (A4, couleur et logo de la boutique : l'essentiel, moyens de paiement, plus vendus, ventes par jour), données de `StatsService.summary` ; `documents/pdf.ts` expose `Writer`, `wrap`, `drawFooters` ;
+  - web : Ventes, « Ce mois » et « Autre mois » (24 derniers mois), total et moyens de paiement du mois, liste datée ; bouton « Envoyer le rapport du mois » (feuille de partage du téléphone : WhatsApp, e-mail… ; sinon le PDF s'ouvre) dans la vue du mois et dans Statistiques pour « Ce mois » et « Mois dernier » ; route `/espace/ventes/rapport?mois=` ; `SharePdfButton` prend un libellé.
+- **Tests** : `stats.spec.ts` (shared : mois, bornes, années bissextiles, choix exclusif) ; `report-pdf.spec.ts` (API : titre, plusieurs pages, mois sans vente) ; `month-report.integration-spec.ts` (liste et total du mois, autre mois vide, vendeur limité, PDF lu et vérifié, refus au vendeur et aux mois invalides, isolation entre boutiques) ; Playwright `e2e/app/sales-month.spec.ts` (partage du PDF, autre mois, vendeur sans rapport).
+- **Tests exécutés** (2026-12-05) : `pnpm lint`, `pnpm typecheck` (API et web), `pnpm test` (shared 138, api 69, web 292), build de l'API et du web. **Non exécutés sur le poste** : `pnpm test:integration` (pas de Postgres local ni Docker) et Playwright (la suite échoue presque entière par dépassement de délai sur ce poste, tests existants compris) : à vérifier par la CI. Rendu du PDF vérifié à l'œil sur un exemple de 31 jours (2 pages).
+- **Problèmes connus / non fait** : pas d'envoi par le serveur ni d'envoi automatique en fin de mois ; non essayé sur un vrai téléphone.
+- **Configuration nécessaire** : aucune (pas de migration).

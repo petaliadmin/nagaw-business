@@ -10,6 +10,7 @@ import { ChartColumn, CreditCard, PackageX, Store, Trophy } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { SharePdfButton } from '@/app/espace/factures/document-actions';
 import { PeriodPicker } from '@/components/treasury/period-picker';
 import { BarList } from '@/components/dashboard/kpi';
 import { MethodName } from '@/components/sales/method-name';
@@ -66,6 +67,11 @@ async function Statistics({ searchParams }: PageProps<'/espace/statistiques'>) {
   const paid = stats.ok
     ? Object.values(stats.data.byMethod).reduce((t, v) => t + v, 0)
     : 0;
+  // A whole calendar month has its report to send (ADR-082).
+  const reportMonth =
+    period.key === 'mois' || period.key === 'mois-precedent'
+      ? period.from.slice(0, 7)
+      : null;
   const range =
     period.from === period.to
       ? formatCalendarDate(period.from)
@@ -132,6 +138,18 @@ async function Statistics({ searchParams }: PageProps<'/espace/statistiques'>) {
                   pour une marge complète.
                 </p>
               )}
+            {reportMonth && (
+              <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+                <p className="text-ink-muted">
+                  Le rapport PDF du mois, à envoyer par WhatsApp ou par e-mail.
+                </p>
+                <SharePdfButton
+                  href={`/espace/ventes/rapport?mois=${reportMonth}`}
+                  fileName={`rapport-ventes-${reportMonth}`}
+                  label="Envoyer le rapport du mois"
+                />
+              </div>
+            )}
           </Card>
 
           <Card>

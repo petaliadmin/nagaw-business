@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pageFields } from './pagination.js';
+import { isoMonthSchema } from './stats.js';
 import {
   amountSchema,
   CONVERSION_CODES,
@@ -265,9 +266,15 @@ export const saleListQuerySchema = z
       .optional(),
     /** Every sale the caller may see, whatever the day (newest first). */
     all: z.enum(['true']).optional(),
+    /** A calendar month (`AAAA-MM`) in the shop's time zone (ADR-082). */
+    month: isoMonthSchema.optional(),
     ...pageFields,
   })
-  .strict();
+  .strict()
+  .refine(
+    (q) => [q.day, q.all, q.month].filter((v) => v !== undefined).length <= 1,
+    { path: ['month'], message: 'Un jour, un mois ou toutes : un seul choix' },
+  );
 export type SaleListQuery = z.infer<typeof saleListQuerySchema>;
 
 export type SaleStatus = 'completed' | 'cancelled';
@@ -388,7 +395,10 @@ export interface SaleListItemDto {
 }
 
 export interface SalesDaySummaryDto {
+  /** The day asked, or the first day of the month asked. */
   day: string;
+  /** The month asked (`AAAA-MM`, ADR-082); null for a single day. */
+  month: string | null;
   /** Completed sales only. */
   count: number;
   total: number;
