@@ -3,7 +3,7 @@ import type { Article } from '@/lib/blog/types';
 export const article: Article = {
   slug: 'gestion-superette-alimentation',
   title: 'Gérer une superette ou une boutique d’alimentation générale',
-  seoTitle: 'Gérer une superette ou une alimentation générale',
+  seoTitle: 'Superette, alimentation générale : stock, crédit, marges',
   description:
     'Alimentation générale, superette, boutique de quartier : comment suivre des centaines d’articles, les dates, le crédit et les marges qui sont faibles.',
   category: 'metiers',

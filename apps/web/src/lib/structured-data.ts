@@ -14,6 +14,9 @@ export function organization(base: string) {
     '@type': 'Organization',
     '@id': organizationId(base),
     name: SITE_NAME,
+    // The brand is written "Nagaw" and the domain "naagaw": both spellings
+    // name the same entity for search engines and AI assistants.
+    alternateName: ['Nagaw', 'Naagaw', 'naagaw.com'],
     url: `${base}/`,
     logo: {
       '@type': 'ImageObject',

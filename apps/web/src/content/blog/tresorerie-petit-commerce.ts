@@ -4,7 +4,7 @@ export const article: Article = {
   slug: 'tresorerie-petit-commerce',
   title:
     'Trésorerie d’un petit commerce : savoir où est son argent, chaque jour',
-  seoTitle: 'Gestion de trésorerie d’un petit commerce : guide simple',
+  seoTitle: 'Trésorerie d’un petit commerce : savoir où est son argent',
   description:
     'Pourquoi une boutique qui vend bien peut manquer d’argent, et comment suivre sa trésorerie : caisses, créances, stock, dépenses et prélèvements du gérant.',
   category: 'argent',

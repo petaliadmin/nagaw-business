@@ -4,7 +4,7 @@ export const article: Article = {
   slug: 'gestion-quincaillerie',
   title:
     'Gérer une quincaillerie : des milliers d’articles, au mètre, au kilo et au sac',
-  seoTitle: 'Gestion d’une quincaillerie : stock, unités et crédit',
+  seoTitle: 'Gérer une quincaillerie : stock au mètre, crédit, devis',
   description:
     'Ventes au mètre et au kilo, milliers de références, clients artisans à crédit, devis de chantier : les bonnes pratiques pour gérer le stock d’une quincaillerie.',
   category: 'metiers',
