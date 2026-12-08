@@ -388,13 +388,6 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Nothing moves, so nothing to pause: the first line stays. */
-  .splash-control {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {

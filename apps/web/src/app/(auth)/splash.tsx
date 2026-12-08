@@ -1,7 +1,12 @@
 'use client';
 
-import { ExternalLink, Pause, Play, Store } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ExternalLink, Store } from 'lucide-react';
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type FocusEvent,
+} from 'react';
 
 /** What the bottom line says in turn; the first one stays when still. */
 const LINES = [
@@ -38,32 +43,6 @@ function useReducedMotion() {
   );
 }
 
-function PauseButton({
-  paused,
-  onToggle,
-  what,
-}: {
-  paused: boolean;
-  onToggle: () => void;
-  what: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={paused}
-      aria-label={paused ? `Relancer ${what}` : `Arrêter ${what}`}
-      className="splash-control absolute right-4 bottom-4 flex size-11 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-    >
-      {paused ? (
-        <Play aria-hidden className="size-5" strokeWidth={2.4} />
-      ) : (
-        <Pause aria-hidden className="size-5" strokeWidth={2.4} />
-      )}
-    </button>
-  );
-}
-
 function Rings() {
   return (
     <>
@@ -79,17 +58,36 @@ function Rings() {
   );
 }
 
+/**
+ * The panel stops while the pointer or the focus is on it (WCAG 2.2.2):
+ * no pause button to look for, and nothing moves when less motion is asked.
+ */
+function useHold() {
+  const [held, setHeld] = useState(false);
+  const handlers = {
+    onPointerEnter: () => setHeld(true),
+    onPointerLeave: () => setHeld(false),
+    onFocus: () => setHeld(true),
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+        setHeld(false);
+    },
+  };
+  return { held, handlers };
+}
+
 const PANEL =
   'splash relative hidden w-[44%] max-w-[35rem] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-brand-strong p-12 text-white md:flex';
 
 /** The Nagaw presentation, when no announcement is shown. */
 function Presentation() {
-  const [paused, setPaused] = useState(false);
+  const { held, handlers } = useHold();
   return (
     <section
       aria-label="Nagaw Business"
-      data-paused={paused || undefined}
+      data-paused={held || undefined}
       className={PANEL}
+      {...handlers}
     >
       <Rings />
       <div className="relative flex flex-col items-center gap-7 text-center">
@@ -118,11 +116,6 @@ function Presentation() {
           </p>
         ))}
       </div>
-      <PauseButton
-        paused={paused}
-        onToggle={() => setPaused((value) => !value)}
-        what="l’animation"
-      />
     </section>
   );
 }
@@ -130,8 +123,8 @@ function Presentation() {
 /**
  * The platform's announcements in place of the presentation (ADR-081):
  * one at a time, the next after the platform's delay. They stop while the
- * pointer or the focus is on them, by the pause button (WCAG 2.2.2), and
- * never change by themselves when less motion is asked.
+ * pointer or the focus is on them (WCAG 2.2.2), and never change by
+ * themselves when less motion is asked.
  */
 function Announcements({
   ads,
@@ -141,11 +134,10 @@ function Announcements({
   rotationSeconds: number;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [held, setHeld] = useState(false);
+  const { held, handlers } = useHold();
   const reducedMotion = useReducedMotion();
   const several = ads.length > 1;
-  const rotating = several && !paused && !held && !reducedMotion;
+  const rotating = several && !held && !reducedMotion;
 
   useEffect(() => {
     if (!rotating) return;
@@ -161,20 +153,11 @@ function Announcements({
     <section
       aria-roledescription="carrousel"
       aria-label="Annonces Nagaw"
-      data-paused={paused || undefined}
+      data-paused={held || undefined}
       className={PANEL}
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setHeld(false);
-      }}
+      {...handlers}
     >
       <Rings />
-      <p className="absolute top-6 left-6 rounded-full bg-white/15 px-3 py-1 text-sm font-bold">
-        Annonce
-      </p>
       <div aria-live={rotating ? 'off' : 'polite'} className="relative w-full">
         <div
           key={ad.id}
@@ -244,18 +227,13 @@ function Announcements({
           ))}
         </ul>
       )}
-      <PauseButton
-        paused={paused}
-        onToggle={() => setPaused((value) => !value)}
-        what={several ? 'le défilement des annonces' : 'l’animation'}
-      />
     </section>
   );
 }
 
 /**
  * The splash on the left of the account pages, on a computer. It moves
- * gently, can be paused (WCAG 2.2.2) and stays still when the device asks
+ * gently, stops under the pointer or the focus (WCAG 2.2.2) and stays still when the device asks
  * for less motion. With announcements of the platform (ADR-081), they take
  * the place of the presentation.
  */
