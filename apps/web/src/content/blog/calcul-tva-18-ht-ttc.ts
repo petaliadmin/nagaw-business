@@ -3,7 +3,7 @@ import type { Article } from '@/lib/blog/types';
 export const article: Article = {
   slug: 'calcul-tva-18-ht-ttc',
   title: 'Calcul de la TVA à 18 % : passer du HT au TTC et inversement',
-  seoTitle: 'Calcul TVA 18 % : formules HT, TTC et exemples en F CFA',
+  seoTitle: 'TVA 18 % au Sénégal : calcul HT et TTC, tableau en F CFA',
   description:
     'Formules pour calculer la TVA à 18 %, passer d’un prix HT à TTC et retrouver le HT à partir du TTC, avec des exemples en F CFA et un tableau prêt à l’emploi.',
   category: 'factures',

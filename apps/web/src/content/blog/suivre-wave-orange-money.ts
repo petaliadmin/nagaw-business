@@ -4,7 +4,7 @@ export const article: Article = {
   slug: 'suivre-wave-orange-money',
   title:
     'Wave, Orange Money, espèces : suivre l’argent de sa boutique caisse par caisse',
-  seoTitle: 'Suivre ses paiements Wave et Orange Money en boutique',
+  seoTitle: 'Wave et Orange Money en boutique : suivre chaque paiement',
   description:
     'Paiements Wave, Orange Money, Free Money et espèces mélangés ? La méthode pour tenir un solde par caisse, contrôler le Mobile Money et ne plus perdre d’argent.',
   category: 'argent',

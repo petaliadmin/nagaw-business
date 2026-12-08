@@ -3,7 +3,7 @@ import type { Article } from '@/lib/blog/types';
 export const article: Article = {
   slug: 'ouvrir-boutique-senegal',
   title: 'Ouvrir une boutique au Sénégal : les étapes pour bien démarrer',
-  seoTitle: 'Ouvrir une boutique au Sénégal : les étapes',
+  seoTitle: 'Ouvrir une boutique au Sénégal : étapes, NINEA, budget',
   description:
     'Choisir son activité, son emplacement, son budget, puis formaliser avec le RCCM et le NINEA : les étapes pour ouvrir une boutique au Sénégal, sans oublier le stock.',
   category: 'gestion',

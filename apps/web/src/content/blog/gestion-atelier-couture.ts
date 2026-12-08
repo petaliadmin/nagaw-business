@@ -3,7 +3,7 @@ import type { Article } from '@/lib/blog/types';
 export const article: Article = {
   slug: 'gestion-atelier-couture',
   title: 'Gérer un atelier de couture : commandes, avances et factures',
-  seoTitle: 'Gestion atelier de couture : commandes et avances',
+  seoTitle: 'Gérer un atelier de couture : commandes, avances, Tabaski',
   description:
     'Couturier ou tailleur : comment suivre les commandes, les avances, le reste à payer et le tissu, pour ne plus perdre d’argent à la période des fêtes.',
   category: 'metiers',

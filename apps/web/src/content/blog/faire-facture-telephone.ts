@@ -3,7 +3,7 @@ import type { Article } from '@/lib/blog/types';
 export const article: Article = {
   slug: 'faire-facture-telephone',
   title: 'Faire une facture sur téléphone et l’envoyer sur WhatsApp',
-  seoTitle: 'Faire une facture sur téléphone en PDF : le guide',
+  seoTitle: 'Faire une facture sur téléphone et l’envoyer sur WhatsApp',
   description:
     'Comment faire une facture propre depuis votre téléphone, avec logo, cachet et numéro automatique, puis l’envoyer en PDF sur WhatsApp, en quelques étapes.',
   category: 'factures',

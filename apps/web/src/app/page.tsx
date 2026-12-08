@@ -25,7 +25,10 @@ import {
   website,
 } from '@/lib/structured-data';
 
-const TITLE = 'Nagaw Business — qui vous doit, ce que vous gagnez';
+// The main search phrase first: the brand alone ranks for nothing, and
+// "nagaw" is shared with unrelated sites (Search Console, December 2026).
+const TITLE =
+  'Nagaw Business : logiciel de caisse et gestion de boutique au Sénégal';
 const DESCRIPTION =
   'Sachez qui vous doit, relancez sur WhatsApp et voyez ce que vous gagnez vraiment, depuis votre téléphone : caisse qui marche sans internet, stock, Wave et Orange Money, factures. Gratuit pour commencer.';
 

@@ -236,6 +236,14 @@ export default async function ArticlePage({
           >
             Créer ma boutique gratuitement
           </ButtonLink>
+          {article.slug !== 'logiciel-gestion-boutique' && (
+            <Link
+              href="/blog/logiciel-gestion-boutique"
+              className="inline-flex min-h-12 items-center text-lg font-semibold text-white underline underline-offset-4 focus-visible:outline-white"
+            >
+              Comment choisir un logiciel de gestion de boutique
+            </Link>
+          )}
         </aside>
       </main>
 
