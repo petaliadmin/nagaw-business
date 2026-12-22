@@ -152,3 +152,46 @@ test('llms.txt summarizes the product for AI assistants', async ({
   expect(text).toContain('## Guides');
   expect(text).toContain('/blog/calcul-tva-18-ht-ttc');
 });
+
+test('each trade has its example, and says what is not ready', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Couture', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/metiers\/couture$/);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Des mesures à la tenue prête',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Dès aujourd’hui' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Aperçu de la nouvelle application, en préparation.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /Créer ma boutique/ }),
+  ).toHaveAttribute('href', '/inscription');
+
+  // Not open yet: no sign-up offered, the team instead.
+  await page.goto('/metiers/restaurant');
+  await expect(
+    page.getByRole('heading', { name: 'Pas encore ouvert' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /Créer ma boutique/ }),
+  ).toHaveCount(0);
+
+  await page.goto('/metiers/inconnu');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Page introuvable' }),
+  ).toBeVisible();
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap.match(/\/metiers\/[a-z]+<\/loc>/g)).toHaveLength(8);
+});

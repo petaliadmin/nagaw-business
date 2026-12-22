@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ArticleBody } from '@/components/blog/article-body';
 import { ArticleCard } from '@/components/blog/article-card';
 import { JsonLd } from '@/components/json-ld';
+import { siteClass } from '@/components/marketing/site-font';
 import { SiteFooter } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -73,7 +74,7 @@ export default async function ArticlePage({
   const updated = formatArticleDate(article.updated);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className={`${siteClass} flex flex-1 flex-col`}>
       <JsonLd
         data={graph(
           organization(base),
@@ -225,9 +226,9 @@ export default async function ArticlePage({
             Faites-le avec Nagaw Business
           </h2>
           <p className="text-lg">
-            Caisse qui marche sans internet, stock, crédit des clients, caisses
-            Wave et Orange Money, factures et comptabilité SYSCOHADA, depuis
-            votre téléphone. Gratuit pour commencer, sans carte bancaire.
+            Caisse, stock, crédit des clients, caisses Wave et Orange Money,
+            factures et comptabilité SYSCOHADA, depuis votre téléphone. Gratuit
+            pour commencer, sans carte bancaire.
           </p>
           <ButtonLink
             href="/inscription"

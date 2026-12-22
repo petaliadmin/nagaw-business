@@ -52,7 +52,7 @@ export function softwareApplication(base: string) {
     inLanguage: 'fr',
     description: SITE_SUMMARY,
     featureList: [
-      'Caisse qui fonctionne sans internet',
+      'Caisse sur téléphone et ordinateur',
       'Gestion du stock, entrées, pertes et inventaire',
       'Crédit des clients',
       'Caisses espèces, Wave, Orange Money, Free Money et banque',

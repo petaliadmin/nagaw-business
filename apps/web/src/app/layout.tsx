@@ -13,7 +13,7 @@ const nunito = Nunito({
 });
 
 const DESCRIPTION =
-  'Gérez votre boutique depuis votre téléphone, même sans connexion : stock, ventes, factures et trésorerie.';
+  'Gérez votre boutique depuis votre téléphone : caisse, stock, ventes, factures et trésorerie.';
 
 export const metadata: Metadata = {
   // Absolute URLs (canonical, Open Graph) are built from the public URL.

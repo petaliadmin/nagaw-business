@@ -10,6 +10,8 @@ const VARIANTS = {
   // Selling and paying: the main action of the checkout, in ink too. Green
   // stays for the money itself (amounts, « Vente enregistrée »).
   sell: 'bg-ink text-canvas hover:opacity-90',
+  // The main action of the public site (ADR-083): black on gold, 10:1.
+  gold: 'bg-gold text-night hover:bg-gold-strong',
   // On a dark module colour (dashboard): outlined in white.
   // The violet focus ring would vanish on the module colour: white instead.
   outlineOnDark:

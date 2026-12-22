@@ -13,6 +13,17 @@ const nextConfig: NextConfig = {
     // retries them when the network returns; exposes `useOffline`.
     useOffline: true,
   },
+  images: {
+    // Free photos of the trade pages (ADR-084), resized by our own server:
+    // a visitor never contacts Unsplash.
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+        pathname: '/photo-*',
+      },
+    ],
+  },
   async headers() {
     return [
       {

@@ -5,7 +5,7 @@ test('home page links to sign-up and sign-in', async ({ page }) => {
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Votre boutique dans votre téléphone. Simple comme envoyer un message.',
+      name: 'Votre métier a son application.',
     }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Créer ma boutique' }).first().click();

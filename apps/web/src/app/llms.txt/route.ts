@@ -1,4 +1,5 @@
 import { getArticles } from '@/lib/blog/articles';
+import { TRADES } from '@/content/trades';
 import { CATEGORIES } from '@/lib/blog/types';
 import { siteUrl } from '@/lib/env';
 import { SITE_NAME, SITE_SUMMARY } from '@/lib/seo';
@@ -39,6 +40,7 @@ export function GET() {
 ## Pages
 
 - [Accueil](${base}/) : présentation, captures d’écran, tarifs et questions fréquentes.
+${TRADES.map((trade) => `- [${trade.name}](${base}/metiers/${trade.slug})${trade.ready ? '' : ' (en préparation)'} : ${trade.summary}`).join('\n')}
 - [Guides](${base}/blog) : conseils de gestion pour les commerçants d’Afrique de l’Ouest.
 - [Créer un compte](${base}/inscription)
 

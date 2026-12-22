@@ -82,6 +82,14 @@
   --warning-strong: #8a4b00;
   --warning-soft: #fff1dc;
   --warning-ink: #8a4b00;
+
+  /*
+   * Public site, black and gold (ADR-083). Gold carries dark text only
+   * (10:1); on white it is 1.9:1, so it never writes a word there.
+   */
+  --gold: #f4b315;
+  --gold-strong: #dfa00a;
+  --night: #121212;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -196,6 +204,9 @@
   --color-danger-strong: var(--danger-strong);
   --color-danger-soft: var(--danger-soft);
   --color-danger-ink: var(--danger-ink);
+  --color-gold: var(--gold);
+  --color-gold-strong: var(--gold-strong);
+  --color-night: var(--night);
   --color-warning: var(--warning);
   --color-warning-strong: var(--warning-strong);
   --color-warning-soft: var(--warning-soft);
@@ -221,6 +232,76 @@ body {
   line-height: 1.45;
   /* A long name, e-mail or reference wraps instead of leaving its frame. */
   overflow-wrap: anywhere;
+}
+
+/*
+ * The public site (ADR-083): its own face and neutral greys, light in both
+ * themes. The application keeps its tokens: only what is inside `.site`
+ * changes, shared components included.
+ */
+.site {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #f5f5f5;
+  --surface-muted: #eeeeee;
+  --ink: #121212;
+  --ink-muted: #565656;
+  --line: #e1e1e1;
+  --line-strong: #767676;
+  --focus: #121212;
+  --brand: #121212;
+  --brand-strong: #121212;
+  --brand-soft: #fdeec4;
+  --brand-ink: #121212;
+  --sales-soft: #e3f4e8;
+  --sales-ink: #0b6b3a;
+  --stock-soft: #dbeafe;
+  --stock-ink: #1d4ed8;
+  --invoices-soft: #fce7f3;
+  --invoices-ink: #be185d;
+  --stats-soft: #ffedd5;
+  --stats-ink: #c2410c;
+  --accounting-soft: #ccfbf1;
+  --accounting-ink: #0f766e;
+  --warning-soft: #fff0d0;
+  --warning-ink: #8a4b00;
+  --danger-soft: #fde8e4;
+  --danger-ink: #b3201b;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-figtree), var(--font-sans);
+}
+
+/* On the black bands the focus ring is gold (10:1), black would vanish. */
+.site .on-night :focus-visible {
+  outline-color: var(--gold);
+}
+
+.site-title {
+  font-size: clamp(2.25rem, 1.35rem + 3.9vw, 4.25rem);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  /* Words stay whole: the size already fits 320 px. */
+  overflow-wrap: break-word;
+}
+
+/* The second half of a title on white: black on a gold marker stroke. */
+.site-marker {
+  /* Room between two marked lines. */
+  line-height: 1.24;
+  padding: 0 0.16em 0.06em;
+  margin-left: -0.04em;
+  border-radius: 0.18em;
+  background: var(--gold);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.site-hexagon {
+  aspect-ratio: 100 / 112;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
 /* In a table, columns keep their width: the table scrolls in its region. */

@@ -7,8 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/espace',
     name: 'Nagaw Business',
     short_name: 'Nagaw',
-    description:
-      'Gérez votre boutique depuis votre téléphone, même sans connexion.',
+    description: 'Gérez votre boutique depuis votre téléphone.',
     lang: 'fr',
     start_url: '/espace',
     scope: '/',

@@ -11,7 +11,7 @@ import {
 /** What the bottom line says in turn; the first one stays when still. */
 const LINES = [
   'Simple comme envoyer un message.',
-  'Vendez même sans connexion.',
+  'Vendez depuis votre téléphone.',
   'Votre stock et votre caisse, toujours à jour.',
 ];
 
