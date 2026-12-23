@@ -1244,7 +1244,7 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 ## Nouvelle application par métier — 1. Commerce
 
-- **Statut** : développé, **à valider** par le propriétaire. Pas en production ; la migration `20261223120000_shop_trade.sql` n'y est pas appliquée.
+- **Statut** : développé, **à valider** par le propriétaire. En essai sur `nagaw-web.vercel.app` avec sa propre API, pas sur `www.naagaw.com`. La migration `20261223124425_shop_trade.sql`, uniquement additive, a été appliquée à la base le 2026-12-23 avec l'accord du propriétaire ; elle ne se modifie plus.
 - **Fait** : choix du métier dans Paramètres ; accueil « tous les outils » avec recherche ; cadre noir et or sur toutes les pages ; caisse, paiement et ticket sur téléphone, caisse sur ordinateur (ADR-085).
 - **Tests** : unitaires (`components/trade`, `trade-ticket`), intégration (choix du métier, droits, isolation entre boutiques), bout en bout (`trade-commerce.spec.ts`, ordinateur et téléphone, avec axe).
 - **Pas encore** : les sept autres métiers ; les pages Stock, Ventes, Clients et Argent ont les couleurs du métier, pas encore des écrans redessinés ; la liste de courses ; l'application Flutter.

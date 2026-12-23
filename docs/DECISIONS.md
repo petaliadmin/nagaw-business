@@ -1176,7 +1176,7 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - un cadre propre au métier (barre noire, « Retour », les neuf points vers les outils) remplace la barre du bas et la colonne. Les autres pages gardent leur contenu et prennent les couleurs par les jetons (`.metier`) ;
   - thème clair seulement, comme la maquette.
 - **Écarts voulus avec la maquette** : « Taper un montant », « Modifier » le panier, « Plusieurs moyens », « Ventes de ce téléphone » et « Envoyer en photo ou en PDF » sont ajoutés, car la caisse les offre déjà ; « Ajouté à votre liste de courses » n'est pas écrit, car cette liste n'existe pas ; la recherche de la caisse sur ordinateur cherche un produit, pas « partout » ; les produits et les rayons restent par ordre alphabétique.
-- **Conséquences** : la migration `20261223120000_shop_trade.sql` passe **avant** l'API. Un nouveau métier : ses couleurs dans `globals.css`, ses outils dans `components/trade/tools.ts`, ses écrans, puis son nom dans `OPEN_TRADES`.
+- **Conséquences** : la migration `20261223124425_shop_trade.sql` passe **avant** l'API. Un nouveau métier : ses couleurs dans `globals.css`, ses outils dans `components/trade/tools.ts`, ses écrans, puis son nom dans `OPEN_TRADES`.
 
 ## ADR-086 — `legacy` en production, `main` pour la nouvelle version
 

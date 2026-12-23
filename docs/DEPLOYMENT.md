@@ -87,6 +87,15 @@ La migration `20261020194209_tenancy_foundation` a été appliquée au projet `n
 
 **Une migration appliquée n'est plus jamais modifiée, même avant sa fusion** (ADR-043). `20261028090000_product_units` a été appliquée dans une première version, puis complétée dans le même fichier : Supabase la considérait comme appliquée et la production n'avait pas `sale_lines.price_basis`. Toutes les ventes échouaient avec une erreur interne. `20261029200000_product_units_catch_up` rattrape l'écart. Une fois un fichier appliqué, toute correction passe par une nouvelle migration.
 
+## Adresse d'essai de la nouvelle version
+
+`https://nagaw-web.vercel.app` montre la nouvelle version (ADR-086), derrière la connexion Vercel ; `www.naagaw.com` et `nagaw-api-petalia.vercel.app` restent sur la production.
+
+- L'adresse est un alias posé à la main sur la préversion voulue. **Une mise en production la reprend** : la reposer ensuite.
+- Le site d'essai appelle la préversion de l'API de la même branche : `API_URL` et `API_PROTECTION_BYPASS` (_Sensitive_), en cible _Preview_, limitées à la branche.
+- **La base est celle de la production** : une vente faite là est une vraie vente.
+- La préversion de l'API n'a pas `PHONE_PIN_PEPPER`, `SUPABASE_SECRET_KEY` ni les clés d'empreinte : on s'y connecte par e-mail.
+
 ## Prévisualisation de la branche de travail
 
 Pour que le web de prévisualisation appelle l'API de prévisualisation de la même branche (et non l'API de production), deux variables sont définies sur `nagaw-web`, en cible _Preview_, limitées à la branche `claude/beautiful-cerf-cbbkzm` :
