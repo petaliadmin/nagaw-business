@@ -5,6 +5,7 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 ## Non publié — branche `claude/metier-commerce`
 
 - **La nouvelle application pour les commerces** (ADR-085) : dans Paramètres, « Mon application », choisissez « Commerce ». Tous les outils sur un écran, une recherche unique, une caisse en images, la monnaie à rendre en grand, le ticket sur WhatsApp en un toucher. Sans ce choix, rien ne change.
+- **Connexion et compte** : les pages passent au noir et or, avec le nouveau logo.
 - **Ventes et Alertes** : deux défauts de mise en page et de lecture d’écran corrigés.
 
 ## Non publié — branche `claude/site-noir-et-or`

@@ -13,5 +13,8 @@ const figtree = localFont({
   preload: false,
 });
 
+/** Black and gold without a trade: the account pages (ADR-083). */
+export const siteClass = `site ${figtree.variable}`;
+
 /** Classes of a screen of a trade, with `data-metier` beside them. */
 export const tradeClass = `metier ${figtree.variable}`;

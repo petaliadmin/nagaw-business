@@ -1,6 +1,7 @@
 'use client';
 
-import { ExternalLink, Store } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { NagawMark } from '@/components/marketing/site-logo';
 import {
   useEffect,
   useState,
@@ -92,8 +93,8 @@ function Presentation() {
       <Rings />
       <div className="relative flex flex-col items-center gap-7 text-center">
         <span aria-hidden className="splash-in">
-          <span className="splash-float flex size-36 items-center justify-center rounded-[2.75rem] bg-white text-brand-strong">
-            <Store className="size-20" strokeWidth={2} />
+          <span className="splash-float flex size-36 items-center justify-center text-gold">
+            <NagawMark className="size-32" />
           </span>
         </span>
         <div className="flex flex-col gap-2.5">

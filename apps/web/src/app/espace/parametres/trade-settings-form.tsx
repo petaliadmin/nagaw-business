@@ -1,6 +1,10 @@
 'use client';
 
-import { OPEN_TRADES, type OrganizationDto } from '@nagaw/shared';
+import {
+  OPEN_TRADES,
+  type OrganizationDto,
+  type ShopTrade,
+} from '@nagaw/shared';
 import { useActionState } from 'react';
 import { ActionForm } from '@/components/action-form';
 import { FormField } from '@/components/form-field';
@@ -17,8 +21,11 @@ import { updateTrade } from '../actions';
  */
 export function TradeSettingsForm({
   organization,
+  fallback,
 }: {
   organization: OrganizationDto;
+  /** Shown to a shop without a trade: then there is no way back to offer. */
+  fallback: ShopTrade | null;
 }) {
   const [state, action, pending] = useActionState(
     updateTrade,
@@ -30,11 +37,15 @@ export function TradeSettingsForm({
       label: TRADE_NAMES[trade],
       detail: 'Tous vos outils sur un écran, une caisse en images.',
     })),
-    {
-      value: '',
-      label: 'Écrans d’avant',
-      detail: 'L’application comme vous la connaissez.',
-    },
+    ...(fallback
+      ? []
+      : [
+          {
+            value: '',
+            label: 'Écrans d’avant',
+            detail: 'L’application comme vous la connaissez.',
+          },
+        ]),
   ];
   return (
     <ActionForm
@@ -58,7 +69,7 @@ export function TradeSettingsForm({
               type="radio"
               name="trade"
               value={value}
-              defaultChecked={(organization.trade ?? '') === value}
+              defaultChecked={(organization.trade ?? fallback ?? '') === value}
               className="size-6 shrink-0 accent-ink"
             />
             <span className="flex flex-col">
@@ -77,8 +88,8 @@ export function TradeSettingsForm({
         error={state.fieldErrors?.activity}
       />
       <p className="text-ink-muted">
-        Vos produits, vos ventes et vos clients ne changent pas. Vous pouvez
-        revenir en arrière quand vous voulez.
+        Vos produits, vos ventes et vos clients ne changent pas.
+        {!fallback && ' Vous pouvez revenir en arrière quand vous voulez.'}
       </p>
       <SubmitButton pendingLabel="Enregistrement…">Enregistrer</SubmitButton>
     </ActionForm>
