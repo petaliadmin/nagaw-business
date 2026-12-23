@@ -12,7 +12,7 @@ import { Alert } from '@/components/ui/alert';
 import { Logo } from '@/components/ui/logo';
 import { buttonClasses } from '@/components/ui/button-styles';
 import { loadWorkspace } from '@/lib/workspace/load';
-import { TradeShell } from '@/components/trade/trade-shell';
+import { TradeShell } from '@/components/trade/trade-shell-lazy';
 import { Account } from './account';
 import { MoreMenu } from './mobile-nav';
 import { NotificationBell } from './notification-bell';
