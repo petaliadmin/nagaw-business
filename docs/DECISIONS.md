@@ -1177,3 +1177,11 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - thème clair seulement, comme la maquette.
 - **Écarts voulus avec la maquette** : « Taper un montant », « Modifier » le panier, « Plusieurs moyens », « Ventes de ce téléphone » et « Envoyer en photo ou en PDF » sont ajoutés, car la caisse les offre déjà ; « Ajouté à votre liste de courses » n'est pas écrit, car cette liste n'existe pas ; la recherche de la caisse sur ordinateur cherche un produit, pas « partout » ; les produits et les rayons restent par ordre alphabétique.
 - **Conséquences** : la migration `20261223120000_shop_trade.sql` passe **avant** l'API. Un nouveau métier : ses couleurs dans `globals.css`, ses outils dans `components/trade/tools.ts`, ses écrans, puis son nom dans `OPEN_TRADES`.
+
+## ADR-086 — `legacy` en production, `main` pour la nouvelle version
+
+- **Date** : 2026-12-23
+- **Statut** : décidé par le propriétaire.
+- **Contexte** : la nouvelle application se construit métier par métier (ADR-085), pendant que des boutiques travaillent avec l'actuelle.
+- **Décision** : `legacy` part de l'application actuelle et sert la production ; elle ne reçoit que des corrections. Chaque incrément de la nouvelle version passe par une PR, **fusionnée dans `main` une fois la CI verte** : le propriétaire l'autorise d'avance. La mise en production de la nouvelle version, elle, reste soumise à son accord.
+- **Conséquences** : la surveillance (`smoke.yml`) suit `legacy` ; une correction de `legacy` est reportée dans `main` ; les migrations restent additives, la base étant commune ; le jour du lancement, la production revient sur `main`.

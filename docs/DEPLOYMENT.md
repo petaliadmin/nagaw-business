@@ -26,7 +26,16 @@ Commande de build des deux projets : `pnpm --filter @nagaw/shared build && pnpm 
 - pas de _top-level await_ dans `apps/api/src/main.ts` ;
 - Vercel revérifie les types de l'API avec sa propre résolution de modules : un import par défaut d'un paquet CommonJS doit passer par `interopDefault`.
 
-**Branche de production** : Vercel déploie en production la branche par défaut du dépôt GitHub. Elle est actuellement `claude/beautiful-cerf-cbbkzm`, car le dépôt était vide (voir l'audit, § 6). Après la création de `main`, il faut la définir comme branche par défaut sur GitHub et comme _Production Branch_ dans les deux projets Vercel.
+**Branches** (ADR-086) :
+
+| Branche  | Rôle                                                 | Vercel                                                                      |
+| -------- | ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| `legacy` | application actuelle, corrections urgentes seulement | **Production** (_Production Branch_ des projets `nagaw-web` et `nagaw-api`) |
+| `main`   | nouvelle version, un incrément fusionné à la fois    | Préversion                                                                  |
+
+Le réglage se fait dans chaque projet : _Settings → Environments → Production → Branch Tracking_. **Ne rien fusionner dans `main` tant que les deux projets ne suivent pas `legacy`** : la nouvelle version partirait en production. Une correction faite sur `legacy` est aussi reportée dans `main`.
+
+Les deux versions partagent la même base : toute migration de `main` doit rester **uniquement additive** et compatible avec l'API de `legacy`.
 
 ## Environnements
 
