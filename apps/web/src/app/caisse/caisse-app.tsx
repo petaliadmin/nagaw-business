@@ -53,6 +53,12 @@ import { classifyAnswer } from '@/lib/offline/delivery';
 import { lineLabel } from '@/lib/sales/cart';
 import { Checkout, type SaleDraft } from './checkout';
 import { LocalTicketView } from './local-ticket';
+import { TradeTicket } from './trade-ticket';
+import { TRADE_ACTION } from '@/components/trade/parts';
+import { BAR_TOOLS, commerceTools } from '@/components/trade/tools';
+import { TradeBar, TradeDesktopBar } from '@/components/trade/trade-bar';
+import { tradeClass } from '@/components/trade/trade-class';
+import { TradeIcon } from '@/components/trade/trade-icon';
 import type {
   CreateProductResult,
   NewProductValues,
@@ -439,21 +445,27 @@ export function CaisseApp() {
   const [ticket, setTicket] = useState<LocalTicket | null>(null);
   // The sale just made: its ticket is the third step, an older one is not.
   const [soldId, setSoldId] = useState<string | null>(null);
+  // What it held, to say what runs low once it is sold (ADR-085).
+  const [soldProducts, setSoldProducts] = useState<string[]>([]);
   // Selling, or the sales of this phone: both inside the checkout.
   const [view, setView] = useState<'sell' | 'sales'>('sell');
   // Each touch of « Scanner » opens the camera in the checkout (ADR-068).
   const [scanRequests, setScanRequests] = useState(0);
+  // Leaving from a ticket or the sales asks only when a cart would be lost.
+  const [cartInProgress, setCartInProgress] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
   /** The only way out of the checkout: explicit, after a question. */
-  async function quit() {
-    const ok = await confirm({
-      title: 'Quitter la caisse ?',
-      message:
-        'Les ventes faites restent enregistrées. Un panier en cours sera perdu.',
-      confirmLabel: 'Quitter la caisse',
-      tone: 'primary',
-    });
-    if (ok) router.push('/espace');
+  async function quit(href = '/espace', ask = true) {
+    const ok =
+      !ask ||
+      (await confirm({
+        title: 'Quitter la caisse ?',
+        message:
+          'Les ventes faites restent enregistrées. Un panier en cours sera perdu.',
+        confirmLabel: 'Quitter la caisse',
+        tone: 'primary',
+      }));
+    if (ok) router.push(href);
   }
   const [tickets, setTickets] = useState<LocalTicket[]>([]);
   const [rejected, setRejected] = useState<RejectedEntry[]>([]);
@@ -778,6 +790,7 @@ export function CaisseApp() {
     // sends it, then starts the next sale, without leaving. Refused or
     // lost on the way, it says so, and the phone keeps the sale under its
     // operation id, never sent twice.
+    setSoldProducts(draft.lines.map((line) => line.product.id));
     setSoldId((sent ?? local).clientOperationId);
     setTicket(sent ?? local);
     return null;
@@ -905,6 +918,212 @@ export function CaisseApp() {
     return { ok: true, product };
   }
 
+  const notices = (
+    <>
+      {' '}
+      {!state.fresh && (
+        <Alert tone="warning">
+          Données de ce téléphone du{' '}
+          {new Intl.DateTimeFormat('fr', {
+            dateStyle: 'short',
+            timeStyle: 'short',
+            timeZone: snapshot.shop.timeZone,
+          }).format(new Date(snapshot.refreshedAt))}{' '}
+          : les prix peuvent avoir changé depuis.
+        </Alert>
+      )}
+      {rejected.length > 0 && (
+        <section
+          aria-labelledby="rejected-title"
+          className="flex flex-col gap-3 rounded-2xl border-l-4 border-danger bg-danger-soft p-4 text-danger-ink"
+        >
+          <h2
+            id="rejected-title"
+            className="flex items-center gap-2 text-lg font-bold"
+          >
+            <TriangleAlert aria-hidden className="size-6" />
+            {rejected.length === 1
+              ? 'Une opération refusée'
+              : `${rejected.length} opérations refusées`}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {rejected.map((entry) => (
+              <li
+                key={entry.clientOperationId}
+                className="flex flex-wrap items-center justify-between gap-2"
+              >
+                <span>
+                  <strong>{entry.label}</strong> : {entry.message}
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  {entry.operation && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void retryRejected(entry.clientOperationId).then(
+                          flushOutbox,
+                        )
+                      }
+                      className={buttonClasses('secondary')}
+                    >
+                      <RotateCcw aria-hidden className="size-5" />
+                      Renvoyer
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void dismissRejected(entry.clientOperationId)
+                    }
+                    className={buttonClasses('secondary')}
+                  >
+                    J’ai compris
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p>
+            Rien n’est perdu : la vente reste sur ce téléphone. Montrez ce
+            message au propriétaire ou au gérant de la boutique ; connecté, il
+            peut la renvoyer.
+          </p>
+        </section>
+      )}
+    </>
+  );
+  const canAddProducts =
+    role !== undefined && roleHasPermission(role, 'catalog.manage');
+  const checkout = {
+    noun: snapshot.shop.offer === 'services' ? 'service' : 'produit',
+    currency: snapshot.shop.currency,
+    products: snapshot.products,
+    customers: snapshot.customers,
+    stockRights: stockRights,
+    negotiation: negotiation,
+    onRecord: onRecord,
+    onCreateCustomer: onCreateCustomer,
+    onCorrectStock: onCorrectStock,
+    canAddProducts:
+      role !== undefined && roleHasPermission(role, 'catalog.manage'),
+    onCreateProduct: onCreateProduct,
+  };
+
+  // A shop that chose its trade has the caisse made for it (ADR-085).
+  if (snapshot.shop.trade && role) {
+    const tools = commerceTools(role, {
+      offer: snapshot.shop.offer ?? 'both',
+      hiddenSections: snapshot.shop.hiddenSections ?? [],
+      countsStockByDefault: true,
+    });
+    const links = BAR_TOOLS.flatMap(
+      (href) => tools.find((tool) => tool.href === href) ?? [],
+    );
+    const toProducts = () => {
+      backToSell.current = true;
+      setView('sell');
+      setTicket(null);
+    };
+    const selling = !ticket && view === 'sell';
+    return (
+      <div
+        data-metier={snapshot.shop.trade}
+        className={`${tradeClass} flex min-h-dvh flex-col`}
+      >
+        {confirmDialog}
+        {!selling && (
+          <>
+            <TradeBar
+              heading
+              className="lg:hidden"
+              title={
+                !ticket
+                  ? 'Ventes de ce téléphone'
+                  : ticket.clientOperationId === soldId
+                    ? 'Vente enregistrée'
+                    : 'Ticket'
+              }
+              back={{
+                onClick: () =>
+                  ticket && ticket.clientOperationId !== soldId
+                    ? setTicket(null)
+                    : toProducts(),
+              }}
+              tools={{ onClick: () => void quit('/espace', cartInProgress) }}
+            />
+            <TradeDesktopBar
+              className="hidden lg:flex"
+              shopName={snapshot.shop.name}
+              links={links}
+              current="/caisse"
+              onNavigate={(href) => void quit(href, cartInProgress)}
+              search={null}
+            />
+            <main
+              id="contenu"
+              className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-[14px] px-[16px] pt-[14px] pb-[calc(110px+env(safe-area-inset-bottom))] lg:pt-[24px] lg:pb-[24px]"
+            >
+              {notices}
+              {ticket ? (
+                <TradeTicket
+                  // A ticket opened after another starts at its top.
+                  key={ticket.clientOperationId}
+                  ticket={ticket}
+                  sale={asSale(ticket)}
+                  shop={snapshot.shop}
+                  justSold={ticket.clientOperationId === soldId}
+                  low={snapshot.products.filter(
+                    (product) =>
+                      soldProducts.includes(product.id) &&
+                      product.trackStock &&
+                      product.stockLevel !== 'ok',
+                  )}
+                  canAddProducts={canAddProducts}
+                  onNext={toProducts}
+                />
+              ) : (
+                <>
+                  <SalesView
+                    tickets={tickets}
+                    money={money}
+                    onOpen={setTicket}
+                  />
+                  <button
+                    type="button"
+                    onClick={toProducts}
+                    className={TRADE_ACTION}
+                  >
+                    <TradeIcon name="till" stroke={2.6} />
+                    Revenir aux produits
+                  </button>
+                </>
+              )}
+            </main>
+          </>
+        )}
+        {/* Hidden, never unmounted: a cart in progress survives a look at
+            the sales or at a ticket. */}
+        <div className={selling ? 'contents' : 'hidden'}>
+          <h2 ref={sellTitleRef} tabIndex={-1} className="sr-only">
+            Vendre
+          </h2>
+          <Checkout
+            {...checkout}
+            trade={{
+              inView: selling,
+              shopName: snapshot.shop.name,
+              links,
+              notices,
+              sales: { count: tickets.length, open: () => setView('sales') },
+              onLeave: (href, hasCart) => void quit(href, hasCart),
+              onCart: setCartInProgress,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 flex min-h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-line bg-canvas px-4 pt-[env(safe-area-inset-top)] print:hidden">
@@ -940,75 +1159,7 @@ export function CaisseApp() {
         id="contenu"
         className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 pt-4 pb-40 lg:pb-8"
       >
-        {!state.fresh && (
-          <Alert tone="warning">
-            Données de ce téléphone du{' '}
-            {new Intl.DateTimeFormat('fr', {
-              dateStyle: 'short',
-              timeStyle: 'short',
-              timeZone: snapshot.shop.timeZone,
-            }).format(new Date(snapshot.refreshedAt))}{' '}
-            : les prix peuvent avoir changé depuis.
-          </Alert>
-        )}
-        {rejected.length > 0 && (
-          <section
-            aria-labelledby="rejected-title"
-            className="flex flex-col gap-3 rounded-2xl border-l-4 border-danger bg-danger-soft p-4 text-danger-ink"
-          >
-            <h2
-              id="rejected-title"
-              className="flex items-center gap-2 text-lg font-bold"
-            >
-              <TriangleAlert aria-hidden className="size-6" />
-              {rejected.length === 1
-                ? 'Une opération refusée'
-                : `${rejected.length} opérations refusées`}
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {rejected.map((entry) => (
-                <li
-                  key={entry.clientOperationId}
-                  className="flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span>
-                    <strong>{entry.label}</strong> : {entry.message}
-                  </span>
-                  <span className="flex flex-wrap gap-2">
-                    {entry.operation && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void retryRejected(entry.clientOperationId).then(
-                            flushOutbox,
-                          )
-                        }
-                        className={buttonClasses('secondary')}
-                      >
-                        <RotateCcw aria-hidden className="size-5" />
-                        Renvoyer
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void dismissRejected(entry.clientOperationId)
-                      }
-                      className={buttonClasses('secondary')}
-                    >
-                      J’ai compris
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p>
-              Rien n’est perdu : la vente reste sur ce téléphone. Montrez ce
-              message au propriétaire ou au gérant de la boutique ; connecté, il
-              peut la renvoyer.
-            </p>
-          </section>
-        )}
+        {notices}
         {/* Selling or the sales of this phone, without leaving. */}
         <div
           role="group"
@@ -1076,22 +1227,7 @@ export function CaisseApp() {
           <h1 ref={sellTitleRef} tabIndex={-1} className="sr-only">
             Vendre
           </h1>
-          <Checkout
-            noun={snapshot.shop.offer === 'services' ? 'service' : 'produit'}
-            currency={snapshot.shop.currency}
-            products={snapshot.products}
-            customers={snapshot.customers}
-            stockRights={stockRights}
-            negotiation={negotiation}
-            onRecord={onRecord}
-            onCreateCustomer={onCreateCustomer}
-            onCorrectStock={onCorrectStock}
-            canAddProducts={
-              role !== undefined && roleHasPermission(role, 'catalog.manage')
-            }
-            onCreateProduct={onCreateProduct}
-            scanRequests={scanRequests}
-          />
+          <Checkout {...checkout} scanRequests={scanRequests} />
         </div>
       </main>
     </div>

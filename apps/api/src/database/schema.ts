@@ -15,6 +15,7 @@ import type {
   ShopMarkKind,
   ShopOffer,
   ShopSection,
+  ShopTrade,
   StockMovementKind,
   Unit,
 } from '@nagaw/shared';
@@ -89,6 +90,8 @@ export interface OrganizationsTable {
   stamp_sha256: Generated<string | null>;
   document_color: Generated<string>;
   offer: Generated<ShopOffer>;
+  trade: Generated<ShopTrade | null>;
+  activity: Generated<string>;
   hidden_sections: Generated<ShopSection[]>;
   counts_stock_by_default: Generated<boolean>;
   orders_enabled: Generated<boolean>;

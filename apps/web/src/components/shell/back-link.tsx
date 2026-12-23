@@ -19,6 +19,12 @@ export function NavigationTrail() {
 }
 
 /**
+ * Whether « Retour » can go back to the page just seen, read at the touch;
+ * otherwise it goes to the page above (ADR-050).
+ */
+export const hasPageBefore = () => canGoBack(trail);
+
+/**
  * The one « Retour » of the application: back to the page just seen, with
  * its filters and its scroll; without one, or when it was a form already
  * sent, to the page above. Nothing on the pages of the menu (ADR-050).

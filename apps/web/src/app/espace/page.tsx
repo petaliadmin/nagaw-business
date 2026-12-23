@@ -76,6 +76,7 @@ import { ContactAvatar } from '@/components/contacts/contact-actions';
 import { HideAmountsButton } from '@/components/ui/hide-amounts';
 import { previousPeriod, resolvePeriod } from '@/lib/treasury/period';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
+import { TradeHome } from '@/components/trade/home';
 import { StockSuggestions } from '@/components/catalog/stock-suggestions';
 
 export const metadata: Metadata = {
@@ -888,7 +889,20 @@ function ActivityCard({
 async function Overview({ searchParams }: PageProps<'/espace'>) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
-  const { organization, accessToken } = workspace;
+  const { me, organization, accessToken } = workspace;
+  // A shop that chose its trade opens on its tools (ADR-085).
+  if (organization.trade) {
+    const { q } = await searchParams;
+    return (
+      <TradeHome
+        trade={organization.trade}
+        me={me}
+        organization={organization}
+        accessToken={accessToken}
+        q={typeof q === 'string' ? q.trim().slice(0, 100) : ''}
+      />
+    );
+  }
   const role = organization.role;
   const currency = organization.defaultCurrency;
   const canReadAudit = roleHasPermission(role, 'audit.read');
@@ -1067,6 +1081,18 @@ async function Overview({ searchParams }: PageProps<'/espace'>) {
     <>
       {/* The shop's name is in the top bar: no title to repeat it. */}
       <h1 className="sr-only">{organization.name}</h1>
+
+      {roleHasPermission(role, 'organization.update') && (
+        <Link
+          href="/espace/parametres?partie=application"
+          className="flex min-h-14 items-center gap-3 rounded-3xl bg-surface px-4 py-3 font-bold"
+        >
+          <span className="flex-1">
+            Vous tenez un commerce ? Essayez les nouveaux écrans.
+          </span>
+          <ChevronRight aria-hidden className="size-6 shrink-0" />
+        </Link>
+      )}
 
       {stats && statsBefore && (
         <>

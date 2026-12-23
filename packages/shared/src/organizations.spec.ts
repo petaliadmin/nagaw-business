@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   createOrganizationSchema,
   displayFromHabits,
+  OPEN_TRADES,
+  SHOP_TRADES,
   shopHabitsSchema,
   showsSection,
   updateOrganizationSchema,
@@ -143,5 +145,17 @@ describe('hidden sections of a shop', () => {
   it('tells whether a part is shown', () => {
     expect(showsSection({ hiddenSections: ['credit'] }, 'credit')).toBe(false);
     expect(showsSection({ hiddenSections: ['credit'] }, 'team')).toBe(true);
+  });
+});
+
+describe('trade of a shop (ADR-085)', () => {
+  it('accepts the trades already open, or none', () => {
+    expect(updateOrganizationSchema.safeParse({ trade: null }).success).toBe(
+      true,
+    );
+    for (const trade of SHOP_TRADES)
+      expect(updateOrganizationSchema.safeParse({ trade }).success).toBe(
+        (OPEN_TRADES as readonly string[]).includes(trade),
+      );
   });
 });

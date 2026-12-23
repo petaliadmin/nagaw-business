@@ -157,7 +157,8 @@ export class OrganizationsService {
         .forUpdate()
         .executeTakeFirstOrThrow();
 
-      const set: Record<string, string | number | boolean | string[]> = {};
+      const set: Record<string, string | number | boolean | string[] | null> =
+        {};
       for (const [field, column] of Object.entries(UPDATABLE)) {
         const value = input[field as keyof UpdateOrganizationInput];
         if (value !== undefined) set[column] = value;
@@ -542,6 +543,8 @@ const UPDATABLE = {
   invoiceFooter: 'invoice_footer',
   documentColor: 'document_color',
   offer: 'offer',
+  trade: 'trade',
+  activity: 'activity',
   hiddenSections: 'hidden_sections',
   countsStockByDefault: 'counts_stock_by_default',
   ordersEnabled: 'orders_enabled',
@@ -574,6 +577,8 @@ function toOrganizationDto(
     quoteValidityDays: row.quote_validity_days,
     documentColor: row.document_color,
     offer: row.offer,
+    trade: row.trade,
+    activity: row.activity,
     hiddenSections: row.hidden_sections,
     countsStockByDefault: row.counts_stock_by_default,
     ordersEnabled: row.orders_enabled,

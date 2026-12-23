@@ -2,7 +2,7 @@ name: Smoke
 
 # Read-only checks of production (scripts/smoke.mjs). Vercel reports its
 # deployments as commit statuses: the check runs when the site's deployment
-# of main (production) succeeds, and on demand.
+# of legacy (production, ADR-086) succeeds, and on demand.
 on:
   status:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.state == 'success' &&
        github.event.context == 'Vercel – nagaw-web' &&
-       contains(github.event.branches.*.name, 'main'))
+       contains(github.event.branches.*.name, 'legacy'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -26,7 +26,18 @@ Commande de build des deux projets : `pnpm --filter @nagaw/shared build && pnpm 
 - pas de _top-level await_ dans `apps/api/src/main.ts` ;
 - Vercel revérifie les types de l'API avec sa propre résolution de modules : un import par défaut d'un paquet CommonJS doit passer par `interopDefault`.
 
-**Branche de production** : Vercel déploie en production la branche par défaut du dépôt GitHub. Elle est actuellement `claude/beautiful-cerf-cbbkzm`, car le dépôt était vide (voir l'audit, § 6). Après la création de `main`, il faut la définir comme branche par défaut sur GitHub et comme _Production Branch_ dans les deux projets Vercel.
+**Branches** (ADR-086) :
+
+| Branche  | Rôle                                                 | Vercel                                                                      |
+| -------- | ---------------------------------------------------- | --------------------------------------------------------------------------- |
+| `legacy` | application actuelle, corrections urgentes seulement | **Production** (_Production Branch_ des projets `nagaw-web` et `nagaw-api`) |
+| `main`   | nouvelle version, un incrément fusionné à la fois    | Préversion                                                                  |
+
+**`main` n'est jamais déployée par Vercel** : `git.deploymentEnabled.main = false` dans `apps/web/vercel.json` et `apps/api/vercel.json`. Fusionner ne change donc aucun site. Ne pas retirer ce verrou tant que les deux projets ne suivent pas `legacy` (_Settings → Environments → Production → Branch Tracking_). Ce réglage reste nécessaire pour qu'une correction de `legacy` parte en production.
+
+**Fusion automatique** (`auto-merge.yml`) : une PR d'une branche `claude/*` vers `main` est fusionnée dès que la CI est verte. Pour la retenir, l'ouvrir en brouillon. Une PR qui change `.github/workflows` peut demander une fusion à la main. Une correction faite sur `legacy` est aussi reportée dans `main`.
+
+Les deux versions partagent la même base : toute migration de `main` doit rester **uniquement additive** et compatible avec l'API de `legacy`.
 
 ## Environnements
 
@@ -77,6 +88,15 @@ Elles ne peuvent pas être réalisées par les connecteurs, ou ne doivent pas l'
 La migration `20261020194209_tenancy_foundation` a été appliquée au projet `nagaw-business` le 2026-10-20 via le connecteur Supabase. La migration `20261023191420_members_invitations` (Phase 4, uniquement additive) a été appliquée le 2026-10-23, avec l'autorisation du propriétaire, avant la fusion, pour tester la prévisualisation. La migration `20261023193645_agents` (Phase 5, uniquement additive) a été appliquée le même jour, dans les mêmes conditions. Le nom du fichier reprend la version enregistrée par Supabase, pour garder l'historique aligné. Les suivantes seront appliquées via la Supabase CLI depuis la CI, sur la préproduction d'abord, puis sur la production après validation. Les migrations `20261024150000_catalog_stock` (Phase 9) et `20261024190000_sales` (Phase 10) ont été appliquées le 2026-10-24 par le propriétaire avec la Supabase CLI (`supabase db push`, via le pooler Supabase), avant la fusion ; `20261024210000_offline_devices` (Phase 11), `20261025090000_invoices_quotes` (Phase 12), `20261025130000_treasury` (Phase 13), `20261025150000_accounting` (Phase 14), `20261025170000_plans` (Phase 15) et `20261025190000_platform_admin` (Phase 16), le 2026-10-25, de la même façon. Toute migration doit rester rétrocompatible avec la version précédente de l'API (déploiement en deux temps).
 
 **Une migration appliquée n'est plus jamais modifiée, même avant sa fusion** (ADR-043). `20261028090000_product_units` a été appliquée dans une première version, puis complétée dans le même fichier : Supabase la considérait comme appliquée et la production n'avait pas `sale_lines.price_basis`. Toutes les ventes échouaient avec une erreur interne. `20261029200000_product_units_catch_up` rattrape l'écart. Une fois un fichier appliqué, toute correction passe par une nouvelle migration.
+
+## Adresse d'essai de la nouvelle version
+
+`https://nagaw-web.vercel.app` montre la nouvelle version (ADR-086), derrière la connexion Vercel ; `www.naagaw.com` et `nagaw-api-petalia.vercel.app` restent sur la production.
+
+- L'adresse est un alias posé à la main sur la préversion voulue. **Une mise en production la reprend** : la reposer ensuite.
+- Le site d'essai appelle la préversion de l'API de la même branche : `API_URL` et `API_PROTECTION_BYPASS` (_Sensitive_), en cible _Preview_, limitées à la branche.
+- **La base est celle de la production** : une vente faite là est une vraie vente.
+- La préversion de l'API n'a pas `PHONE_PIN_PEPPER`, `SUPABASE_SECRET_KEY` ni les clés d'empreinte : on s'y connecte par e-mail.
 
 ## Prévisualisation de la branche de travail
 

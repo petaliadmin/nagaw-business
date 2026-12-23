@@ -115,6 +115,57 @@ export function resetCatalog() {
   catalog = seed();
 }
 
+/** The general shop of the mock-ups of Commerce (ADR-085). */
+export function seedCommerce() {
+  const [amount, water] = catalog.products;
+  const category = (n, name) => ({
+    ...catalog.categories[0],
+    id: `cccccccc-0000-4000-8000-0000000001${n}`,
+    name,
+  });
+  const [grocery, hygiene, drinks] = [
+    category('01', 'Épicerie'),
+    category('02', 'Hygiène'),
+    category('03', 'Boissons'),
+  ];
+  const rows = [
+    ['Riz 5 kg', grocery, 'sac', 3000, 3, 3],
+    ['Huile 1 L', grocery, 'bouteille', 1400, 24, 5],
+    ['Savon', hygiene, 'piece', 400, 20, 5],
+    ['Lait en poudre', grocery, 'sachet', 2200, 9, 2],
+    ['Sucre 1 kg', grocery, 'paquet', 700, 14, 5],
+    ['Eau 1,5 L', drinks, 'bouteille', 500, 36, 6],
+  ];
+  const products = rows.map(
+    ([name, shelf, unit, salePrice, , threshold], i) => ({
+      ...water,
+      id: `dddddddd-0000-4000-8000-00000000010${i}`,
+      name,
+      categoryId: shelf.id,
+      unit,
+      salePrice,
+      purchasePrice: null,
+      taxRateId: null,
+      barcode: null,
+      lowStockThreshold: threshold,
+      clientOperationId: randomUUID(),
+    }),
+  );
+  catalog = {
+    ...catalog,
+    categories: [grocery, hygiene, drinks],
+    products: [amount, ...products],
+    movements: products.map((product, i) => ({
+      ...catalog.movements[0],
+      id: randomUUID(),
+      productId: product.id,
+      quantity: rows[i][4],
+      unitCost: null,
+      clientOperationId: product.clientOperationId,
+    })),
+  };
+}
+
 /** `limit` and `offset` of a list, as the real API (ADR-044). */
 export function paged(rows, url) {
   const limit = url.searchParams.get('limit');

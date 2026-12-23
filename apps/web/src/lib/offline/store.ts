@@ -6,6 +6,8 @@ import {
   type SyncOperation,
   type SyncResponseDto,
   type ShopOffer,
+  type ShopSection,
+  type ShopTrade,
   type SyncCheckResponseDto,
 } from '@nagaw/shared';
 import { idb, STORES, transact } from './db';
@@ -22,6 +24,9 @@ export interface ShopSnapshot {
     role: string;
     /** Absent in older copies. */
     offer?: ShopOffer;
+    /** Absent in older copies: the common screens (ADR-085). */
+    trade?: ShopTrade | null;
+    hiddenSections?: readonly ShopSection[];
     logoVersion?: string | null;
     /** Absent in older copies: the default country applies. */
     phoneCountryCode?: string;

@@ -1,86 +1,24 @@
-import {
-  roleHasPermission,
-  type MeDto,
-  type OrganizationWithRoleDto,
-} from '@nagaw/shared';
+import { roleHasPermission } from '@nagaw/shared';
 import { ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { closeShopAccess } from '@/app/admin/actions';
 import { CreateOrganizationForm } from '@/app/espace/create-organization-form';
-import { InstallButton, InstallDialog } from '@/components/pwa/install-app';
-import { formatContact } from '@/lib/format';
-import { ContactAvatar } from '@/components/contacts/contact-actions';
+import { InstallDialog } from '@/components/pwa/install-app';
 import { SignOutButton } from '@/components/pwa/sign-out-button';
 import { SubmitButton } from '@/components/submit-button';
 import { Alert } from '@/components/ui/alert';
 import { Logo } from '@/components/ui/logo';
 import { buttonClasses } from '@/components/ui/button-styles';
-import { ROLE_LABELS } from '@/lib/labels';
 import { loadWorkspace } from '@/lib/workspace/load';
-import { FeedbackLink } from './feedback-link';
+import { TradeShell } from '@/components/trade/trade-shell';
+import { Account } from './account';
 import { MoreMenu } from './mobile-nav';
 import { NotificationBell } from './notification-bell';
 import { ShopSwitcher } from './shop-switcher';
 import { BackLink, NavigationTrail } from './back-link';
 import { BottomNavLinks, NavLinks } from './nav-links';
-
-type Tone = 'surface' | 'sidebar';
-
-function Account({
-  me,
-  organization,
-  tone,
-}: {
-  me: MeDto;
-  organization: OrganizationWithRoleDto;
-  tone: Tone;
-}) {
-  const who =
-    me.displayName ||
-    (me.email
-      ? formatContact(me.email)
-      : me.phone
-        ? `+${me.phone}`
-        : 'Mon compte');
-  return (
-    <div
-      className={`flex flex-col gap-3 border-t pt-4 ${
-        tone === 'sidebar' ? 'border-white/30' : 'border-line'
-      }`}
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <ContactAvatar person={{ id: me.id, name: who }} />
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-lg font-extrabold" title={who}>
-            {who}
-          </span>
-          <span className="text-ink-muted">
-            {ROLE_LABELS[organization.role]}
-          </span>
-        </div>
-      </div>
-      <InstallButton tone={tone} />
-      {me.platformAdmin && (
-        <Link
-          href="/admin"
-          className={`inline-flex min-h-12 items-center font-semibold underline underline-offset-4 ${
-            tone === 'sidebar'
-              ? 'text-white focus-visible:outline-white'
-              : 'text-brand-ink'
-          }`}
-        >
-          Administration de la plateforme
-        </Link>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <FeedbackLink tone={tone} pill={tone === 'surface'} />
-        <SignOutButton tone={tone} />
-      </div>
-    </div>
-  );
-}
 
 /** Always in view while the platform is inside a shop (ADR-040). */
 function PlatformAccessBanner({
@@ -171,6 +109,31 @@ export async function AppShell({ children }: { children: ReactNode }) {
   }
 
   const { me, organization, accessToken } = workspace;
+  // A shop that chose its trade has the frame made for it (ADR-085).
+  if (organization.trade)
+    return (
+      <TradeShell
+        trade={organization.trade}
+        shopName={organization.name}
+        role={organization.role}
+        shop={{
+          offer: organization.offer,
+          hiddenSections: organization.hiddenSections,
+          countsStockByDefault: organization.countsStockByDefault,
+          ordersEnabled: organization.ordersEnabled,
+        }}
+        notice={
+          organization.platformAccess && (
+            <PlatformAccessBanner
+              shopId={organization.id}
+              shopName={organization.name}
+            />
+          )
+        }
+      >
+        {children}
+      </TradeShell>
+    );
   return (
     <div className="flex min-h-full flex-1">
       <InstallDialog />

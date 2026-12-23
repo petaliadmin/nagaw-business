@@ -49,6 +49,7 @@ import { MarkForm } from './mark-form';
 import { NotificationSettingsForm } from './notification-settings-form';
 import { currencyOptions, timeZoneOptions } from './options';
 import { DisplaySettingsForm } from './display-settings-form';
+import { TradeSettingsForm } from './trade-settings-form';
 import { OrganizationSettingsForm } from './organization-settings-form';
 import { formatContact } from '@/lib/format';
 
@@ -114,7 +115,7 @@ function SettingsMenu({
           ? [
               {
                 href: '/espace/parametres?partie=application',
-                label: 'Mon application : ce qui s’affiche',
+                label: 'Mon application : métier, ce qui s’affiche',
                 icon: LayoutGrid,
               },
             ]
@@ -315,6 +316,11 @@ async function Settings({ partie: asked }: { partie?: string }) {
         </Link>
       )}
       {!partie && <SettingsMenu role={active.role} plan={plan} />}
+      {partie === 'application' && organization.ok && (
+        <Card title="Mon métier" titleId="trade-settings" icon={Store}>
+          <TradeSettingsForm organization={organization.data} />
+        </Card>
+      )}
       {partie === 'application' && (
         <Card
           title="Mon application"

@@ -155,6 +155,40 @@ export async function updateDisplay(
   };
 }
 
+/** Saves the trade of the shop and what it does (ADR-085). */
+export async function updateTrade(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const session = await requireSession();
+  const organizationId = formData.get('organizationId')?.toString();
+  if (!organizationId)
+    return { status: 'error', message: 'Boutique inconnue.' };
+  const trade = formData.get('trade')?.toString() || null;
+  const parsed = parseValues(updateOrganizationSchema, {
+    trade,
+    activity: formData.get('activity')?.toString() ?? '',
+  });
+  if (!parsed.ok) return parsed.state;
+
+  // The API checks membership and the organization.update permission.
+  const result = await apiAsUser<OrganizationDto>(session.accessToken, {
+    method: 'PATCH',
+    path: '/organizations/current',
+    organizationId,
+    body: parsed.data,
+  });
+  if (!result.ok) return { status: 'error', message: result.message };
+  // The frame, the home page and the checkout change with it.
+  refresh();
+  return {
+    status: 'success',
+    message: trade
+      ? 'Votre métier est enregistré : l’application a changé de visage.'
+      : 'Votre boutique a retrouvé ses anciens écrans.',
+  };
+}
+
 /** Saves or removes the shop's logo, already resized on the device. */
 export async function updateLogo(
   _prev: FormState,

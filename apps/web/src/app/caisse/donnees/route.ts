@@ -42,6 +42,8 @@ export async function GET() {
         timeZone: organization.timezone,
         role: organization.role,
         offer: organization.offer,
+        trade: organization.trade,
+        hiddenSections: organization.hiddenSections,
         logoVersion: organization.logoVersion,
         phoneCountryCode: organization.phoneCountryCode,
       },

@@ -29,6 +29,22 @@ const nameSchema = z
 export const SHOP_MARKS = ['signature', 'stamp'] as const;
 export type ShopMarkKind = (typeof SHOP_MARKS)[number];
 
+/** The trade of a shop, which has its own screens (ADR-085). */
+export const SHOP_TRADES = [
+  'commerce',
+  'couture',
+  'beaute',
+  'quincaillerie',
+  'telephonie',
+  'restaurant',
+  'ecole',
+  'pharmacie',
+] as const;
+export type ShopTrade = (typeof SHOP_TRADES)[number];
+
+/** Trades whose screens are delivered: the only ones a shop may choose. */
+export const OPEN_TRADES = ['commerce'] as const satisfies readonly ShopTrade[];
+
 /** What a shop sells: its screens follow (ADR-047). */
 export const SHOP_OFFERS = ['products', 'services', 'both'] as const;
 export type ShopOffer = (typeof SHOP_OFFERS)[number];
@@ -216,6 +232,12 @@ export const updateOrganizationSchema = z
     invoiceFooter: text(500).optional(),
     documentColor: documentColorSchema.optional(),
     offer: offerSchema.optional(),
+    /** null: back to the screens without a trade (ADR-085). */
+    trade: z
+      .enum(OPEN_TRADES, { error: 'Ce métier n’est pas encore ouvert' })
+      .nullable()
+      .optional(),
+    activity: text(40).optional(),
     hiddenSections: hiddenSectionsSchema.optional(),
     countsStockByDefault: z.boolean().optional(),
     /** Customer orders, off until the merchant turns them on (ADR-072). */
@@ -251,6 +273,10 @@ export interface OrganizationDto {
   invoiceDueDays: number;
   quoteValidityDays: number;
   offer: ShopOffer;
+  /** Its trade, once chosen (ADR-085); null keeps the common screens. */
+  trade: ShopTrade | null;
+  /** What it does, in its own words: « Alimentation générale ». */
+  activity: string;
   /** Parts of the application the shop hides (ADR-067). */
   hiddenSections: ShopSection[];
   /** Whether a new product counts its stock at first (ADR-067). */

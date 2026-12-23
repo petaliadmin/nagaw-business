@@ -42,6 +42,71 @@ function Row({
   );
 }
 
+/** The paper: what the 58 mm printer gives, and the preview on screen. */
+export function TicketPaper({
+  sale,
+  shop,
+  money,
+  printOnly = false,
+}: {
+  sale: SaleDto;
+  shop: ShopSnapshot['shop'];
+  money: (value: number) => string;
+  printOnly?: boolean;
+}) {
+  const label = ticketLabel(sale);
+  return (
+    <article
+      aria-label={`Ticket ${label}`}
+      className={`mx-auto w-full max-w-sm flex-col gap-3 rounded-3xl bg-surface p-5 font-mono text-base shadow-sm print:flex print:max-w-none print:border-0 print:bg-white print:p-0 print:text-sm print:shadow-none ${printOnly ? 'hidden' : 'flex'}`}
+    >
+      <header className="text-center">
+        <p className="text-lg font-bold">{shop.name}</p>
+        <p>Ticket {label}</p>
+        <p>
+          {new Intl.DateTimeFormat('fr', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: shop.timeZone,
+          }).format(new Date(sale.occurredAt))}
+        </p>
+        {sale.customer && <p>Client : {sale.customer.name}</p>}
+      </header>
+      <ul className="flex flex-col gap-2 border-y border-dashed border-line-strong py-3">
+        {sale.lines.map((line) => (
+          <li key={line.position}>
+            <p className="font-semibold">{line.label}</p>
+            <Row
+              label={describeSaleLine(line, money)}
+              value={money(line.lineTotal)}
+            />
+          </li>
+        ))}
+      </ul>
+      {sale.discount > 0 && (
+        <Row label="Remise" value={`−${money(sale.discount)}`} />
+      )}
+      <Row label="TOTAL" value={money(sale.total)} strong />
+      <div className="flex flex-col gap-1 border-t border-dashed border-line-strong pt-3">
+        {sale.payments.map((payment, index) => (
+          <Row
+            key={index}
+            label={paymentLabel(payment)}
+            value={money(payment.amount)}
+          />
+        ))}
+        {sale.cashReceived !== null && (
+          <Row label="Reçu" value={money(sale.cashReceived)} />
+        )}
+        {sale.changeGiven !== null && sale.changeGiven > 0 && (
+          <Row label="Rendu" value={money(sale.changeGiven)} />
+        )}
+      </div>
+      <p className="text-center">Merci de votre visite !</p>
+    </article>
+  );
+}
+
 /**
  * Ticket of a sale recorded on this device whose sending failed on the way
  * (ADR-057): printable and shareable, with its local number until the
@@ -174,54 +239,7 @@ export function LocalTicketView({
         </div>
       </div>
 
-      <article
-        aria-label={`Ticket ${label}`}
-        className="mx-auto flex w-full max-w-sm flex-col gap-3 rounded-3xl bg-surface p-5 font-mono text-base shadow-sm print:max-w-none print:border-0 print:p-0 print:text-sm print:shadow-none"
-      >
-        <header className="text-center">
-          <p className="text-lg font-bold">{shop.name}</p>
-          <p>Ticket {label}</p>
-          <p>
-            {new Intl.DateTimeFormat('fr', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-              timeZone: shop.timeZone,
-            }).format(new Date(sale.occurredAt))}
-          </p>
-          {sale.customer && <p>Client : {sale.customer.name}</p>}
-        </header>
-        <ul className="flex flex-col gap-2 border-y border-dashed border-line-strong py-3">
-          {sale.lines.map((line) => (
-            <li key={line.position}>
-              <p className="font-semibold">{line.label}</p>
-              <Row
-                label={describeSaleLine(line, money)}
-                value={money(line.lineTotal)}
-              />
-            </li>
-          ))}
-        </ul>
-        {sale.discount > 0 && (
-          <Row label="Remise" value={`−${money(sale.discount)}`} />
-        )}
-        <Row label="TOTAL" value={money(sale.total)} strong />
-        <div className="flex flex-col gap-1 border-t border-dashed border-line-strong pt-3">
-          {sale.payments.map((payment, index) => (
-            <Row
-              key={index}
-              label={paymentLabel(payment)}
-              value={money(payment.amount)}
-            />
-          ))}
-          {sale.cashReceived !== null && (
-            <Row label="Reçu" value={money(sale.cashReceived)} />
-          )}
-          {sale.changeGiven !== null && sale.changeGiven > 0 && (
-            <Row label="Rendu" value={money(sale.changeGiven)} />
-          )}
-        </div>
-        <p className="text-center">Merci de votre visite !</p>
-      </article>
+      <TicketPaper sale={sale} shop={shop} money={money} />
 
       <div role="group" aria-label="Le ticket" className={TICKET_ACTIONS}>
         <TicketActionButton

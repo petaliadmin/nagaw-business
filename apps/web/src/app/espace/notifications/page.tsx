@@ -1,7 +1,6 @@
 import type { NotificationListDto } from '@nagaw/shared';
 import {
   Bell,
-  BellRing,
   CircleAlert,
   Info,
   Settings2,
@@ -164,8 +163,7 @@ async function Notifications({
         </>
       )}
       <Alert>
-        <span className="flex items-center gap-2">
-          <BellRing aria-hidden className="size-5" />
+        <span>
           Recevez-les aussi sur ce téléphone, même application fermée :{' '}
           <Link
             href="/espace/notifications/reglages"

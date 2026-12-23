@@ -28,3 +28,8 @@ export async function useLongNames() {
 export async function addLargeSale(count = 1) {
   await fetch(`${BACKEND}/__test/large-sale?count=${count}`);
 }
+
+/** Turns Awa's shop into the general shop of the mock-ups (ADR-085). */
+export async function openCommerce() {
+  await fetch(`${BACKEND}/__test/commerce`);
+}
