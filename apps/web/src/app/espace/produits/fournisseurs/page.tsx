@@ -47,11 +47,17 @@ async function Suppliers() {
               organizationId={organization.id}
               countryCode={organization.phoneCountryCode}
               canManage={canManage}
+              inTrade={organization.trade !== null}
             />
           ))}
         </ul>
       )}
-      {canManage && <NewSupplierFab organizationId={organization.id} />}
+      {canManage && (
+        <NewSupplierFab
+          organizationId={organization.id}
+          gold={organization.trade !== null}
+        />
+      )}
     </>
   );
 }

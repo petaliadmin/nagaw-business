@@ -24,6 +24,8 @@ import { apiAsUser } from '@/lib/api/server';
 import { formatQuantity } from '@/lib/catalog/labels';
 import { formatCalendarDate, todayIn } from '@/lib/format';
 import { resolvePeriod } from '@/lib/treasury/period';
+import { BigAmount } from '@/components/trade/parts';
+import { shopMoney } from '@/components/trade/shop-money';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 import { ScrollRegion } from '@/components/ui/scroll-region';
 
@@ -63,7 +65,7 @@ async function Statistics({ searchParams }: PageProps<'/espace/statistiques'>) {
       : null,
   ]);
   const currency = organization.defaultCurrency;
-  const money = (value: number) => formatAmount(value, currency);
+  const money = shopMoney(organization);
   const paid = stats.ok
     ? Object.values(stats.data.byMethod).reduce((t, v) => t + v, 0)
     : 0;
@@ -94,12 +96,28 @@ async function Statistics({ searchParams }: PageProps<'/espace/statistiques'>) {
         <Alert tone="error">Statistiques indisponibles : {stats.message}</Alert>
       ) : (
         <>
+          {organization.trade && (
+            <section aria-labelledby="stats-sold">
+              <h2 id="stats-sold" className="text-[1rem] font-semibold">
+                Vendu
+              </h2>
+              <BigAmount>{money(stats.data.revenue)}</BigAmount>
+            </section>
+          )}
           <Card title="L’essentiel" titleId="stats-main" icon={ChartColumn}>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Stat
-                label="Chiffre d’affaires"
-                value={money(stats.data.revenue)}
-              />
+            <dl
+              className={`grid gap-3 lg:grid-cols-3 ${
+                organization.trade
+                  ? 'grid-cols-2'
+                  : 'grid-cols-1 sm:grid-cols-2'
+              }`}
+            >
+              {!organization.trade && (
+                <Stat
+                  label="Chiffre d’affaires"
+                  value={money(stats.data.revenue)}
+                />
+              )}
               <Stat label="Nombre de ventes" value={stats.data.salesCount} />
               {/* In the revenue, on the day of each payment (ADR-080). */}
               {stats.data.invoices.count > 0 && (
@@ -153,7 +171,11 @@ async function Statistics({ searchParams }: PageProps<'/espace/statistiques'>) {
           </Card>
 
           <Card>
-            <SalesChart days={stats.data.days} currency={currency} />
+            <SalesChart
+              days={stats.data.days}
+              currency={currency}
+              short={organization.trade !== null}
+            />
           </Card>
 
           <Card

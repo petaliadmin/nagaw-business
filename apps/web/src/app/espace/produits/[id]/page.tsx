@@ -13,6 +13,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { ProductTile } from '@/components/catalog/product-tile';
+import { ProductPage as ProductPageOfTrade } from '@/components/trade/pages/product';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -90,7 +91,9 @@ async function Product({
   if (!workspace) return null;
   const { organization, accessToken } = workspace;
   const { id } = await params;
-  const photoFailed = (await searchParams).photo === 'echec';
+  const query = await searchParams;
+  const photoFailed = query.photo === 'echec';
+  const receiving = query.recu === '1';
   const currency = organization.defaultCurrency;
   const canManage = roleHasPermission(organization.role, 'catalog.manage');
   const canMove = roleHasPermission(organization.role, 'stock.move');
@@ -126,6 +129,62 @@ async function Product({
   const p = product.data;
   const margin =
     p.purchasePrice !== null ? p.salePrice - p.purchasePrice : null;
+
+  // Selling units convert quantities of stock: not for a service.
+  const units = p.kind === 'product' && (
+    <UnitsSection
+      organizationId={organization.id}
+      product={p}
+      currency={currency}
+      templates={templates?.ok ? templates.data : []}
+      canManage={canManage}
+    />
+  );
+  const stockForms = canReceive && p.trackStock && p.status === 'active' && (
+    <StockForms
+      receiveOnly={!canMove}
+      receiving={organization.trade ? receiving : undefined}
+      organizationId={organization.id}
+      currency={currency}
+      product={p}
+      suppliers={
+        suppliers?.ok ? suppliers.data.filter((s) => s.status === 'active') : []
+      }
+    />
+  );
+
+  // A shop that chose its trade has its own screen (ADR-085).
+  if (organization.trade)
+    return (
+      <>
+        {photoFailed && (
+          <Alert tone="warning">
+            Le produit est enregistré, mais la photo n’a pas pu l’être.
+            Réessayez depuis « Modifier ».
+          </Alert>
+        )}
+        {p.status === 'archived' && (
+          <Alert tone="warning">
+            Ce produit est archivé : il n’est plus proposé à la vente.
+          </Alert>
+        )}
+        <ProductPageOfTrade
+          product={p}
+          movements={movements}
+          currency={currency}
+          timeZone={organization.timezone}
+          canManage={canManage}
+          canReceive={canReceive && p.trackStock && p.status === 'active'}
+          stockForms={stockForms}
+          units={units}
+          status={
+            canManage && (
+              <ProductStatusForm organizationId={organization.id} product={p} />
+            )
+          }
+        />
+      </>
+    );
 
   return (
     <>
@@ -217,30 +276,8 @@ async function Product({
         </section>
       )}
 
-      {/* Selling units convert quantities of stock: not for a service. */}
-      {p.kind === 'product' && (
-        <UnitsSection
-          organizationId={organization.id}
-          product={p}
-          currency={currency}
-          templates={templates?.ok ? templates.data : []}
-          canManage={canManage}
-        />
-      )}
-
-      {canReceive && p.trackStock && p.status === 'active' && (
-        <StockForms
-          receiveOnly={!canMove}
-          organizationId={organization.id}
-          currency={currency}
-          product={p}
-          suppliers={
-            suppliers?.ok
-              ? suppliers.data.filter((s) => s.status === 'active')
-              : []
-          }
-        />
-      )}
+      {units}
+      {stockForms}
 
       {p.trackStock && (
         <Card title="Mouvements du stock" titleId="movements" icon={History}>

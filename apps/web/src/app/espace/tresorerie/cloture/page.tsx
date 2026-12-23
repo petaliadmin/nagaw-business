@@ -130,6 +130,7 @@ async function Closing({
           day={day}
           rows={rows}
           currency={organization.defaultCurrency}
+          short={organization.trade !== null}
         />
       )}
       <ul className="flex flex-col">

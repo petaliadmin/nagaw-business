@@ -181,8 +181,28 @@ export function seedDebtor() {
   Object.assign(state.sales.at(-1), {
     customerId: moussa.id,
     payments: [{ method: 'credit', amount: 18_000 }],
+    cashReceived: null,
+    changeGiven: null,
     subtotal: 18_000,
     total: 18_000,
+    lines: [
+      {
+        position: 0,
+        productId: catalogState().products[0].id,
+        label: 'Riz 5 kg',
+        unit: 'sac',
+        productUnitId: null,
+        unitLabel: null,
+        unitFactor: 1,
+        priceBasis: 'unit',
+        unitPrice: 3_000,
+        quantity: 6,
+        baseQuantity: 6,
+        listTotal: 18_000,
+        lineTotal: 18_000,
+        taxRateBasisPoints: null,
+      },
+    ],
   });
 }
 

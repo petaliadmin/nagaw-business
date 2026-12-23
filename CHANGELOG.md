@@ -7,6 +7,7 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 - **La nouvelle application pour les commerces** (ADR-085) : dans Paramètres, « Mon application », choisissez « Commerce ». Tous les outils sur un écran, une recherche unique, une caisse en images, la monnaie à rendre en grand, le ticket sur WhatsApp en un toucher. Sans ce choix, rien ne change.
 - **Connexion et compte** : les pages passent au noir et or, avec le nouveau logo.
 - **Stock, Ventes, Clients et Argent** : refaits comme la caisse, pour les boutiques en « Commerce ». Le dessin du produit et ce qu’il en reste, le total du jour en grand, « Rappeler » en un toucher, vos caisses en une liste.
+- **Fiches produit, client et vente** refaites en « Commerce » : ce qui reste en grand et « J’ai reçu du stock », le carnet du client et « Il a payé », le ticket à envoyer ou imprimer. Les formulaires, Achats, Dépenses, Rapports, clôture et Vitrine prennent les mêmes formes.
 - **Icône** de l’application en noir et or.
 - **Ventes et Alertes** : deux défauts de mise en page et de lecture d’écran corrigés.
 

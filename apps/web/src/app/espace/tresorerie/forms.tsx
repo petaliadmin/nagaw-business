@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { tradeMoney } from '@/components/trade/money';
 import { ActionForm } from '@/components/action-form';
 import { PhotoField } from '@/components/catalog/photo-field';
 import { FormField } from '@/components/form-field';
@@ -536,7 +537,10 @@ export function ClosingsForm({
   day,
   rows,
   currency,
+  short = false,
 }: {
+  /** Amounts as the screens of a trade write them (ADR-085). */
+  short?: boolean;
   organizationId: string;
   day: string;
   rows: ClosingRow[];
@@ -550,7 +554,8 @@ export function ClosingsForm({
     Object.fromEntries(rows.map((r) => [r.id, crypto.randomUUID()])),
   );
   const [counted, setCounted] = useState<Record<string, string>>({});
-  const money = (amount: number) => formatAmount(amount, currency);
+  const money = (amount: number) =>
+    (short ? tradeMoney : formatAmount)(amount, currency);
   const open = rows.filter((r) => !r.closed);
   const gap = (difference: number) =>
     difference === 0

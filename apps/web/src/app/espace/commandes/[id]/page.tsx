@@ -1,5 +1,4 @@
 import {
-  formatAmount,
   isOpenOrder,
   ORDER_STATUS_LABELS,
   roleHasPermission,
@@ -26,6 +25,7 @@ import {
 } from '@/lib/orders';
 import { PAYMENT_LABELS, PROVIDER_LABELS } from '@/lib/sales/labels';
 import { whatsappLink } from '@/lib/sales/ticket';
+import { shopMoney } from '@/components/trade/shop-money';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 import { ConfirmActions } from './confirm-actions';
 import {
@@ -72,7 +72,7 @@ async function Order({ params }: Props) {
     return <Alert tone="error">Commande indisponible : {result.message}</Alert>;
   const order = result.data;
   const currency = organization.defaultCurrency;
-  const money = (value: number) => formatAmount(value, currency);
+  const money = shopMoney(organization);
   const role = organization.role;
   const open = isOpenOrder(order.status);
   const canManage = roleHasPermission(role, 'orders.manage');

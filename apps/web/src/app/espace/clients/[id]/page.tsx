@@ -8,6 +8,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { CustomerPage as CustomerPageOfTrade } from '@/components/trade/pages/customer';
+import { FoldCard } from '@/components/ui/fold-card';
 import { Alert } from '@/components/ui/alert';
 import { ButtonLink } from '@/components/ui/button-link';
 import { buttonClasses } from '@/components/ui/button-styles';
@@ -26,6 +28,7 @@ import {
   ContactAvatar,
   SaveContactButton,
 } from '@/components/contacts/contact-actions';
+import { RepayAction } from '../repay-action';
 import { CustomerForm, RepaymentForm } from '../customer-forms';
 
 export const metadata: Metadata = { title: 'Client — Nagaw Business' };
@@ -47,6 +50,56 @@ async function Customer({ params }: PageProps<'/espace/clients/[id]'>) {
   const money = (value: number) => formatAmount(value, currency);
   const canManage = roleHasPermission(organization.role, 'customers.manage');
   const canDocument = roleHasPermission(organization.role, 'documents.manage');
+
+  const reminder =
+    canManage &&
+    c.balance > 0 &&
+    (c.phone ? (
+      <ReminderComposer
+        text={creditReminderText(c.name, organization.name, money(c.balance))}
+        phone={c.phone}
+        countryCode={organization.phoneCountryCode}
+        customerName={c.name}
+      />
+    ) : (
+      <p className="text-ink-muted">
+        Ajoutez son numéro pour le relancer sur WhatsApp.
+      </p>
+    ));
+
+  // A shop that chose its trade has its own screen (ADR-085).
+  if (organization.trade)
+    return (
+      <CustomerPageOfTrade
+        customer={c}
+        currency={currency}
+        timeZone={organization.timezone}
+        countryCode={organization.phoneCountryCode}
+        canDocument={canDocument}
+        reminder={reminder}
+        edit={
+          canManage && (
+            <FoldCard title="Modifier le client" icon={Pencil}>
+              <CustomerForm
+                organizationId={organization.id}
+                currency={currency}
+                customer={c}
+              />
+            </FoldCard>
+          )
+        }
+        action={
+          canManage &&
+          c.balance > 0 && (
+            <RepayAction
+              organizationId={organization.id}
+              currency={currency}
+              customer={c}
+            />
+          )
+        }
+      />
+    );
 
   return (
     <>
@@ -169,24 +222,7 @@ async function Customer({ params }: PageProps<'/espace/clients/[id]'>) {
             })}
           </ol>
         )}
-        {canManage &&
-          c.balance > 0 &&
-          (c.phone ? (
-            <ReminderComposer
-              text={creditReminderText(
-                c.name,
-                organization.name,
-                money(c.balance),
-              )}
-              phone={c.phone}
-              countryCode={organization.phoneCountryCode}
-              customerName={c.name}
-            />
-          ) : (
-            <p className="text-ink-muted">
-              Ajoutez son numéro pour le relancer sur WhatsApp.
-            </p>
-          ))}
+        {reminder}
       </section>
 
       {canManage && c.balance > 0 && (

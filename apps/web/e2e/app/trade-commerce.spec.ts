@@ -248,3 +248,104 @@ test('the money of the shop, hidden from the counter', async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/deplacer=1/);
 });
+
+test('a product: what is left, then goods received', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace/produits');
+  await page.getByRole('link', { name: /Riz 5 kg/ }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Riz 5 kg' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Ce qui reste' }),
+  ).toContainText('3 sacs');
+  await expectAccessible(page, 'fiche produit Commerce');
+  await page.getByRole('link', { name: 'J’ai reçu du stock' }).click();
+  await expect(page).toHaveURL(/recu=1/);
+  const receipt = page.locator('#recu');
+  await receipt.getByLabel('Quantité reçue (sac)').fill('5');
+  await receipt.getByRole('button', { name: 'Ajouter au stock' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Ce qui reste' }),
+  ).toContainText('8 sacs');
+});
+
+test('a customer pays back, on the credit book', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace/clients');
+  await page
+    .getByRole('link', { name: /^MD Moussa|Moussa Diop.*Doit/ })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Moussa Diop' }),
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Vous doit' })).toContainText(
+    /18.000.F/,
+  );
+  await expectAccessible(page, 'fiche client Commerce');
+  await page.getByRole('button', { name: 'Il a payé' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Moussa Diop a payé' });
+  await sheet.getByLabel(/^Montant/).fill('8000');
+  await expectAccessible(page, 'remboursement Commerce');
+  await sheet.getByRole('button', { name: /^Enregistrer/ }).click();
+  await expect(page.getByRole('region', { name: 'Vous doit' })).toContainText(
+    /10.000.F/,
+  );
+  await expect(
+    page.getByRole('list', { name: 'Historique du client' }),
+  ).toContainText(/−8.000.F/);
+});
+
+test('a sale says what its ticket says', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace/ventes');
+  await page
+    .getByRole('list', { name: 'Liste des ventes' })
+    .getByRole('link')
+    .first()
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^Ticket/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/^À crédit : Moussa Diop doit 18.000.F/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Articles vendus' }),
+  ).toContainText(/6 × Riz 5 kg/);
+  // The paper keeps the whole amount, and is for the printer only.
+  await expect(page.getByText(/F.CFA/).first()).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Nouvelle vente' }),
+  ).toHaveAttribute('href', '/caisse');
+  await expectAccessible(page, 'fiche vente Commerce');
+  await page.getByText('Annuler cette vente', { exact: true }).click();
+  await page.getByLabel('Pourquoi annuler cette vente ?').fill('Erreur');
+  await page.getByRole('button', { name: 'Annuler la vente' }).click();
+  await expect(page.getByText(/annulée/i).first()).toBeVisible();
+});
+
+for (const [path, name] of [
+  ['/espace/produits/nouveau', 'nouveau produit'],
+  ['/espace/produits/fournisseurs', 'achats'],
+  ['/espace/tresorerie/depenses', 'dépenses'],
+  ['/espace/tresorerie/depenses/nouvelle', 'nouvelle dépense'],
+  ['/espace/tresorerie/cloture', 'clôture'],
+  ['/espace/statistiques', 'rapports'],
+  ['/espace/vitrine', 'vitrine'],
+] as const)
+  test(`the common page « ${name} » wears the trade`, async ({ page }) => {
+    await openCommerce();
+    await page.goto(path);
+    await expect(page.locator('[data-metier=commerce]')).toBeVisible();
+    await expect(page.locator('#contenu')).not.toContainText(
+      'Une erreur est survenue',
+    );
+    await expectAccessible(page, `${name} Commerce`);
+    // Nothing wider than the phone.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
