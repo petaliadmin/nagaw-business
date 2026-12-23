@@ -26,6 +26,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { SharePdfButton } from '@/app/espace/factures/document-actions';
 import { CONTROL } from '@/components/form-field';
+import { SalesPage as SalesPageOfTrade } from '@/components/trade/pages/sales';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -133,6 +134,34 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
   const readsFigures = roleHasPermission(organization.role, 'stats.read');
   const chip = (current: boolean) =>
     buttonClasses(current ? 'primary' : 'secondary', 'shrink-0');
+
+  // A shop that chose its trade has its own screen (ADR-085).
+  if (organization.trade)
+    return (
+      <SalesPageOfTrade
+        currency={currency}
+        timeZone={organization.timezone}
+        period={{
+          today,
+          yesterday: previousDay(today),
+          day,
+          thisMonth,
+          month,
+          everyDay,
+          label: isOther ? `le ${dayLabel}` : shownLabel,
+        }}
+        choosing={raw.choisir === '1'}
+        summary={summary}
+        sales={sales}
+        rows={list?.rows ?? []}
+        hasNext={list?.hasNext ?? false}
+        page={page}
+        params={listParams}
+        showsSellers={allSales}
+        readsFigures={readsFigures}
+        canSell={roleHasPermission(organization.role, 'sales.create')}
+      />
+    );
 
   return (
     <>

@@ -27,6 +27,8 @@ const PATHS = {
   print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
   clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 8v4l3 2',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  plus: 'M12 5v14M5 12h14',
+  move: 'M4 8h15l-4-4M20 16H5l4 4',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
 } as const;
 

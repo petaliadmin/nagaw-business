@@ -23,6 +23,7 @@ import { Suspense } from 'react';
 import { ProductFilters } from '@/components/catalog/product-filters';
 import { ProductTile } from '@/components/catalog/product-tile';
 import { ScanNewProductButton } from '@/components/catalog/scan-new-product';
+import { StockPage } from '@/components/trade/pages/stock';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -154,6 +155,23 @@ async function Products({ searchParams }: PageProps<'/espace/produits'>) {
     (filter) => filter.value && filter.value === kind,
   );
   const category = activeCategories.find((c) => c.id === categoryId);
+
+  // A shop that chose its trade has its own screen (ADR-085).
+  if (organization.trade)
+    return (
+      <StockPage
+        offer={offer}
+        currency={organization.defaultCurrency}
+        canManage={canManage}
+        products={products}
+        rows={list?.rows ?? []}
+        hasNext={list?.hasNext ?? false}
+        page={page}
+        categories={activeCategories}
+        filters={current}
+        hrefWith={(key, value) => filterHref(current, key, value)}
+      />
+    );
 
   return (
     <>

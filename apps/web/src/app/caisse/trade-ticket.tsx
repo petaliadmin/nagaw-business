@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import {
   ActionBar,
+  BigAmount,
   TRADE_ACTION,
   TradeNote,
   TradeRow,
@@ -28,7 +29,6 @@ import { receiptFileName } from '@/lib/sales/receipt-file';
 import { ticketLabel, ticketText, whatsappLink } from '@/lib/sales/ticket';
 import { TicketPaper } from './local-ticket';
 import { ShareReceipt } from './share-receipt';
-import { BigAmount } from './trade-checkout';
 
 const TILE =
   'flex min-h-[60px] flex-col justify-center rounded-[18px] bg-trade-tile px-[11px] py-[9px] text-left hover:bg-trade-card';

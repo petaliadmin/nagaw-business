@@ -12,7 +12,11 @@ import { buttonClasses } from '@/components/ui/button-styles';
  * opens with its code already filled (ADR-078). A code the shop already
  * has is said by the form page, with the way to that product.
  */
-export function ScanNewProductButton() {
+export function ScanNewProductButton({
+  className = buttonClasses('secondary', 'size-12 px-0'),
+}: {
+  className?: string;
+}) {
   const router = useRouter();
   const [scanning, setScanning] = useState(false);
   return (
@@ -23,7 +27,7 @@ export function ScanNewProductButton() {
         // A barcode names a product, never a service.
         aria-label="Ajouter un produit en scannant son code-barres"
         title="Scanner un code-barres"
-        className={buttonClasses('secondary', 'size-12 px-0')}
+        className={className}
       >
         <ScanBarcode aria-hidden className="size-6" />
       </button>

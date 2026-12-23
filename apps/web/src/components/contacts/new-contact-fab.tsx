@@ -12,6 +12,8 @@ import {
 } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { PAGE_ACTION, PageAction } from '@/components/trade/parts';
+import { TradeIcon } from '@/components/trade/trade-icon';
 // Types only: the vCard code is loaded on use (performance budget).
 import type { CustomerContact, PickedContact } from '@/lib/customers/contact';
 
@@ -37,8 +39,7 @@ const noSubscription = () => () => {};
 const MAX_CARD_BYTES = 1_000_000;
 
 // Above the phone bottom bar, under the « Menu » sheet.
-const PLACE =
-  'fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:right-8 md:bottom-8 print:hidden';
+const PLACE = 'fixed right-4 z-20 md:right-8 print:hidden';
 const PILL =
   'inline-flex min-h-16 items-center justify-center gap-2 rounded-full bg-ink px-7 text-xl font-bold text-canvas shadow-lg transition-shadow hover:shadow-xl';
 
@@ -116,8 +117,11 @@ export function NewContactFab({
   label,
   title,
   submitLabel,
+  gold = false,
   children,
 }: {
+  /** The gold button of a trade, with its words, instead of « + ». */
+  gold?: boolean;
   /** Name of the « + » button: « Ajouter un client ». */
   label: string;
   /** Title of the choices and of the sheet: « Nouveau client ». */
@@ -232,7 +236,9 @@ export function NewContactFab({
   return (
     <>
       {/* The page keeps room under its last block: the button never hides it. */}
-      <div aria-hidden className="h-20 shrink-0 md:h-12 print:hidden" />
+      {!gold && (
+        <div aria-hidden className="h-20 shrink-0 md:h-12 print:hidden" />
+      )}
       {menuOpen && (
         <div
           aria-hidden
@@ -240,7 +246,13 @@ export function NewContactFab({
           className="fixed inset-0 z-20 bg-ink/20 print:hidden"
         />
       )}
-      <div className={`${PLACE} flex flex-col items-end gap-3`}>
+      <div
+        className={`${PLACE} flex flex-col items-end gap-3 ${
+          gold
+            ? 'bottom-[calc(102px+env(safe-area-inset-bottom))] md:bottom-[104px]'
+            : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-8'
+        }`}
+      >
         {menuOpen && (
           <ul
             id={menuId}
@@ -260,22 +272,39 @@ export function NewContactFab({
             </li>
           </ul>
         )}
-        <button
-          ref={toggle}
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls={menuOpen ? menuId : undefined}
-          aria-label={menuOpen ? 'Fermer' : label}
-          onClick={() => setMenuOpen((open) => !open)}
-          className="inline-flex size-16 items-center justify-center rounded-full bg-ink text-canvas shadow-lg transition-shadow hover:shadow-xl"
-        >
-          {menuOpen ? (
-            <X aria-hidden className="size-8" />
-          ) : (
-            <Plus aria-hidden className="size-8" />
-          )}
-        </button>
+        {!gold && (
+          <button
+            ref={toggle}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
+            aria-label={menuOpen ? 'Fermer' : label}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="inline-flex size-16 items-center justify-center rounded-full bg-ink text-canvas shadow-lg transition-shadow hover:shadow-xl"
+          >
+            {menuOpen ? (
+              <X aria-hidden className="size-8" />
+            ) : (
+              <Plus aria-hidden className="size-8" />
+            )}
+          </button>
+        )}
       </div>
+      {gold && (
+        <PageAction>
+          <button
+            ref={toggle}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
+            onClick={() => setMenuOpen((open) => !open)}
+            className={PAGE_ACTION}
+          >
+            <TradeIcon name="plus" stroke={2.6} />
+            {menuOpen ? 'Fermer' : label}
+          </button>
+        </PageAction>
+      )}
       {/* No name: the file never goes to the server, only its fields. */}
       <input
         ref={fileInput}
