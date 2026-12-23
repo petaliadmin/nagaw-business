@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { siteClass } from '@/components/marketing/site-font';
 import { SiteFooter } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 
@@ -13,7 +14,7 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <>
+    <div className={`${siteClass} flex flex-1 flex-col`}>
       <SiteHeader />
       <main
         id="contenu"
@@ -26,6 +27,6 @@ export function LegalPage({
         {children}
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

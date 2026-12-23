@@ -2,6 +2,12 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/site-noir-et-or`
+
+- **Site public refait en noir et or** (ADR-083) : nouvel accueil présenté par métier, nouveau logo, police Figtree ; guides et pages légales aux mêmes couleurs. L’application ne change pas.
+- **La vision et un exemple par métier** (ADR-084) : huit pages métiers illustrées, avec ce qui marche dès aujourd’hui et ce qui est en préparation.
+- **Plus de promesse de vente sans internet** sur l’accueil, dans les moteurs de recherche, l’image de partage et à la connexion : elle est suspendue (ADR-057).
+
 ## Non publié — branche `claude/factures-chiffre-affaires`
 
 - **Factures payées dans le chiffre d’affaires** (ADR-080) : à l’Accueil, dans les Statistiques et la comparaison des boutiques, au jour de chaque paiement ; jamais deux fois pour la facture d’une vente.

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArticleCard } from '@/components/blog/article-card';
 import { JsonLd } from '@/components/json-ld';
+import { siteClass } from '@/components/marketing/site-font';
 import { SiteFooter } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -41,7 +42,7 @@ export default function BlogIndex() {
   const base = siteUrl();
   const [guide, ...others] = getArticles();
   return (
-    <div className="flex flex-1 flex-col">
+    <div className={`${siteClass} flex flex-1 flex-col`}>
       <JsonLd
         data={graph(
           organization(base),

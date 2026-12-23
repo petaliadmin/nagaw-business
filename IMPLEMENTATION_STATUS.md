@@ -1227,3 +1227,17 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Tests exécutés** (2026-12-05) : `pnpm lint`, `pnpm typecheck` (API et web), `pnpm test` (shared 138, api 69, web 292), build de l'API et du web. **Non exécutés sur le poste** : `pnpm test:integration` (pas de Postgres local ni Docker) et Playwright (la suite échoue presque entière par dépassement de délai sur ce poste, tests existants compris) : à vérifier par la CI. Rendu du PDF vérifié à l'œil sur un exemple de 31 jours (2 pages).
 - **Problèmes connus / non fait** : pas d'envoi par le serveur ni d'envoi automatique en fin de mois ; non essayé sur un vrai téléphone.
 - **Configuration nécessaire** : aucune (pas de migration).
+
+## Site public en noir et or (ADR-083)
+
+- **Statut** : **à valider par le propriétaire**.
+- **Fonctionnalités terminées** : page d'accueil refaite (`components/marketing/` : `hero`, `gestures`, `how-it-works`, `trades`, `credit-band`, `pricing`), en-tête, pied, guides et pages légales aux nouvelles couleurs, image de partage, questions fréquentes corrigées.
+- **Vision et métiers** (ADR-084) : section vision, huit cartes et huit pages `/metiers/<métier>` avec illustration et exemple en quatre écrans (aperçus de la future application, dits comme tels).
+- **Tests** : `e2e/auth-pages.spec.ts` (nouveau titre de l'accueil), `e2e/seo.spec.ts` (pages métiers), `content/trades.test.ts` (images présentes, rien de promis pour un métier pas ouvert).
+  - **Tests exécutés** (2026-12-22) : `pnpm format:check`, `lint`, `typecheck`, `test` (shared 138, api 69, web 316), build du site ; Playwright, pages publiques et panneau de connexion, ordinateur et Pixel 7 ; axe (WCAG 2.2 AA) sur accueil, guides et pages légales à 320, 360, 768 et 1366 px, thèmes clair et sombre. **Non exécutés sur le poste** : `pnpm test:integration` (pas de base) et le reste des tests Playwright de l'application : à vérifier par la CI.
+- **Problèmes connus / non fait** :
+  - la capture d'écran du téléphone montre l'application actuelle (accents violets) : à refaire après la refonte de l'application ;
+  - photos libres Unsplash, sans visage : à remplacer par de vrais commerçants, avec leur accord écrit ; leur affichage n'a pas pu être vérifié sur le poste (site bloqué) : **à regarder sur la préversion** ;
+  - la page Conditions (« Vendre sans internet »), la page Confidentialité et des guides parlent encore de la vente sans internet : textes à décider par le propriétaire ;
+  - l'icône de l'application installée reste l'ancienne.
+- **Configuration nécessaire** : aucune.

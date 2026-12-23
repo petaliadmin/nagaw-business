@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
 import { getArticles } from '@/lib/blog/articles';
+import { TRADES } from '@/content/trades';
 import { siteUrl } from '@/lib/env';
 
-/** The public pages: home, guides and sign-up. */
+/** The public pages: home, trades, guides and sign-up. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   const articles = getArticles();
@@ -12,6 +13,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .at(-1);
   return [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
+    ...TRADES.map(({ slug }) => ({
+      url: `${base}/metiers/${slug}`,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
     {
       url: `${base}/blog`,
       lastModified: lastGuide,

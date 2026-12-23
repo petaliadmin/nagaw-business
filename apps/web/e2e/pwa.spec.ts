@@ -77,10 +77,12 @@ test('the connection banner appears and disappears with the network', async ({
 test('public pages meet WCAG 2.2 AA (no serious violation)', async ({
   page,
 }) => {
-  // Seven pages, each analysed by axe: more than the default 30 s on a busy machine.
+  // Nine pages, each analysed by axe: more than the default 30 s on a busy machine.
   test.setTimeout(120_000);
   for (const path of [
     '/',
+    '/metiers/couture',
+    '/metiers/restaurant',
     '/connexion',
     '/inscription',
     '/mot-de-passe-oublie',

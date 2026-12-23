@@ -1136,3 +1136,29 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - **Pas d'envoi par le serveur** (ni e-mail ni WhatsApp Business) : il faudrait un prestataire, des secrets et une politique de données à décider par le propriétaire.
 - **Conséquences** : aucune migration ; le rapport du mois en cours est provisoire (« Édité le … ») ; `pdf.ts` expose ses outils de dessin (`Writer`, `wrap`, `drawFooters`) au rapport.
 - **Problèmes connus / non fait** : pas d'envoi automatique en fin de mois ; police standard (les caractères hors alphabet latin s'impriment « ? », comme les factures) ; non essayé sur un vrai téléphone depuis le poste de développement.
+
+## ADR-083 — Site public en noir et or
+
+- **Date** : 2026-12-22
+- **Statut** : demandé par le propriétaire, **à valider** sur une préversion.
+- **Contexte** : Nagaw devient un outil par métier, avec une identité noir et or choisie par le propriétaire. La refonte commence par le site public ; l'application suivra écran par écran.
+- **Décision** :
+  - **La nouvelle identité est limitée au site** : la classe `.site` (`globals.css`) redéfinit les couleurs et la police (Figtree) dans son contenu seulement. L'application garde Nunito et ses couleurs jusqu'à sa propre refonte.
+  - **L'or ne porte que du texte noir** (10:1) ; jamais de texte or sur blanc (1,9:1). Sur blanc, la fin d'un titre est en noir sur un trait d'or ; sur noir, elle est en or.
+  - **Figtree est dans le dépôt** (`src/assets/fonts`, licence OFL, 20 Ko) : aucun appel à Google pour elle.
+  - **La vente sans internet n'est plus promise** (suspendue, ADR-057) : retirée de l'accueil, des descriptions pour les moteurs, de l'image de partage, du manifeste et du panneau de connexion.
+  - **Métiers** : Commerce, Couture, Beauté, Quincaillerie et Téléphonie sont présentés avec ce que l'application fait déjà ; Restaurant, École et Pharmacie sont « En préparation ».
+- **Conséquences** : aucune migration ; l'accueil, les guides, les conditions et la confidentialité partagent l'en-tête et le pied noirs ; deux identités cohabitent (site, application) jusqu'à la refonte de l'application.
+
+## ADR-084 — La vision par métier sur le site, avec un exemple pour chacun
+
+- **Date** : 2026-12-22
+- **Statut** : demandé par le propriétaire, **à valider** sur une préversion.
+- **Contexte** : le site doit présenter la nouvelle vision (une base commune, des outils par métier) et montrer l'application dans chaque métier, avec des illustrations. Les écrans par métier sont dessinés, pas développés.
+- **Décision** :
+  - une section « Une seule application, tous les métiers » et huit cartes sur l'accueil ; une page par métier, `/metiers/<métier>` : illustration, exemple d'une journée en quatre écrans, « Dès aujourd'hui », « En préparation » ;
+  - **ce qui est livré et ce qui est dessiné ne se mélangent jamais** (`content/trades.ts` : `today`, `next`, `example`) ; les écrans portent « Aperçu de la nouvelle application, en préparation » et les noms et montants sont dits exemples ;
+  - un métier pas encore ouvert (Restaurant, École, Pharmacie) ne propose pas de créer une boutique, mais d'écrire à l'équipe ;
+  - illustrations dessinées pour Nagaw (`public/illustrations/metiers`, SVG de 5 à 10 Ko) : aucun droit à payer, aucune personne réelle ;
+  - **une photo libre par métier** (Unsplash, usage commercial permis), dans l'hexagone du logo : des gestes et des objets, **aucun visage reconnaissable, aucun enfant**, puisque la licence ne garantit pas l'accord des personnes. Lue par le serveur (`images.remotePatterns`) : le visiteur ne contacte pas Unsplash.
+- **Conséquences** : quand une fonction est livrée, la passer de `next` à `today` ; quand un écran change, remplacer son image dans `public/screens/2026-12-22/apercu`.

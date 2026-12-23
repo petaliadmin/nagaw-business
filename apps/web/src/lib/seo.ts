@@ -3,7 +3,7 @@ export const SITE_NAME = 'Nagaw Business';
 
 /** One-sentence answer to "what is Nagaw Business?", reused everywhere. */
 export const SITE_SUMMARY =
-  'Nagaw Business est une application de gestion de boutique en français, pensée pour les commerçants d’Afrique de l’Ouest : caisse qui marche sans internet, stock, crédit des clients, caisses Wave et Orange Money, factures, statistiques et comptabilité SYSCOHADA, depuis un téléphone ou un ordinateur.';
+  'Nagaw Business est une application de gestion de boutique en français, pensée pour les commerçants d’Afrique de l’Ouest : caisse, stock, crédit des clients, caisses Wave et Orange Money, factures, statistiques et comptabilité SYSCOHADA, depuis un téléphone ou un ordinateur.';
 
 /**
  * Private areas of the app: never useful in a search result, and behind a

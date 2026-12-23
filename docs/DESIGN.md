@@ -86,3 +86,14 @@ Ces valeurs deviennent des jetons CSS (`@theme` de Tailwind 4) dans `apps/web/sr
 - Tests Playwright sur deux tailles d'écran (360 × 740 et 1280 × 800) pour chaque parcours.
 - Contrôle automatique d'accessibilité (axe-core) dans les tests end-to-end, sans violation de niveau sérieux ou critique.
 - Test utilisateur avec au moins deux commerçants réels avant le pilote (Phase 18).
+
+## Site public (ADR-083)
+
+Noir `#121212`, or `#f4b315`, blanc et gris neutres, police **Figtree** (900 pour les titres, 700 pour les actions). Tout vient de la classe `.site` ; l'application n'est pas touchée.
+
+- **Titre en deux parties** (`SiteTitle`) : or sur noir, noir sur trait d'or sur blanc. Jamais de texte or sur blanc (1,9:1).
+- **Action principale** : bouton `gold`, texte noir. Sur une bande or, le bouton est noir.
+- **Hexagone** (`.site-hexagon`) : la forme du logo, pour les icônes, les numéros et les métiers.
+- **Motifs** (`Pattern`) : décor seul, caché aux lecteurs d'écran, effacé sous le texte.
+- **Couleurs des métiers** (`trade-hexagon.tsx`) : en fond seulement, le nom est toujours écrit.
+- **Bandes noires** : ajouter `on-night`, pour un contour de focus or.

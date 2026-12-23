@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getArticle } from '@/lib/blog/articles';
-import { ESSENTIAL_GUIDES } from './site-footer';
+import { ESSENTIAL_GUIDES } from './essential-guides';
 
 // The footer links every public page to the pillar guides: a renamed or
 // removed article would leave a broken link on the whole site.
