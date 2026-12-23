@@ -11,7 +11,7 @@ import {
   jwtVerify,
   createLocalJWKSet,
 } from 'jose';
-import { handleCatalog, resetCatalog } from './fake-catalog.mjs';
+import { handleCatalog, resetCatalog, seedCommerce } from './fake-catalog.mjs';
 import { handleDocuments, resetDocuments } from './fake-documents.mjs';
 import {
   handleNotifications,
@@ -23,6 +23,7 @@ import {
   addLargeSale,
   handleSales,
   resetSales,
+  seedDebtor,
   salesState,
 } from './fake-sales.mjs';
 import {
@@ -118,6 +119,8 @@ function makeState() {
       invitationTtlHours: 168,
       documentColor: '#6d28d9',
       offer: 'both',
+      trade: null,
+      activity: '',
       hiddenSections: [],
       countsStockByDefault: true,
       ordersEnabled: false,
@@ -136,6 +139,8 @@ function makeState() {
       invitationTtlHours: 168,
       documentColor: '#6d28d9',
       offer: 'both',
+      trade: null,
+      activity: '',
       hiddenSections: [],
       countsStockByDefault: true,
       ordersEnabled: false,
@@ -501,6 +506,16 @@ const server = createServer(async (req, res) => {
     state.organizations[ACME].name = `${long} ${long}`;
     for (const product of catalogState().products) product.name += ` ${long}`;
     for (const customer of salesState().customers) customer.name += ` ${long}`;
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/commerce') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Chez Aïssatou',
+      trade: 'commerce',
+      activity: 'Alimentation générale',
+    });
+    seedCommerce();
+    seedDebtor();
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {
@@ -1291,6 +1306,8 @@ const server = createServer(async (req, res) => {
       logoVersion: null,
       documentColor: '#6d28d9',
       offer: body.offer ?? 'products',
+      trade: null,
+      activity: '',
       hiddenSections: body.hiddenSections ?? [],
       countsStockByDefault: body.countsStockByDefault ?? true,
       ordersEnabled: false,

@@ -48,6 +48,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type KeyboardEvent,
 } from 'react';
 import { CONTROL } from '@/components/form-field';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -80,6 +81,8 @@ import {
 import { OperatorLogo } from '@/components/sales/operator-logo';
 import { findByCode } from '@/lib/sales/barcode';
 import { SaleSteps } from './sale-steps';
+import { tradeMoney } from '@/components/trade/money';
+import { TradeCheckout, type TradeBars } from './trade-checkout';
 import {
   NewProductSheet,
   type CreateProductResult,
@@ -669,7 +672,15 @@ export function Checkout({
   canAddProducts = false,
   onCreateProduct,
   scanRequests = 0,
+  trade,
 }: {
+  /** The shop chose its trade: its screens, with the same rules (ADR-085). */
+  trade?: TradeBars & {
+    /** Leaves the checkout; the cart in progress would be lost. */
+    onLeave: (href: string, hasCart: boolean) => void;
+    /** Told each time a cart starts or ends. */
+    onCart: (inProgress: boolean) => void;
+  };
   /**
    * Whether this person adds a product for a code nobody has (ADR-078):
    * the owner and the managers, like in the catalogue.
@@ -750,11 +761,21 @@ export function Checkout({
   const cartTitleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const focusAfterStep = useRef(false);
+  const isTrade = trade !== undefined;
   useEffect(() => {
     if (!focusAfterStep.current) return;
     focusAfterStep.current = false;
-    (step === 'pay' ? cartTitleRef : searchRef).current?.focus();
-  }, [step]);
+    // The page starts at its top: the amount is read before anything.
+    if (isTrade) window.scrollTo(0, 0);
+    (step === 'pay' ? cartTitleRef : searchRef).current?.focus({
+      preventScroll: isTrade,
+    });
+  }, [step, isTrade]);
+  const inProgress = cart.length > 0;
+  const onCart = trade?.onCart;
+  useEffect(() => {
+    onCart?.(inProgress);
+  }, [inProgress, onCart]);
   function goTo(next: 'cart' | 'pay') {
     focusAfterStep.current = true;
     setStep(next);
@@ -949,6 +970,24 @@ export function Checkout({
     return { ok: true, message: `${product.name}${unit} ajouté au panier.` };
   }
 
+  /** « Entrée » in the search: a reader ends each code with it. */
+  function searchKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Enter') return;
+    if (!findByCode(products, query)) {
+      // A reader's code that no product has (ADR-078):
+      // digits only, typed in one go. Words stay a search.
+      if (!canAdd || !READER_CODE.test(query.trim())) return;
+      event.preventDefault();
+      setNewCode(canonicalBarcode(query));
+      setQuery('');
+      return;
+    }
+    event.preventDefault();
+    const outcome = addByCode(query);
+    setAnnouncement(outcome.message);
+    setQuery('');
+  }
+
   /** One tap: the only unit at once, otherwise the choice of the unit. */
   function tap(product: ProductDto) {
     const options = sellingOptionsOf(product);
@@ -1108,7 +1147,8 @@ export function Checkout({
       <div className={SECTION_HEAD}>
         <h2
           id={`${ids}-cart`}
-          ref={cartTitleRef}
+          // In the sheet of a trade, the title of the page keeps the focus.
+          ref={trade ? undefined : cartTitleRef}
           tabIndex={-1}
           className="flex items-center gap-3 text-xl font-bold focus:outline-none"
         >
@@ -1342,6 +1382,222 @@ export function Checkout({
     </section>
   );
 
+  // Shared by the common checkout and the one of a trade (ADR-085).
+  const operatorFields = method === 'mobile_money' && (
+    <>
+      <ProviderPicker
+        value={provider}
+        onChange={setProvider}
+        label="Opérateur"
+      />
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${ids}-ref`} className="font-semibold">
+          Numéro de transaction (facultatif)
+        </label>
+        <input
+          id={`${ids}-ref`}
+          value={reference}
+          maxLength={60}
+          onChange={(event) => setReference(event.currentTarget.value)}
+          className={CONTROL}
+        />
+      </div>
+    </>
+  );
+  const splitFields = method === 'split' && (
+    <ul aria-label="Paiements" className="flex flex-col gap-3">
+      {split.map((row, index) => (
+        <li
+          key={index}
+          className="flex flex-col gap-2 rounded-xl bg-surface-muted p-3"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor={`${ids}-split-${index}-method`}
+                className="font-semibold"
+              >
+                Moyen du paiement {index + 1}
+              </label>
+              <select
+                id={`${ids}-split-${index}-method`}
+                value={row.method}
+                onChange={(event) => {
+                  const value = event.currentTarget.value as PaymentMethod;
+                  setSplit((rows) =>
+                    rows.map((r, i) =>
+                      i === index ? { ...r, method: value } : r,
+                    ),
+                  );
+                }}
+                className={CONTROL}
+              >
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {PAYMENT_LABELS[m]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor={`${ids}-split-${index}-amount`}
+                className="font-semibold"
+              >
+                Montant du paiement {index + 1}
+              </label>
+              <input
+                id={`${ids}-split-${index}-amount`}
+                inputMode="decimal"
+                value={row.amountText}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setSplit((rows) =>
+                    rows.map((r, i) =>
+                      i === index ? { ...r, amountText: value } : r,
+                    ),
+                  );
+                }}
+                className={CONTROL}
+              />
+            </div>
+          </div>
+          {row.method === 'mobile_money' && (
+            <ProviderPicker
+              value={row.provider}
+              label={`Opérateur du paiement ${index + 1}`}
+              onChange={(value) =>
+                setSplit((rows) =>
+                  rows.map((r, i) =>
+                    i === index ? { ...r, provider: value } : r,
+                  ),
+                )
+              }
+            />
+          )}
+        </li>
+      ))}
+      {split.length < 5 && (
+        <li>
+          <button
+            type="button"
+            onClick={() =>
+              setSplit((rows) => [
+                ...rows,
+                { method: 'card', amountText: '', provider: null },
+              ])
+            }
+            className={buttonClasses('secondary')}
+          >
+            <Plus aria-hidden className="size-5" />
+            Ajouter un paiement
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+  const customerFields = (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={`${ids}-customer`} className="font-semibold">
+        {usesCredit ? 'Client qui paiera plus tard' : 'Client (facultatif)'}
+      </label>
+      <select
+        id={`${ids}-customer`}
+        value={customerId}
+        onChange={(event) => setCustomerId(event.currentTarget.value)}
+        className={CONTROL}
+      >
+        <option value="">
+          {usesCredit ? 'Choisissez un client' : 'Client de passage'}
+        </option>
+        {customers.map((customer) => (
+          <option key={customer.id} value={customer.id}>
+            {customer.name}
+            {customer.phone ? ` — ${customer.phone}` : ''}
+            {customer.balance > 0 ? ` (doit ${money(customer.balance)})` : ''}
+          </option>
+        ))}
+      </select>
+      {newCustomer ? (
+        <div className="flex flex-col gap-2 rounded-xl bg-surface-muted p-3">
+          <label htmlFor={`${ids}-new-name`} className="font-semibold">
+            Nom du nouveau client
+          </label>
+          <input
+            id={`${ids}-new-name`}
+            value={newCustomer.name}
+            maxLength={120}
+            onChange={(event) =>
+              setNewCustomer({
+                ...newCustomer,
+                name: event.currentTarget.value,
+              })
+            }
+            className={CONTROL}
+          />
+          <label htmlFor={`${ids}-new-phone`} className="font-semibold">
+            Téléphone (facultatif)
+          </label>
+          <input
+            id={`${ids}-new-phone`}
+            type="tel"
+            inputMode="tel"
+            value={newCustomer.phone}
+            maxLength={30}
+            onChange={(event) =>
+              setNewCustomer({
+                ...newCustomer,
+                phone: event.currentTarget.value,
+              })
+            }
+            className={CONTROL}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={createCustomer}
+              disabled={pending}
+              className={buttonClasses('primary')}
+            >
+              Ajouter le client
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewCustomer(null)}
+              className={buttonClasses('secondary')}
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setNewCustomer({ name: '', phone: '' })}
+          className="inline-flex min-h-12 items-center gap-2 self-start font-bold text-brand-ink underline underline-offset-4"
+        >
+          <Plus aria-hidden className="size-5" />
+          Nouveau client
+        </button>
+      )}
+    </div>
+  );
+  const alerts = (
+    <>
+      {shortages.length > 0 && (
+        <Alert tone="warning">
+          {shortages.length > 1
+            ? `${shortages.length} articles dépassent le stock enregistré.`
+            : `« ${shortages[0]!.product.name} » dépasse le stock enregistré.`}{' '}
+          {stockRights.canCorrect
+            ? 'Corrigez le stock dans le panier si le rayon en a plus ; sinon la vente sera signalée au gérant.'
+            : 'La vente sera signalée au gérant.'}
+        </Alert>
+      )}
+      {error && <Alert tone="error">{error}</Alert>}
+    </>
+  );
+
   const paymentPanel = (
     <section
       aria-labelledby={`${ids}-pay`}
@@ -1436,216 +1692,11 @@ export function Checkout({
           </div>
         </div>
       )}
-      {method === 'mobile_money' && (
-        <>
-          <ProviderPicker
-            value={provider}
-            onChange={setProvider}
-            label="Opérateur"
-          />
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${ids}-ref`} className="font-semibold">
-              Numéro de transaction (facultatif)
-            </label>
-            <input
-              id={`${ids}-ref`}
-              value={reference}
-              maxLength={60}
-              onChange={(event) => setReference(event.currentTarget.value)}
-              className={CONTROL}
-            />
-          </div>
-        </>
-      )}
-      {method === 'split' && (
-        <ul aria-label="Paiements" className="flex flex-col gap-3">
-          {split.map((row, index) => (
-            <li
-              key={index}
-              className="flex flex-col gap-2 rounded-xl bg-surface-muted p-3"
-            >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor={`${ids}-split-${index}-method`}
-                    className="font-semibold"
-                  >
-                    Moyen du paiement {index + 1}
-                  </label>
-                  <select
-                    id={`${ids}-split-${index}-method`}
-                    value={row.method}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value as PaymentMethod;
-                      setSplit((rows) =>
-                        rows.map((r, i) =>
-                          i === index ? { ...r, method: value } : r,
-                        ),
-                      );
-                    }}
-                    className={CONTROL}
-                  >
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m} value={m}>
-                        {PAYMENT_LABELS[m]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor={`${ids}-split-${index}-amount`}
-                    className="font-semibold"
-                  >
-                    Montant du paiement {index + 1}
-                  </label>
-                  <input
-                    id={`${ids}-split-${index}-amount`}
-                    inputMode="decimal"
-                    value={row.amountText}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      setSplit((rows) =>
-                        rows.map((r, i) =>
-                          i === index ? { ...r, amountText: value } : r,
-                        ),
-                      );
-                    }}
-                    className={CONTROL}
-                  />
-                </div>
-              </div>
-              {row.method === 'mobile_money' && (
-                <ProviderPicker
-                  value={row.provider}
-                  label={`Opérateur du paiement ${index + 1}`}
-                  onChange={(value) =>
-                    setSplit((rows) =>
-                      rows.map((r, i) =>
-                        i === index ? { ...r, provider: value } : r,
-                      ),
-                    )
-                  }
-                />
-              )}
-            </li>
-          ))}
-          {split.length < 5 && (
-            <li>
-              <button
-                type="button"
-                onClick={() =>
-                  setSplit((rows) => [
-                    ...rows,
-                    { method: 'card', amountText: '', provider: null },
-                  ])
-                }
-                className={buttonClasses('secondary')}
-              >
-                <Plus aria-hidden className="size-5" />
-                Ajouter un paiement
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
+      {operatorFields}
+      {splitFields}
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor={`${ids}-customer`} className="font-semibold">
-          {usesCredit ? 'Client qui paiera plus tard' : 'Client (facultatif)'}
-        </label>
-        <select
-          id={`${ids}-customer`}
-          value={customerId}
-          onChange={(event) => setCustomerId(event.currentTarget.value)}
-          className={CONTROL}
-        >
-          <option value="">
-            {usesCredit ? 'Choisissez un client' : 'Client de passage'}
-          </option>
-          {customers.map((customer) => (
-            <option key={customer.id} value={customer.id}>
-              {customer.name}
-              {customer.phone ? ` — ${customer.phone}` : ''}
-              {customer.balance > 0 ? ` (doit ${money(customer.balance)})` : ''}
-            </option>
-          ))}
-        </select>
-        {newCustomer ? (
-          <div className="flex flex-col gap-2 rounded-xl bg-surface-muted p-3">
-            <label htmlFor={`${ids}-new-name`} className="font-semibold">
-              Nom du nouveau client
-            </label>
-            <input
-              id={`${ids}-new-name`}
-              value={newCustomer.name}
-              maxLength={120}
-              onChange={(event) =>
-                setNewCustomer({
-                  ...newCustomer,
-                  name: event.currentTarget.value,
-                })
-              }
-              className={CONTROL}
-            />
-            <label htmlFor={`${ids}-new-phone`} className="font-semibold">
-              Téléphone (facultatif)
-            </label>
-            <input
-              id={`${ids}-new-phone`}
-              type="tel"
-              inputMode="tel"
-              value={newCustomer.phone}
-              maxLength={30}
-              onChange={(event) =>
-                setNewCustomer({
-                  ...newCustomer,
-                  phone: event.currentTarget.value,
-                })
-              }
-              className={CONTROL}
-            />
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={createCustomer}
-                disabled={pending}
-                className={buttonClasses('primary')}
-              >
-                Ajouter le client
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewCustomer(null)}
-                className={buttonClasses('secondary')}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setNewCustomer({ name: '', phone: '' })}
-            className="inline-flex min-h-12 items-center gap-2 self-start font-bold text-brand-ink underline underline-offset-4"
-          >
-            <Plus aria-hidden className="size-5" />
-            Nouveau client
-          </button>
-        )}
-      </div>
-
-      {shortages.length > 0 && (
-        <Alert tone="warning">
-          {shortages.length > 1
-            ? `${shortages.length} articles dépassent le stock enregistré.`
-            : `« ${shortages[0]!.product.name} » dépasse le stock enregistré.`}{' '}
-          {stockRights.canCorrect
-            ? 'Corrigez le stock dans le panier si le rayon en a plus ; sinon la vente sera signalée au gérant.'
-            : 'La vente sera signalée au gérant.'}
-        </Alert>
-      )}
-      {error && <Alert tone="error">{error}</Alert>}
+      {customerFields}
+      {alerts}
       {/* On a phone the button stays at the bottom of the screen, under
           the thumb, whether the cart or the payment is in view. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
@@ -1664,6 +1715,180 @@ export function Checkout({
       </div>
     </section>
   );
+
+  const dialogs = (
+    <>
+      {' '}
+      {choosing && (
+        <UnitPicker
+          product={choosing}
+          money={money}
+          onPick={(option) => add(choosing, option)}
+          onClose={() => setChoosing(null)}
+        />
+      )}
+      {typing?.kind === 'amount' && amountProduct && (
+        <AmountSheet
+          title="Taper un montant"
+          amountLabel="Montant que le client paie"
+          askWhat
+          onDone={(amount, what) => {
+            const option = sellingOptionsOf(amountProduct)[0]!;
+            addTyped(amountProduct, option, String(amount), what || undefined);
+            setAnnouncement(
+              `${what || amountProduct.name} : ${money(amount)} ajouté au panier.`,
+            );
+          }}
+          onClose={() => setTyping(null)}
+        />
+      )}
+      {typing?.kind === 'price' && (
+        <AmountSheet
+          key={typing.key}
+          title={`Prix de « ${typing.product.name} »`}
+          amountLabel="Prix que le client paie pour cette ligne"
+          initialAmount={typing.initial}
+          onDone={(amount) => {
+            updateLine(typing.key, { agreedText: String(amount) });
+            setAnnouncement(`${typing.product.name} : ${money(amount)}.`);
+          }}
+          onClose={() => setTyping(null)}
+        />
+      )}
+      {canAdd && newCode !== null && (
+        <NewProductSheet
+          code={newCode}
+          currency={currency}
+          onClose={() => setNewCode(null)}
+          onCreate={async (values) => {
+            const result = await onCreateProduct!(values);
+            if (result.ok) {
+              setNewCode(null);
+              add(result.product, sellingOptionsOf(result.product)[0]!);
+              setAnnouncement(`${result.product.name} ajouté au panier.`);
+            }
+            return result;
+          }}
+        />
+      )}
+      <BarcodeScanner
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onCode={addByCode}
+      />
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+      {confirmDialog}
+    </>
+  );
+
+  if (trade) {
+    // Pieces are counted one by one; what is weighed or measured counts
+    // for one article.
+    const articles = lines.reduce(
+      (count, { option, quantity }) =>
+        count +
+        (option.allowsDecimals || !(quantity > 0) ? 1 : Math.round(quantity)),
+      0,
+    );
+    const lowAfter = [...wanted].flatMap(([productId, quantity]) => {
+      const product = byId.get(productId);
+      if (!product?.trackStock || product.lowStockThreshold === null) return [];
+      const left = product.stockQuantity - quantity;
+      return left >= 0 && left <= product.lowStockThreshold
+        ? [{ product, left: Math.round(left * 1000) / 1000 }]
+        : [];
+    });
+    return (
+      <TradeCheckout
+        noun={noun}
+        ids={ids}
+        money={(value) => tradeMoney(value, currency)}
+        bars={trade}
+        step={step}
+        goTo={goTo}
+        leave={(href) => trade.onLeave(href, cart.length > 0)}
+        search={{
+          query,
+          setQuery,
+          onKeyDown: searchKey,
+          inputRef: searchRef,
+        }}
+        onScan={() => setScanning(true)}
+        onAmount={
+          amountProduct
+            ? () => {
+                setError(null);
+                setTyping({ kind: 'amount' });
+              }
+            : undefined
+        }
+        filters={{
+          kinds: bothKinds,
+          kind,
+          category,
+          categories: showCategories ? categories : [],
+          choose: (nextKind, nextCategory) => {
+            setKind(nextKind);
+            setCategory(nextCategory);
+          },
+        }}
+        products={visible}
+        cart={cart}
+        onTap={tap}
+        lines={lines.map((priced, index) => ({
+          key: lineKey(priced.line),
+          title: `${priced.line.quantityText} × ${lineLabel(priced.line, priced.product)}`,
+          detail:
+            priced.agreedTotal !== null
+              ? 'Prix convenu'
+              : priced.quantity === 1 && priced.option.key === 'stock'
+                ? null
+                : priced.option.key === 'stock'
+                  ? `${tradeMoney(priced.product.salePrice, currency)} ${perUnit(priced.product.unit)}`
+                  : `En ${optionName(priced.product, priced.option)}`,
+          total: totals.lines[index]?.lineTotal ?? 0,
+        }))}
+        articles={articles}
+        total={totals.total}
+        cartPanel={cartPanel}
+        cartRef={cartTitleRef}
+        method={method}
+        setMethod={setMethod}
+        cash={{
+          suggestions: cashSuggestions(totals.total, currency),
+          received: cashReceived,
+          text: cashText,
+          setText: setCashText,
+          change,
+        }}
+        methodFields={
+          <>
+            {operatorFields}
+            {splitFields}
+          </>
+        }
+        customer={{
+          name: customers.find((c) => c.id === customerId)?.name ?? null,
+          required: usesCredit,
+          fields: (
+            <>
+              {customerFields}
+              {error && <Alert tone="error">{error}</Alert>}
+            </>
+          ),
+        }}
+        alerts={alerts}
+        refusal={refusal}
+        lowAfter={lowAfter}
+        short={shortages.length > 0}
+        pending={pending}
+        onSubmit={submit}
+        dialogs={dialogs}
+      />
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_24rem]">
@@ -1700,22 +1925,7 @@ export function Checkout({
               onChange={(event) => setQuery(event.currentTarget.value)}
               // A reader types the code then « Entrée »: an exact code adds
               // its product at once, like the camera (ADR-068).
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return;
-                if (!findByCode(products, query)) {
-                  // A reader's code that no product has (ADR-078):
-                  // digits only, typed in one go. Words stay a search.
-                  if (!canAdd || !READER_CODE.test(query.trim())) return;
-                  event.preventDefault();
-                  setNewCode(canonicalBarcode(query));
-                  setQuery('');
-                  return;
-                }
-                event.preventDefault();
-                const outcome = addByCode(query);
-                setAnnouncement(outcome.message);
-                setQuery('');
-              }}
+              onKeyDown={searchKey}
               placeholder={`Chercher un ${noun}`}
               className={`${CONTROL} pl-12`}
             />
@@ -1914,67 +2124,7 @@ export function Checkout({
           </button>
         </div>
       )}
-      {choosing && (
-        <UnitPicker
-          product={choosing}
-          money={money}
-          onPick={(option) => add(choosing, option)}
-          onClose={() => setChoosing(null)}
-        />
-      )}
-      {typing?.kind === 'amount' && amountProduct && (
-        <AmountSheet
-          title="Taper un montant"
-          amountLabel="Montant que le client paie"
-          askWhat
-          onDone={(amount, what) => {
-            const option = sellingOptionsOf(amountProduct)[0]!;
-            addTyped(amountProduct, option, String(amount), what || undefined);
-            setAnnouncement(
-              `${what || amountProduct.name} : ${money(amount)} ajouté au panier.`,
-            );
-          }}
-          onClose={() => setTyping(null)}
-        />
-      )}
-      {typing?.kind === 'price' && (
-        <AmountSheet
-          key={typing.key}
-          title={`Prix de « ${typing.product.name} »`}
-          amountLabel="Prix que le client paie pour cette ligne"
-          initialAmount={typing.initial}
-          onDone={(amount) => {
-            updateLine(typing.key, { agreedText: String(amount) });
-            setAnnouncement(`${typing.product.name} : ${money(amount)}.`);
-          }}
-          onClose={() => setTyping(null)}
-        />
-      )}
-      {canAdd && newCode !== null && (
-        <NewProductSheet
-          code={newCode}
-          currency={currency}
-          onClose={() => setNewCode(null)}
-          onCreate={async (values) => {
-            const result = await onCreateProduct!(values);
-            if (result.ok) {
-              setNewCode(null);
-              add(result.product, sellingOptionsOf(result.product)[0]!);
-              setAnnouncement(`${result.product.name} ajouté au panier.`);
-            }
-            return result;
-          }}
-        />
-      )}
-      <BarcodeScanner
-        open={scanning}
-        onClose={() => setScanning(false)}
-        onCode={addByCode}
-      />
-      <p role="status" className="sr-only">
-        {announcement}
-      </p>
-      {confirmDialog}
+      {dialogs}
     </div>
   );
 }

@@ -407,6 +407,42 @@ describe('Organizations, memberships and tenant isolation', () => {
         .expect(404);
     });
 
+    it('takes a trade already open, chosen by its owner only (ADR-085)', async () => {
+      const gora = await ctx.createUser();
+      const shop = await ctx
+        .http()
+        .post('/api/v1/organizations')
+        .set(as(gora))
+        .send({ name: 'Chez Gora' })
+        .expect(201);
+      // Nothing changes for a shop until its owner chooses.
+      expect(shop.body.trade).toBeNull();
+      expect(shop.body.activity).toBe('');
+      const id = shop.body.id as string;
+      const patch = (user: typeof gora, body: object) =>
+        ctx
+          .http()
+          .patch('/api/v1/organizations/current')
+          .set(as(user, id))
+          .send(body);
+      const changed = await patch(gora, {
+        trade: 'commerce',
+        activity: '  Alimentation générale ',
+      }).expect(200);
+      expect(changed.body).toMatchObject({
+        trade: 'commerce',
+        activity: 'Alimentation générale',
+      });
+      // Drawn, not delivered yet: refused rather than an empty application.
+      await patch(gora, { trade: 'pharmacie' }).expect(400);
+      await patch(gora, { activity: 'x'.repeat(41) }).expect(400);
+      // Another shop's owner does not even see it.
+      await patch(bob, { trade: null }).expect(404);
+      const back = await patch(gora, { trade: null }).expect(200);
+      expect(back.body.trade).toBeNull();
+      expect(back.body.activity).toBe('Alimentation générale');
+    });
+
     it('refuses a phone that is not one', async () => {
       await ctx
         .http()

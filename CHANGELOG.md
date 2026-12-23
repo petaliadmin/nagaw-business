@@ -2,6 +2,11 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-commerce`
+
+- **La nouvelle application pour les commerces** (ADR-085) : dans Paramètres, « Mon application », choisissez « Commerce ». Tous les outils sur un écran, une recherche unique, une caisse en images, la monnaie à rendre en grand, le ticket sur WhatsApp en un toucher. Sans ce choix, rien ne change.
+- **Ventes et Alertes** : deux défauts de mise en page et de lecture d’écran corrigés.
+
 ## Non publié — branche `claude/site-noir-et-or`
 
 - **Site public refait en noir et or** (ADR-083) : nouvel accueil présenté par métier, nouveau logo, police Figtree ; guides et pages légales aux mêmes couleurs. L’application ne change pas.

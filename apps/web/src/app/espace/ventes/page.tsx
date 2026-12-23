@@ -255,8 +255,8 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
             {summary.data.count} vente{summary.data.count > 1 ? 's' : ''}{' '}
             <span aria-hidden>{shownLabel}</span>
           </h2>
-          <dl className="flex flex-col gap-3">
-            <div className="@container flex flex-col">
+          <div className="flex flex-col gap-3">
+            <dl className="@container flex flex-col">
               <dt className="sr-only">Total, encaissé et à crédit</dt>
               <dd>
                 <Figure
@@ -264,8 +264,8 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
                   className="font-extrabold text-ink tabular-nums [--figure-max:2.125rem]"
                 />
               </dd>
-            </div>
-            <div className="flex flex-wrap gap-2">
+            </dl>
+            <dl className="flex flex-wrap gap-2 empty:hidden">
               {PAYMENT_METHODS.filter((m) => summary.data.byMethod[m] > 0).map(
                 (m) => (
                   <div
@@ -279,8 +279,8 @@ async function Sales({ searchParams }: PageProps<'/espace/ventes'>) {
                   </div>
                 ),
               )}
-            </div>
-          </dl>
+            </dl>
+          </div>
           {/* The report of the month, to send by WhatsApp or e-mail
               (ADR-082): for those who read the shop's figures. */}
           {month && readsFigures && (

@@ -1,0 +1,166 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessible } from '../support/a11y';
+import { openCommerce, resetBackend, signInAs } from '../support/session';
+
+// Commerce (ADR-085): the screens of the mock-up, over the rules of the
+// common checkout, which have their own tests (cart, sales, orders).
+test.beforeEach(async ({ context, baseURL }) => {
+  await resetBackend();
+  await signInAs(context, 'awa', baseURL!);
+});
+test.afterAll(resetBackend);
+
+const products = (page: Page) =>
+  page.getByRole('list', { name: 'Produits à vendre' });
+const shown = (page: Page, name: RegExp | string) =>
+  page.getByRole('button', { name }).filter({ visible: true });
+
+test('the owner chooses Commerce, then comes back', async ({ page }) => {
+  await page.goto('/espace/parametres?partie=application');
+  await page.getByRole('radio', { name: /^Commerce/ }).check();
+  await page.getByLabel(/^Ce que vous faites/).fill('Alimentation générale');
+  const save = page
+    .locator('form')
+    .filter({ has: page.getByRole('radio', { name: /^Commerce/ }) })
+    .getByRole('button', { name: 'Enregistrer' });
+  await save.click();
+  await expect(page.locator('[data-metier=commerce]')).toBeVisible();
+  await page.goto('/espace');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Acme Dakar' }),
+  ).toBeVisible();
+  await expect(page.getByText('Alimentation générale')).toBeVisible();
+
+  await page.goto('/espace/parametres?partie=application');
+  await page.getByRole('radio', { name: /^Écrans d’avant/ }).check();
+  await save.click();
+  await expect(page.locator('[data-metier]')).toHaveCount(0);
+});
+
+test('every tool is one touch away, and leads somewhere', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace');
+  const tools = page.getByRole('navigation', { name: 'Outils', exact: true });
+  await expect(tools.getByRole('link')).toHaveText([
+    'Caisse',
+    'Ventes',
+    'Stock, 1 à racheter',
+    'Clients',
+    'Crédit, 1 à rappeler',
+    'Achats',
+    'Argent',
+    'Vitrine',
+    'Rapports',
+  ]);
+  const today = page.getByRole('list', { name: 'À faire aujourd’hui' });
+  await expect(today).toContainText('Il reste 3 sacs');
+  await expect(today).toContainText('Moussa Diop');
+  await expectAccessible(page, 'accueil Commerce');
+  await tools.getByRole('link', { name: /^Stock/ }).click();
+  await expect(page).toHaveURL(/\/espace\/produits$/);
+  await page
+    .getByRole('link', { name: 'Tous les outils' })
+    .filter({ visible: true })
+    .click();
+  await expect(tools).toBeVisible();
+});
+
+test('the search finds a tool, a product and a customer', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace');
+  const field = page.getByRole('searchbox', { name: /un outil, un produit/ });
+  await field.fill('credit');
+  await expect(
+    page.getByRole('navigation', { name: 'Outils trouvés' }).getByRole('link'),
+  ).toHaveText([/^Crédit/]);
+  await field.fill('riz');
+  await field.press('Enter');
+  await expect(
+    page.getByRole('list', { name: 'Trouvé pour « riz »' }),
+  ).toContainText('Reste 3 sacs');
+  await field.fill('moussa');
+  await field.press('Enter');
+  await expect(
+    page.getByRole('list', { name: 'Trouvé pour « moussa »' }),
+  ).toContainText(/Doit 18.000.F/);
+});
+
+test('a sale from the products to the ticket', async ({ page, isMobile }) => {
+  await openCommerce();
+  await page.goto('/caisse');
+  const tap = (name: RegExp) =>
+    products(page).getByRole('button', { name }).click();
+  await tap(/Riz/);
+  await tap(/Riz/);
+  await tap(/Huile/);
+  await tap(/Savon/);
+  await expectAccessible(page, 'caisse Commerce');
+  if (isMobile) {
+    await expect(page.getByText('4 articles dans le panier')).toBeVisible();
+    await shown(page, /^Encaisser 7.800.F$/).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Paiement' }),
+    ).toBeVisible();
+  }
+  await shown(page, /^10.000$/).click();
+  await expect(page.getByText('Monnaie à rendre')).toBeVisible();
+  await expect(page.getByText('Monnaie à rendre').locator('..')).toContainText(
+    /2.200.F/,
+  );
+  await expectAccessible(page, 'paiement Commerce');
+  await shown(page, isMobile ? 'Valider la vente' : /^Encaisser/).click();
+
+  await expect(page.getByText(/Payé en espèces, 2.200.F rendus/)).toBeVisible();
+  await expect(page.getByText(/Riz 5 kg : il reste 1 sac/)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'WhatsApp Envoyer le ticket' }),
+  ).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*Riz/);
+  await expectAccessible(page, 'ticket Commerce');
+  await shown(page, 'Nouvelle vente').click();
+  await expect(products(page)).toBeVisible();
+});
+
+test('a credit asks for the customer, chosen in a sheet', async ({
+  page,
+  isMobile,
+}) => {
+  await openCommerce();
+  await page.goto('/caisse');
+  await products(page).getByRole('button', { name: /Huile/ }).click();
+  if (isMobile) await shown(page, /^Encaisser/).click();
+  await page.getByRole('button', { name: 'À crédit', exact: true }).click();
+  const sell = shown(page, isMobile ? 'Valider la vente' : /^Encaisser/);
+  await sell.click();
+  await expect(page.getByText('Choisissez le client qui paiera')).toBeVisible();
+  await shown(page, /Choisir$/).click();
+  const sheet = page.getByRole('dialog', { name: 'Client' });
+  await sheet
+    .getByLabel('Client qui paiera plus tard')
+    .selectOption('eeeeeeee-0000-4000-8000-000000000101');
+  await sheet.getByRole('button', { name: 'C’est bon' }).click();
+  await sell.click();
+  await expect(page.getByText(/À crédit : Moussa Diop doit/)).toBeVisible();
+});
+
+test('the cart is changed in a sheet, and leaving asks first', async ({
+  page,
+  isMobile,
+}) => {
+  await openCommerce();
+  await page.goto('/caisse');
+  await products(page).getByRole('button', { name: /Huile/ }).click();
+  await shown(
+    page,
+    isMobile ? /dans le panier.*Modifier/ : /1 × Huile/,
+  ).click();
+  const sheet = page.getByRole('dialog', { name: 'Votre panier' });
+  await sheet.getByRole('button', { name: /^Un de plus/ }).click();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+  await expect(shown(page, /^Encaisser 2.800.F$/)).toBeVisible();
+  // The nine dots ask first: a cart would be lost.
+  if (isMobile) await shown(page, 'Tous les outils').click();
+  else await page.getByRole('link', { name: 'Tous les outils' }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Quitter la caisse ?' });
+  await ask.getByRole('button', { name: 'Annuler' }).click();
+  await expect(shown(page, /^Encaisser 2.800.F$/)).toBeVisible();
+});

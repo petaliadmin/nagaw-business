@@ -1162,3 +1162,18 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - illustrations dessinées pour Nagaw (`public/illustrations/metiers`, SVG de 5 à 10 Ko) : aucun droit à payer, aucune personne réelle ;
   - **une photo libre par métier** (Unsplash, usage commercial permis), dans l'hexagone du logo : des gestes et des objets, **aucun visage reconnaissable, aucun enfant**, puisque la licence ne garantit pas l'accord des personnes. Lue par le serveur (`images.remotePatterns`) : le visiteur ne contacte pas Unsplash.
 - **Conséquences** : quand une fonction est livrée, la passer de `next` à `today` ; quand un écran change, remplacer son image dans `public/screens/2026-12-22/apercu`.
+
+## ADR-085 — La nouvelle application, métier par métier, au choix de la boutique
+
+- **Date** : 2026-12-23
+- **Statut** : demandé par le propriétaire (« maquettes au pixel près, composants customisés, domaine par domaine »), **à valider** sur une préversion.
+- **Contexte** : les écrans par métier sont dessinés (ADR-084). Il faut les livrer un par un, sans changer d'un coup l'outil de travail des boutiques qui vendent déjà.
+- **Décision** :
+  - la boutique porte un **métier** (`organizations.trade`, vide au départ) et **ce qu'elle fait** (`activity`, 40 lettres, sous son nom). **Sans métier, rien ne change** ; le propriétaire ou un gérant choisit dans Paramètres, « Mon application », et peut revenir en arrière. Les données sont les mêmes ;
+  - le serveur n'accepte que les métiers **livrés** (`OPEN_TRADES`, « Commerce » pour commencer) : jamais une application vide ;
+  - **un seul moteur de caisse** : `Checkout` garde le panier, les prix, les droits, le stock et les paiements ; `TradeCheckout` n'est qu'une présentation. Aucune règle de vente n'existe en double ;
+  - l'accueil devient un **lanceur d'outils** : chaque outil en un toucher, une recherche (outils, produits, clients), et deux lignes de ce qui presse. Le tableau de bord d'avant reste dans « Rapports » ;
+  - un cadre propre au métier (barre noire, « Retour », les neuf points vers les outils) remplace la barre du bas et la colonne. Les autres pages gardent leur contenu et prennent les couleurs par les jetons (`.metier`) ;
+  - thème clair seulement, comme la maquette.
+- **Écarts voulus avec la maquette** : « Taper un montant », « Modifier » le panier, « Plusieurs moyens », « Ventes de ce téléphone » et « Envoyer en photo ou en PDF » sont ajoutés, car la caisse les offre déjà ; « Ajouté à votre liste de courses » n'est pas écrit, car cette liste n'existe pas ; la recherche de la caisse sur ordinateur cherche un produit, pas « partout » ; les produits et les rayons restent par ordre alphabétique.
+- **Conséquences** : la migration `20261223120000_shop_trade.sql` passe **avant** l'API. Un nouveau métier : ses couleurs dans `globals.css`, ses outils dans `components/trade/tools.ts`, ses écrans, puis son nom dans `OPEN_TRADES`.

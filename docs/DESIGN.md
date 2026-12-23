@@ -97,3 +97,10 @@ Noir `#121212`, or `#f4b315`, blanc et gris neutres, police **Figtree** (900 pou
 - **Motifs** (`Pattern`) : décor seul, caché aux lecteurs d'écran, effacé sous le texte.
 - **Couleurs des métiers** (`trade-hexagon.tsx`) : en fond seulement, le nom est toujours écrit.
 - **Bandes noires** : ajouter `on-night`, pour un contour de focus or.
+
+## Application par métier (ADR-085)
+
+- Les jetons sont dans `.metier` (`globals.css`) : noir, blanc et or communs ; la couleur du métier par `data-metier` (`--trade`, `--trade-link`, `--trade-tile`, `--trade-card`, `--trade-dots`). Aucune couleur de métier écrite dans un composant.
+- Composants dans `components/trade` : `TradeBar` et `TradeDesktopBar` (barres), `Launcher` (outils), `ActionBar` et `TRADE_ACTION` (le bouton or, **un seul par écran**), `Chip`, `TradeRow`, `TradeTag`, `TradeNote`, `ProductArt` (photo, sinon dessin trouvé par le nom, sinon première lettre), `TradeIcon`, `TradePattern`.
+- Mesures reprises de la maquette, en pixels exacts : barre 62 + 14, tuile 98, carte produit 142 (178 sur ordinateur), moyen de paiement 72, bouton or 58, rayons 18 ; marges 16, écarts 14. Le texte est en `rem`, pour suivre la taille choisie sur le téléphone.
+- Les montants s'écrivent court (« 8 600 F ») à l'écran ; les tickets et les factures gardent « F CFA ».

@@ -168,6 +168,24 @@ export function addLargeSale(organizationId, sellerId, count = 1) {
     });
 }
 
+/** Moussa Diop owes 18 000 F to the shop of the mock-ups (ADR-085). */
+export function seedDebtor() {
+  const moussa = {
+    ...state.customers[0],
+    id: 'eeeeeeee-0000-4000-8000-000000000101',
+    name: 'Moussa Diop',
+    phone: '77 222 33 44',
+  };
+  state.customers.push(moussa);
+  addLargeSale(ACME, AWA);
+  Object.assign(state.sales.at(-1), {
+    customerId: moussa.id,
+    payments: [{ method: 'credit', amount: 18_000 }],
+    subtotal: 18_000,
+    total: 18_000,
+  });
+}
+
 /**
  * Handles sales and customer routes; returns false for other paths.
  * `ctx` as for handleCatalog, plus `role` and `timeZone`.

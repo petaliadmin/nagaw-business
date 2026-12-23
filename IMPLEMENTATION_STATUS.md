@@ -1241,3 +1241,10 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
   - la page Conditions (« Vendre sans internet »), la page Confidentialité et des guides parlent encore de la vente sans internet : textes à décider par le propriétaire ;
   - l'icône de l'application installée reste l'ancienne.
 - **Configuration nécessaire** : aucune.
+
+## Nouvelle application par métier — 1. Commerce
+
+- **Statut** : développé, **à valider** par le propriétaire. Pas en production ; la migration `20261223120000_shop_trade.sql` n'y est pas appliquée.
+- **Fait** : choix du métier dans Paramètres ; accueil « tous les outils » avec recherche ; cadre noir et or sur toutes les pages ; caisse, paiement et ticket sur téléphone, caisse sur ordinateur (ADR-085).
+- **Tests** : unitaires (`components/trade`, `trade-ticket`), intégration (choix du métier, droits, isolation entre boutiques), bout en bout (`trade-commerce.spec.ts`, ordinateur et téléphone, avec axe).
+- **Pas encore** : les sept autres métiers ; les pages Stock, Ventes, Clients et Argent ont les couleurs du métier, pas encore des écrans redessinés ; la liste de courses ; l'application Flutter.
