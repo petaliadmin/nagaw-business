@@ -1,82 +1,28 @@
 'use client';
 
-import {
-  describeSaleLine,
-  formatAmount,
-  perUnit,
-  UNITS,
-  type ProductDto,
-  type SaleDto,
-  type SaleLineDto,
-} from '@nagaw/shared';
+import { formatAmount, type ProductDto, type SaleDto } from '@nagaw/shared';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import {
   ActionBar,
   BigAmount,
+  TICKET_TILE,
   TRADE_ACTION,
   TradeNote,
   TradeRow,
 } from '@/components/trade/parts';
 import { tradeMoney } from '@/components/trade/money';
+import { PrintTile } from '@/components/trade/print-tile';
 import { TradeIcon } from '@/components/trade/trade-icon';
 import { Alert } from '@/components/ui/alert';
 import { TICKET_ACTIONS } from '@/components/ui/ticket-action';
 import { formatQuantity } from '@/lib/catalog/labels';
 import type { LocalTicket, ShopSnapshot } from '@/lib/offline/store';
-import { PROVIDER_LABELS } from '@/lib/sales/labels';
 import { receiptFileName } from '@/lib/sales/receipt-file';
 import { ticketLabel, ticketText, whatsappLink } from '@/lib/sales/ticket';
+import { lineWords, paidSentence } from '@/lib/sales/ticket-words';
 import { TicketPaper } from './local-ticket';
 import { ShareReceipt } from './share-receipt';
-
-const TILE =
-  'flex min-h-[60px] flex-col justify-center rounded-[18px] bg-trade-tile px-[11px] py-[9px] text-left hover:bg-trade-card';
-
-/** « Payé en espèces, 1 400 F rendus. », in one sentence. */
-export function paidSentence(
-  sale: Pick<SaleDto, 'payments' | 'changeGiven' | 'customer'>,
-  money: (value: number) => string,
-): string {
-  const [first] = sale.payments;
-  if (!first || sale.payments.length > 1) return 'Payé avec plusieurs moyens.';
-  if (first.method === 'credit')
-    return sale.customer
-      ? `À crédit : ${sale.customer.name} doit ${money(first.amount)}.`
-      : `À crédit : ${money(first.amount)} à recevoir.`;
-  if (first.method === 'card') return 'Payé par carte.';
-  if (first.method === 'mobile_money')
-    return first.provider && first.provider !== 'other'
-      ? `Payé avec ${PROVIDER_LABELS[first.provider]}.`
-      : 'Payé par Mobile money.';
-  return sale.changeGiven
-    ? `Payé en espèces, ${money(sale.changeGiven)} rendus.`
-    : 'Payé en espèces.';
-}
-
-/**
- * « 2 × Riz 5 kg », « 3 000 F le sac » for pieces; what is weighed, cut or
- * sold in another unit keeps the words of the paper ticket.
- */
-export function lineWords(
-  line: SaleLineDto,
-  money: (value: number) => string,
-): { title: string; detail: string | null } {
-  if (
-    line.unitLabel ||
-    line.priceBasis === 'stock' ||
-    UNITS[line.unit].decimals ||
-    line.lineTotal !== line.listTotal
-  )
-    return { title: line.label, detail: describeSaleLine(line, money) };
-  return {
-    title: `${line.quantity} × ${line.label}`,
-    detail:
-      line.quantity > 1
-        ? `${money(line.unitPrice)} ${perUnit(line.unit)}`
-        : null,
-  };
-}
 
 /** « Vente enregistrée » (ADR-085): the proof, then the ticket to give. */
 export function TradeTicket({
@@ -187,17 +133,14 @@ export function TradeTicket({
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className={TILE}
+            className={TICKET_TILE}
           >
             <b className="metier-title text-[1.25rem]">WhatsApp</b>{' '}
             <span className="text-[0.875rem] font-semibold">
               Envoyer le ticket
             </span>
           </a>
-          <button type="button" onClick={() => window.print()} className={TILE}>
-            <b className="metier-title text-[1.25rem]">Imprimer</b>{' '}
-            <span className="text-[0.875rem] font-semibold">Ticket papier</span>
-          </button>
+          <PrintTile />
         </div>
         {justSold && low.length > 0 && (
           <TradeNote tone="warning" icon="cart">

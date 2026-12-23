@@ -1,5 +1,4 @@
 import {
-  formatAmount,
   roleHasPermission,
   type CashMovementsDto,
   type ClosingDto,
@@ -8,6 +7,7 @@ import { Calculator, Settings } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { shopMoney } from '@/components/trade/shop-money';
 import { PeriodPicker } from '@/components/treasury/period-picker';
 import { Alert } from '@/components/ui/alert';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -58,8 +58,7 @@ async function Account({
       <Alert tone="error">Caisse indisponible : {statement.message}</Alert>
     );
   const s = statement.data;
-  const money = (value: number) =>
-    formatAmount(value, organization.defaultCurrency);
+  const money = shopMoney(organization);
   const canManage = roleHasPermission(organization.role, 'treasury.manage');
 
   return (

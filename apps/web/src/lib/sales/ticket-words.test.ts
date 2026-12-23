@@ -1,9 +1,7 @@
 import type { SaleDto, SaleLineDto } from '@nagaw/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { lineWords, paidSentence } from './ticket-words';
 
-vi.mock('next/font/local', () => ({ default: () => ({ variable: '' }) }));
-
-const { lineWords, paidSentence } = await import('./trade-ticket');
 const money = (value: number) => `${value} F`;
 
 const paid = (

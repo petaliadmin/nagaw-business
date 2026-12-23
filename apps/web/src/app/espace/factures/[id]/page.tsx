@@ -1,8 +1,4 @@
-import {
-  formatAmount,
-  roleHasPermission,
-  type InvoiceDto,
-} from '@nagaw/shared';
+import { roleHasPermission, type InvoiceDto } from '@nagaw/shared';
 import { Banknote, Eye, Pencil, Undo2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -23,6 +19,7 @@ import {
 import { formatCalendarDate, formatDateTime, todayIn } from '@/lib/format';
 import { OperatorLogo } from '@/components/sales/operator-logo';
 import { PROVIDER_LABELS, ticketNumber } from '@/lib/sales/labels';
+import { shopMoney } from '@/components/trade/shop-money';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 import {
   CancelInvoiceForm,
@@ -49,7 +46,7 @@ async function Invoice({ params }: PageProps<'/espace/factures/[id]'>) {
 
   const invoice = result.data;
   const currency = organization.defaultCurrency;
-  const money = (value: number) => formatAmount(value, currency);
+  const money = shopMoney(organization);
   const canManage = roleHasPermission(organization.role, 'documents.manage');
   const isInvoice = invoice.kind === 'invoice';
   const open = isInvoice && invoice.status === 'issued';

@@ -11,9 +11,17 @@ const SupplierForm = dynamic(
 );
 
 /** « + » of the suppliers list: create a supplier, or import a contact. */
-export function NewSupplierFab({ organizationId }: { organizationId: string }) {
+export function NewSupplierFab({
+  organizationId,
+  gold = false,
+}: {
+  organizationId: string;
+  /** The gold button of a trade (ADR-085). */
+  gold?: boolean;
+}) {
   return (
     <NewContactFab
+      gold={gold}
       label="Ajouter un fournisseur"
       title="Nouveau fournisseur"
       submitLabel="Ajouter le fournisseur"

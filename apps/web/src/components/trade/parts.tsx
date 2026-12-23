@@ -101,6 +101,10 @@ export function PageAction({ children }: { children: ReactNode }) {
 /** The gold button of `PageAction`, as wide as its words on a computer. */
 export const PAGE_ACTION = `${TRADE_ACTION} md:w-auto md:px-8`;
 
+/** « WhatsApp », « Imprimer »: what to do with a ticket. */
+export const TICKET_TILE =
+  'flex min-h-[60px] flex-col justify-center rounded-[18px] bg-trade-tile px-[11px] py-[9px] text-left hover:bg-trade-card';
+
 /** A figure and its name, on the colour of the trade: « 6 000 F Espèces ». */
 export function TradeStat({
   value,

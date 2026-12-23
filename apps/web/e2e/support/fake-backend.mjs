@@ -1404,6 +1404,22 @@ const server = createServer(async (req, res) => {
     );
   const canManage = membership.role === 'owner' || membership.role === 'admin';
 
+  // « Ma vitrine », read only: a storefront not turned on yet.
+  if (path === '/api/v1/storefront' && req.method === 'GET')
+    return send(res, 200, {
+      enabled: false,
+      slug: null,
+      suggestedSlug: 'chez-aissatou',
+      tagline: '',
+      landmark: '',
+      hours: '',
+      whatsapp: '',
+      indexable: false,
+      visibleArticles: 0,
+      articles: 0,
+      week: { visits: 0, ordersSent: 0, ordersAccepted: 0 },
+      toConfirm: 0,
+    });
   if (path === '/api/v1/organizations/current' && req.method === 'GET')
     return send(res, 200, state.organizations[orgId]);
   if (path === '/api/v1/organizations/current' && req.method === 'PATCH') {

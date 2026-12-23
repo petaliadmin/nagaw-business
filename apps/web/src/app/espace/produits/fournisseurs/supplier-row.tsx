@@ -8,6 +8,7 @@ import {
   ContactAvatar,
   SheetLoading,
 } from '@/components/contacts/contact-actions';
+import { HexInitials } from '@/components/trade/parts';
 import { Badge } from '@/components/ui/badge';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 
@@ -26,7 +27,10 @@ export function SupplierRow({
   organizationId,
   countryCode,
   canManage,
+  inTrade = false,
 }: {
+  /** A line of a trade (ADR-085), instead of a card. */
+  inTrade?: boolean;
   supplier: SupplierDto;
   organizationId: string;
   countryCode: string;
@@ -40,8 +44,18 @@ export function SupplierRow({
 
   return (
     // One card: « ⋮ » sits discreetly at its end.
-    <li className="flex min-h-16 items-center gap-3 rounded-3xl bg-surface py-3 pr-1 pl-3 md:pl-4">
-      <ContactAvatar person={supplier} />
+    <li
+      className={
+        inTrade
+          ? 'flex min-h-[68px] items-center gap-[12px] border-b border-line py-[7px]'
+          : 'flex min-h-16 items-center gap-3 rounded-3xl bg-surface py-3 pr-1 pl-3 md:pl-4'
+      }
+    >
+      {inTrade ? (
+        <HexInitials name={supplier.name} owes={false} />
+      ) : (
+        <ContactAvatar person={supplier} />
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-bold break-words">{supplier.name}</span>

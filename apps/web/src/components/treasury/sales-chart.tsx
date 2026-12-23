@@ -1,3 +1,4 @@
+import { tradeMoney } from '@/components/trade/money';
 import { formatAmount } from '@nagaw/shared';
 import { ScrollRegion } from '@/components/ui/scroll-region';
 
@@ -63,13 +64,17 @@ export function chartPoints(
 export function SalesChart({
   days,
   currency,
+  short = false,
 }: {
+  /** Amounts as the screens of a trade write them (ADR-085). */
+  short?: boolean;
   days: { day: string; revenue: number; count: number }[];
   currency: string;
 }) {
   const points = chartPoints(days);
   const max = Math.max(...points.map((p) => p.revenue), 0);
-  const money = (value: number) => formatAmount(value, currency);
+  const money = (value: number) =>
+    (short ? tradeMoney : formatAmount)(value, currency);
   const byMonth = points.length > 0 && points[0]!.key.length === 7;
   const tickLabel = (p: Point) => (byMonth ? p.label : shortDay(p.key));
 

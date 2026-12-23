@@ -15,6 +15,9 @@ import { DESKTOP_SEARCH, TradeBar, TradeDesktopBar } from './trade-bar';
 import { tradeClass } from './trade-class';
 import { TradeIcon } from './trade-icon';
 
+/** Pages that are one form: its button is the gold one. */
+const ONE_FORM = /\/(nouveau|nouvelle|modifier|cloture)$/;
+
 /**
  * The frame of a shop that chose its trade (ADR-085). Its home is the
  * launcher, with every tool; each tool is a page with a black bar: back,
@@ -93,7 +96,7 @@ export function TradeShell({
             ? 'flex flex-1 flex-col'
             : `mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-[16px] pt-[14px] pb-[calc(2rem+env(safe-area-inset-bottom))] md:p-8 print:p-0 ${
                 pathname === tool?.href ? 'metier-tool' : ''
-              }`
+              } ${ONE_FORM.test(pathname) ? 'metier-form' : ''}`
         }
       >
         {!home && <BackLink className="-ml-2 hidden self-start md:flex" />}

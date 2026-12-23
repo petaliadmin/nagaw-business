@@ -65,15 +65,23 @@ function Section({
   icon: Icon,
   title,
   tone,
+  id,
+  defaultOpen,
   children,
 }: {
+  id?: string;
+  defaultOpen?: boolean;
   icon: typeof PackagePlus;
   title: string;
   tone: string;
   children: ReactNode;
 }) {
   return (
-    <details className="group rounded-3xl bg-surface">
+    <details
+      id={id}
+      open={defaultOpen || undefined}
+      className="group scroll-mt-24 rounded-3xl bg-surface"
+    >
       <summary className="flex min-h-16 cursor-pointer items-center gap-3 px-4 text-lg font-bold">
         <span
           className={`flex size-10 items-center justify-center rounded-xl ${tone}`}
@@ -93,7 +101,10 @@ export function StockForms({
   product,
   suppliers,
   receiveOnly = false,
+  receiving,
 }: {
+  /** In a trade, the gold button opens the receipt; it is not listed. */
+  receiving?: boolean;
   organizationId: string;
   currency: string;
   product: ProductDto;
@@ -105,52 +116,59 @@ export function StockForms({
   const shared = { organizationId, product };
   return (
     <div className="flex flex-col gap-3">
-      <Section
-        icon={PackagePlus}
-        title="J’ai reçu de la marchandise"
-        tone="bg-sales-soft text-sales-ink"
-      >
-        <MovementForm
-          kind="purchase"
-          submitLabel="Ajouter au stock"
-          {...shared}
+      {receiving !== false && (
+        <Section
+          icon={PackagePlus}
+          id="recu"
+          defaultOpen={receiving === true}
+          title="J’ai reçu de la marchandise"
+          tone="bg-sales-soft text-sales-ink"
         >
-          {(errors) => (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <FormField
-                label={`Quantité reçue (${unit})`}
-                name="quantity"
-                id="purchase-quantity"
-                inputMode="decimal"
-                required
-                error={errors.quantity}
-              />
-              <FormField
-                label={`Prix d’achat à l’unité (${currencySymbol(currency)}, facultatif)`}
-                name="unitCost"
-                id="purchase-unitCost"
-                inputMode="decimal"
-                error={errors.unitCost}
-              />
-              {suppliers.length > 0 && (
-                <div className="md:col-span-2">
-                  <SelectField
-                    label="Fournisseur (facultatif)"
-                    name="supplierId"
-                    id="purchase-supplierId"
-                    defaultValue=""
-                    options={[
-                      { value: '', label: 'Non précisé' },
-                      ...suppliers.map((s) => ({ value: s.id, label: s.name })),
-                    ]}
-                    error={errors.supplierId}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </MovementForm>
-      </Section>
+          <MovementForm
+            kind="purchase"
+            submitLabel="Ajouter au stock"
+            {...shared}
+          >
+            {(errors) => (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <FormField
+                  label={`Quantité reçue (${unit})`}
+                  name="quantity"
+                  id="purchase-quantity"
+                  inputMode="decimal"
+                  required
+                  error={errors.quantity}
+                />
+                <FormField
+                  label={`Prix d’achat à l’unité (${currencySymbol(currency)}, facultatif)`}
+                  name="unitCost"
+                  id="purchase-unitCost"
+                  inputMode="decimal"
+                  error={errors.unitCost}
+                />
+                {suppliers.length > 0 && (
+                  <div className="md:col-span-2">
+                    <SelectField
+                      label="Fournisseur (facultatif)"
+                      name="supplierId"
+                      id="purchase-supplierId"
+                      defaultValue=""
+                      options={[
+                        { value: '', label: 'Non précisé' },
+                        ...suppliers.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                        })),
+                      ]}
+                      error={errors.supplierId}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </MovementForm>
+        </Section>
+      )}
 
       {!receiveOnly && (
         <>

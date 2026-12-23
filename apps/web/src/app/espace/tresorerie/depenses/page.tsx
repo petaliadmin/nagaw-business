@@ -1,13 +1,16 @@
 import {
-  formatAmount,
   roleHasPermission,
   type ExpenseCategoryDto,
   type ExpenseDto,
 } from '@nagaw/shared';
 import { Plus, Tags } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { createElement, Suspense } from 'react';
 import { categoryIcon } from '@/lib/treasury/category-icons';
+import { BigAmount, PAGE_ACTION, PageAction } from '@/components/trade/parts';
+import { shopMoney } from '@/components/trade/shop-money';
+import { TradeIcon } from '@/components/trade/trade-icon';
 import { PeriodPicker } from '@/components/treasury/period-picker';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -59,12 +62,12 @@ async function Expenses({
     call<ExpenseDto[]>(`/expenses?${new URLSearchParams(range)}`),
     call<ExpenseCategoryDto[]>('/expense-categories'),
   ]);
-  const money = (value: number) =>
-    formatAmount(value, organization.defaultCurrency);
+  const money = shopMoney(organization);
   const canManage = roleHasPermission(organization.role, 'treasury.manage');
   const recorded = wholePeriod.ok
     ? wholePeriod.data.filter((e) => e.status === 'recorded')
     : [];
+  const spent = recorded.reduce((sum, e) => sum + e.amount, 0);
   const list = expenses.ok ? pageRows(expenses.data) : null;
   const periodParams = new URLSearchParams(
     period.key === 'perso'
@@ -82,7 +85,7 @@ async function Expenses({
       {raw.enregistree === '1' && (
         <Alert tone="success">Dépense enregistrée.</Alert>
       )}
-      {canManage && (
+      {canManage && !organization.trade && (
         <ButtonLink
           href="/espace/tresorerie/depenses/nouvelle"
           className="self-start"
@@ -105,12 +108,16 @@ async function Expenses({
         <EmptyState title="Aucune dépense sur cette période" />
       ) : (
         <>
-          <p className="text-lg font-bold">
-            Total :{' '}
-            <span className="tabular-nums">
-              {money(recorded.reduce((sum, e) => sum + e.amount, 0))}
-            </span>
-          </p>
+          {organization.trade ? (
+            <p className="text-[1rem] font-semibold">
+              Dépensé sur cette période
+              <BigAmount>{money(spent)}</BigAmount>
+            </p>
+          ) : (
+            <p className="text-lg font-bold">
+              Total : <span className="tabular-nums">{money(spent)}</span>
+            </p>
+          )}
           <ul aria-label="Liste des dépenses" className="flex flex-col gap-2">
             {list.rows.map((expense) => (
               <li
@@ -252,6 +259,18 @@ async function Expenses({
           </>
         )}
       </FoldCard>
+      {canManage && organization.trade && (
+        <PageAction>
+          <Link
+            href="/espace/tresorerie/depenses/nouvelle"
+            prefetch={false}
+            className={PAGE_ACTION}
+          >
+            <TradeIcon name="plus" stroke={2.6} />
+            Nouvelle dépense
+          </Link>
+        </PageAction>
+      )}
     </>
   );
 }
