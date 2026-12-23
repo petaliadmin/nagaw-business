@@ -1,5 +1,5 @@
 import 'server-only';
-import { apiBaseUrl, apiProtectionBypass } from '../env';
+import { apiBaseUrl, apiProtectionBypass, apiTarget } from '../env';
 import { createSupabaseServerClient } from '../supabase/server';
 import { callApi, type ApiResult, type CallApiOptions } from './call-api';
 
@@ -47,9 +47,8 @@ export async function apiAsUser<T>(
 ): Promise<ApiResult<T>> {
   return callApi<T>({
     ...options,
-    baseUrl: apiBaseUrl(),
+    ...apiTarget(options.path),
     token: accessToken,
-    protectionBypass: apiProtectionBypass(),
   });
 }
 
@@ -64,8 +63,7 @@ export async function apiPublic<T>(
   return callApi<T>({
     ...options,
     path,
-    baseUrl: apiBaseUrl(),
-    protectionBypass: apiProtectionBypass(),
+    ...apiTarget(path),
   });
 }
 

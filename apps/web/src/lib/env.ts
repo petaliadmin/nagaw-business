@@ -36,6 +36,24 @@ export function apiProtectionBypass(): string | undefined {
 }
 
 /**
+ * Where a call goes. The trial site of the new version (ADR-086) has its own
+ * API, without the production secret behind the phone codes: it leaves the
+ * three phone sign-in routes, and nothing else, to `PHONE_AUTH_API_URL`.
+ * Same accounts, same sessions, and no secret copied to a preview. Unset in
+ * production, where everything goes to `API_URL`.
+ */
+export function apiTarget(path: string): {
+  baseUrl: string | undefined;
+  protectionBypass: string | undefined;
+} {
+  const phoneAuth = process.env.PHONE_AUTH_API_URL;
+  if (phoneAuth && path.startsWith('/auth/phone/'))
+    // Another project's secret has no business there.
+    return { baseUrl: phoneAuth, protectionBypass: undefined };
+  return { baseUrl: apiBaseUrl(), protectionBypass: apiProtectionBypass() };
+}
+
+/**
  * Shared with the API (secret, ADR-075): lets the storefront tell the API
  * which visitor address sent an order, for its limits. Never public.
  */
