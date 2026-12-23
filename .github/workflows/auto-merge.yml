@@ -1,0 +1,44 @@
+name: Auto-merge
+
+# Merges an increment of the new version into main once CI is green
+# (ADR-086, decided by the owner). Never legacy, never a fork, never a
+# draft: open the pull request as a draft to keep it from merging.
+# main is not deployed (apps/*/vercel.json): merging changes no website.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'claude/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge the tested commit, and only it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          number=$(gh pr list --repo "$REPO" --head "$BRANCH" --base main \
+            --state open --json number,isDraft,headRefOid,isCrossRepository \
+            --jq "map(select((.isDraft or .isCrossRepository | not) and .headRefOid == \"$SHA\")) | .[0].number // empty")
+          if [ -z "$number" ]; then
+            echo "Rien à fusionner : brouillon, autre cible ou commit dépassé."
+            exit 0
+          fi
+          gh pr merge "$number" --repo "$REPO" --merge --match-head-commit "$SHA"

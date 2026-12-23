@@ -33,7 +33,9 @@ Commande de build des deux projets : `pnpm --filter @nagaw/shared build && pnpm 
 | `legacy` | application actuelle, corrections urgentes seulement | **Production** (_Production Branch_ des projets `nagaw-web` et `nagaw-api`) |
 | `main`   | nouvelle version, un incrément fusionné à la fois    | Préversion                                                                  |
 
-Le réglage se fait dans chaque projet : _Settings → Environments → Production → Branch Tracking_. **Ne rien fusionner dans `main` tant que les deux projets ne suivent pas `legacy`** : la nouvelle version partirait en production. Une correction faite sur `legacy` est aussi reportée dans `main`.
+**`main` n'est jamais déployée par Vercel** : `git.deploymentEnabled.main = false` dans `apps/web/vercel.json` et `apps/api/vercel.json`. Fusionner ne change donc aucun site. Ne pas retirer ce verrou tant que les deux projets ne suivent pas `legacy` (_Settings → Environments → Production → Branch Tracking_). Ce réglage reste nécessaire pour qu'une correction de `legacy` parte en production.
+
+**Fusion automatique** (`auto-merge.yml`) : une PR d'une branche `claude/*` vers `main` est fusionnée dès que la CI est verte. Pour la retenir, l'ouvrir en brouillon. Une PR qui change `.github/workflows` peut demander une fusion à la main. Une correction faite sur `legacy` est aussi reportée dans `main`.
 
 Les deux versions partagent la même base : toute migration de `main` doit rester **uniquement additive** et compatible avec l'API de `legacy`.
 

@@ -18,7 +18,7 @@
 - Seuils et politiques d'action configurables en base, jamais codés en dur.
 - Les migrations SQL de `supabase/migrations` sont la seule source de vérité du schéma. Ne jamais modifier une migration déjà fusionnée : en créer une nouvelle.
 - Ne jamais désactiver un test pour obtenir une CI verte.
-- `legacy` est la production, `main` la nouvelle version (ADR-086). Pas de push direct sur `main`. Un incrément de la nouvelle version est fusionné dans `main` par PR, CI verte ; toute autre fusion, tout changement de `legacy` et tout déploiement en production demandent une autorisation explicite.
+- `legacy` est la production, `main` la nouvelle version (ADR-086). Pas de push direct sur `main`. Un incrément de la nouvelle version est fusionné dans `main` par PR, automatiquement quand la CI est verte (`auto-merge.yml` ; brouillon pour retenir) ; toute autre fusion, tout changement de `legacy` et tout déploiement en production demandent une autorisation explicite.
 
 ## Commandes
 

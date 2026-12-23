@@ -1183,5 +1183,5 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
 - **Date** : 2026-12-23
 - **Statut** : décidé par le propriétaire.
 - **Contexte** : la nouvelle application se construit métier par métier (ADR-085), pendant que des boutiques travaillent avec l'actuelle.
-- **Décision** : `legacy` part de l'application actuelle et sert la production ; elle ne reçoit que des corrections. Chaque incrément de la nouvelle version passe par une PR, **fusionnée dans `main` une fois la CI verte** : le propriétaire l'autorise d'avance. La mise en production de la nouvelle version, elle, reste soumise à son accord.
+- **Décision** : `legacy` part de l'application actuelle et sert la production ; elle ne reçoit que des corrections. Chaque incrément de la nouvelle version passe par une PR, **fusionnée dans `main` une fois la CI verte** : le propriétaire l'autorise d'avance, et un automate s'en charge (`auto-merge.yml`). Vercel ne déploie jamais `main` (`apps/*/vercel.json`). La mise en production de la nouvelle version, elle, reste soumise à son accord.
 - **Conséquences** : la surveillance (`smoke.yml`) suit `legacy` ; une correction de `legacy` est reportée dans `main` ; les migrations restent additives, la base étant commune ; le jour du lancement, la production revient sur `main`.
