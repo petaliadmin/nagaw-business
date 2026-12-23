@@ -52,6 +52,7 @@ import { DisplaySettingsForm } from './display-settings-form';
 import { TradeSettingsForm } from './trade-settings-form';
 import { OrganizationSettingsForm } from './organization-settings-form';
 import { formatContact } from '@/lib/format';
+import { defaultTrade } from '@/lib/shop/default-trade';
 
 export const metadata: Metadata = { title: 'Paramètres — Nagaw Business' };
 
@@ -318,7 +319,10 @@ async function Settings({ partie: asked }: { partie?: string }) {
       {!partie && <SettingsMenu role={active.role} plan={plan} />}
       {partie === 'application' && organization.ok && (
         <Card title="Mon métier" titleId="trade-settings" icon={Store}>
-          <TradeSettingsForm organization={organization.data} />
+          <TradeSettingsForm
+            organization={organization.data}
+            fallback={defaultTrade()}
+          />
         </Card>
       )}
       {partie === 'application' && (

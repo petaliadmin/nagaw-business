@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache } from 'react';
 import { apiAsUser, getSession } from '../api/server';
+import { defaultTrade } from '../shop/default-trade';
 import {
   ACTIVE_ORGANIZATION_COOKIE,
   pickActiveOrganization,
@@ -48,7 +49,10 @@ export const loadWorkspace = cache(async (): Promise<Workspace> => {
   return {
     status: 'ready',
     me: me.data,
-    organization,
+    organization: {
+      ...organization,
+      trade: organization.trade ?? defaultTrade(),
+    },
     accessToken: session.accessToken,
   };
 });

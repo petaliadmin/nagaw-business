@@ -95,6 +95,7 @@ La migration `20261020194209_tenancy_foundation` a été appliquée au projet `n
 
 - L'adresse est un alias posé à la main sur la préversion voulue. **Une mise en production la reprend** : la reposer ensuite.
 - Le site d'essai appelle la préversion de l'API de la même branche : `API_URL` et `API_PROTECTION_BYPASS` (_Sensitive_), en cible _Preview_, limitées à la branche.
+- `DEFAULT_TRADE=commerce` (_Preview_, limitée à la branche) y ouvre directement les nouveaux écrans, même pour une boutique sans métier. C'est un affichage : rien n'est écrit dans la boutique, et `www.naagaw.com` ne change pas.
 - **La base est celle de la production** : une vente faite là est une vraie vente.
 - La préversion de l'API n'a pas `PHONE_PIN_PEPPER`, `SUPABASE_SECRET_KEY` ni les clés d'empreinte : **les secrets de production ne sont pas copiés**. Le numéro et son code passent par l'API de production grâce à `PHONE_AUTH_API_URL` (serveur, _Preview_, limitée à la branche ; jamais en production). L'empreinte n'y marche pas.
 

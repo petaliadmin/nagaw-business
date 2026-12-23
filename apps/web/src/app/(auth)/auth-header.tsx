@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { FormSteps } from '@/components/ui/form-steps';
 
 /**
- * The top of an account page: a big violet picture that says what the
+ * The top of an account page: a big black picture that says what the
  * page is for, the title, and one short sentence (V3, ADR-064).
  */
 export function AuthHeader({
@@ -23,7 +23,7 @@ export function AuthHeader({
       <div className="flex flex-col items-center gap-3 text-center">
         <span
           aria-hidden
-          className="flex size-16 items-center justify-center rounded-[22px] bg-brand-strong text-white"
+          className="flex size-16 items-center justify-center rounded-[22px] bg-brand-strong text-gold"
         >
           <Icon className="size-8" strokeWidth={2.2} />
         </span>
