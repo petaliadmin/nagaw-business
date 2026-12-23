@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HideAmountsButton } from '@/components/ui/hide-amounts';
 import { Suspense } from 'react';
+import { MoneyPage } from '@/components/trade/pages/money';
 import { Alert } from '@/components/ui/alert';
 import { ButtonLink } from '@/components/ui/button-link';
 import { Card, Stat } from '@/components/ui/card';
@@ -58,6 +59,41 @@ async function Treasury({ searchParams }: PageProps<'/espace/tresorerie'>) {
     ? t.accounts
     : t.accounts.filter((a) => a.used || a.balance !== 0);
   const hidden = t.accounts.length - shown.length;
+
+  const transfer = canManage && (
+    <div id="deplacer" className="scroll-mt-20">
+      <FoldCard
+        title="Déplacer de l’argent"
+        icon={ArrowLeftRight}
+        defaultOpen={moving}
+      >
+        <p className="mb-4 text-ink-muted">
+          Pour un dépôt à la banque ou un retrait Mobile Money : l’argent change
+          de caisse, il ne sort pas de la boutique.
+        </p>
+        <TransferForm
+          organizationId={organization.id}
+          accounts={accountOptions(t.accounts)}
+          today={t.today.day}
+        />
+      </FoldCard>
+    </div>
+  );
+
+  // A shop that chose its trade has its own screen (ADR-085).
+  if (organization.trade)
+    return (
+      <MoneyPage
+        treasury={t}
+        accounts={shown}
+        hiddenCount={hidden}
+        currency={currency}
+        canManage={canManage}
+        readsInvoices={roleHasPermission(organization.role, 'documents.read')}
+      >
+        {transfer}
+      </MoneyPage>
+    );
 
   return (
     <>
@@ -197,25 +233,7 @@ async function Treasury({ searchParams }: PageProps<'/espace/tresorerie'>) {
         </div>
       </Card>
 
-      {canManage && (
-        <div id="deplacer" className="scroll-mt-20">
-          <FoldCard
-            title="Déplacer de l’argent"
-            icon={ArrowLeftRight}
-            defaultOpen={moving}
-          >
-            <p className="mb-4 text-ink-muted">
-              Pour un dépôt à la banque ou un retrait Mobile Money : l’argent
-              change de caisse, il ne sort pas de la boutique.
-            </p>
-            <TransferForm
-              organizationId={organization.id}
-              accounts={accountOptions(t.accounts)}
-              today={t.today.day}
-            />
-          </FoldCard>
-        </div>
-      )}
+      {transfer}
     </>
   );
 }

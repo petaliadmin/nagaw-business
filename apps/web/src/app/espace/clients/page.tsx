@@ -8,6 +8,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CONTROL } from '@/components/form-field';
+import { tradeMoney } from '@/components/trade/money';
+import { CustomersPage as CustomersPageOfTrade } from '@/components/trade/pages/customers';
 import { Alert } from '@/components/ui/alert';
 import { buttonClasses } from '@/components/ui/button-styles';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -62,6 +64,65 @@ async function Customers({ searchParams }: PageProps<'/espace/clients'>) {
   const owed = debtors.ok
     ? debtors.data.reduce((sum, c) => sum + Math.max(c.balance, 0), 0)
     : 0;
+
+  // A shop that chose its trade has its own screen (ADR-085).
+  if (organization.trade) {
+    const short = (value: number) =>
+      tradeMoney(value, organization.defaultCurrency);
+    return (
+      <CustomersPageOfTrade
+        owed={owed > 0 ? short(owed) : null}
+        owingCount={owingCount}
+        q={q}
+        owing={owing}
+        empty={customers.ok && list?.rows.length === 0}
+      >
+        {!customers.ok && (
+          <Alert tone="error">
+            Clients indisponibles : {customers.message}
+          </Alert>
+        )}
+        {list && list.rows.length > 0 && (
+          <ul
+            aria-label="Liste des clients"
+            className="grid grid-cols-1 gap-x-[32px] md:grid-cols-2"
+          >
+            {list.rows.map((customer) => (
+              <CustomerRow
+                key={customer.id}
+                customer={customer}
+                organizationId={organization.id}
+                shopName={organization.name}
+                countryCode={organization.phoneCountryCode}
+                owed={customer.balance > 0 ? money(customer.balance) : null}
+                shownOwed={
+                  customer.balance > 0 ? short(customer.balance) : null
+                }
+                canManage={canManage}
+                canDocument={roleHasPermission(
+                  organization.role,
+                  'documents.manage',
+                )}
+              />
+            ))}
+          </ul>
+        )}
+        <Pagination
+          path="/espace/clients"
+          params={filters}
+          page={page}
+          hasNext={list?.hasNext ?? false}
+        />
+        {canManage && (
+          <NewCustomerFab
+            gold
+            organizationId={organization.id}
+            currency={organization.defaultCurrency}
+          />
+        )}
+      </CustomersPageOfTrade>
+    );
+  }
 
   return (
     <>

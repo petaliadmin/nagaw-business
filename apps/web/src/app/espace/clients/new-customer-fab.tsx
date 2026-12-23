@@ -14,12 +14,15 @@ const CustomerForm = dynamic(
 export function NewCustomerFab({
   organizationId,
   currency,
+  gold,
 }: {
   organizationId: string;
   currency: string;
+  gold?: boolean;
 }) {
   return (
     <NewContactFab
+      gold={gold}
       label="Ajouter un client"
       title="Nouveau client"
       submitLabel="Ajouter le client"

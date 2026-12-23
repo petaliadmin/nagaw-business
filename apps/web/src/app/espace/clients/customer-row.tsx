@@ -11,6 +11,7 @@ import {
 } from '@/components/contacts/contact-actions';
 import { Badge } from '@/components/ui/badge';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { HexInitials } from '@/components/trade/parts';
 import { creditReminderText, whatsappLink } from '@/lib/sales/ticket';
 
 // Loaded when « ⋮ » is touched: the list stays light (performance budget).
@@ -32,6 +33,7 @@ export function CustomerRow({
   owed,
   canManage,
   canDocument,
+  shownOwed,
 }: {
   customer: CustomerDto;
   organizationId: string;
@@ -41,10 +43,87 @@ export function CustomerRow({
   owed: string | null;
   canManage: boolean;
   canDocument: boolean;
+  /** In a trade (ADR-085): the amount as its screens write it. */
+  shownOwed?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const sheetId = useId();
   const href = `/espace/clients/${customer.id}`;
+
+  const sheet = (
+    <BottomSheet
+      id={sheetId}
+      open={open}
+      title={customer.name}
+      onClose={() => setOpen(false)}
+    >
+      <CustomerActions
+        customer={customer}
+        organizationId={organizationId}
+        shopName={shopName}
+        countryCode={countryCode}
+        owed={owed}
+        canManage={canManage}
+        canDocument={canDocument}
+      />
+    </BottomSheet>
+  );
+
+  if (shownOwed !== undefined)
+    return (
+      <li className="flex min-h-[68px] items-center gap-[4px] border-b border-line">
+        <Link
+          href={href}
+          className="flex min-w-0 flex-1 items-center gap-[12px] py-[7px]"
+        >
+          <HexInitials name={customer.name} owes={shownOwed !== null} />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[1.0625rem] leading-[1.25] font-bold break-words">
+              {customer.name}
+            </span>
+            <span className="text-[0.9375rem] leading-[1.3] text-ink-muted">
+              {shownOwed ? (
+                <>
+                  Doit{' '}
+                  <span className="montant-prive font-bold text-warning-ink">
+                    {shownOwed}
+                  </span>
+                </>
+              ) : (
+                customer.phone || 'Ne doit rien'
+              )}
+            </span>
+          </span>
+        </Link>
+        {canManage && owed && customer.phone && (
+          <a
+            href={whatsappLink(
+              creditReminderText(customer.name, shopName, owed),
+              customer.phone,
+              countryCode,
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-[44px] shrink-0 items-center rounded-[22px] bg-trade-tile px-[12px] text-[1rem] font-bold text-trade-link"
+          >
+            Rappeler
+            <span className="sr-only"> {customer.name} sur WhatsApp</span>
+          </a>
+        )}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? sheetId : undefined}
+          aria-label={`Plus d’actions pour ${customer.name}`}
+          onClick={() => setOpen(true)}
+          className="-mr-[10px] flex size-[44px] shrink-0 items-center justify-center rounded-full"
+        >
+          <EllipsisVertical aria-hidden className="size-5" />
+        </button>
+        {sheet}
+      </li>
+    );
 
   return (
     // One card: the link fills it, « ⋮ » sits discreetly at its end.
@@ -99,22 +178,7 @@ export function CustomerRow({
           </a>
         </div>
       )}
-      <BottomSheet
-        id={sheetId}
-        open={open}
-        title={customer.name}
-        onClose={() => setOpen(false)}
-      >
-        <CustomerActions
-          customer={customer}
-          organizationId={organizationId}
-          shopName={shopName}
-          countryCode={countryCode}
-          owed={owed}
-          canManage={canManage}
-          canDocument={canDocument}
-        />
-      </BottomSheet>
+      {sheet}
     </li>
   );
 }

@@ -12,6 +12,7 @@ import { Alert } from '@/components/ui/alert';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import {
   ActionBar,
+  BigAmount,
   Chip,
   TRADE_ACTION,
   TradeNote,
@@ -48,20 +49,6 @@ const METHODS: { method: PaymentMethod; label: string; icon: TradeIconName }[] =
   ];
 
 type Kind = 'product' | 'service' | null;
-
-/** The amount in large, that the seller reads aloud. */
-export function BigAmount({ children }: { children: string }) {
-  return (
-    <p
-      className={`metier-title whitespace-nowrap ${
-        // From 1 000 000 F, smaller, so that it holds on a small phone.
-        children.length > 9 ? 'text-[2.5rem]' : 'text-[3.375rem]'
-      }`}
-    >
-      {children}
-    </p>
-  );
-}
 
 function ProductCard({
   product,

@@ -164,3 +164,87 @@ test('the cart is changed in a sheet, and leaving asks first', async ({
   await ask.getByRole('button', { name: 'Annuler' }).click();
   await expect(shown(page, /^Encaisser 2.800.F$/)).toBeVisible();
 });
+
+test('the stock shows what to buy again, and finds a product', async ({
+  page,
+}) => {
+  await openCommerce();
+  await page.goto('/espace/produits');
+  const list = page.getByRole('list', { name: 'Produits', exact: true });
+  await expect(list.getByRole('link')).toHaveCount(6);
+  await expectAccessible(page, 'stock Commerce');
+  const filters = page.getByRole('navigation', {
+    name: 'Filtrer les produits',
+  });
+  await filters.getByRole('link', { name: 'À racheter' }).click();
+  await expect(list.getByRole('link')).toHaveText([/Riz 5 kg.*Reste 3 sacs/]);
+  // A second touch removes the filter.
+  await filters.getByRole('link', { name: 'À racheter' }).click();
+  await expect(list.getByRole('link')).toHaveCount(6);
+  const field = page.getByRole('searchbox', { name: /par nom ou code-barres/ });
+  await field.fill('savon');
+  await field.press('Enter');
+  await expect(list.getByRole('link')).toHaveText([/Savon.*20 pièces/]);
+  await expect(
+    page.getByRole('link', { name: 'Ajouter un produit', exact: true }),
+  ).toHaveAttribute('href', '/espace/produits/nouveau');
+});
+
+test('the sales of the day, then of another one', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace/ventes');
+  await expect(
+    page.getByRole('heading', { name: '1 vente aujourd’hui' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Liste des ventes' }),
+  ).toContainText(/Moussa Diop.*À crédit.*18.000.F/);
+  await expectAccessible(page, 'ventes Commerce');
+  const days = page.getByRole('navigation', { name: 'Choisir le jour' });
+  await days.getByRole('link', { name: 'Autre date' }).click();
+  await page.getByLabel('Un jour').fill('2026-01-05');
+  await page.getByRole('button', { name: 'Voir ce jour' }).click();
+  await expect(
+    page.getByRole('heading', { name: /^0 vente le 5 janvier/ }),
+  ).toBeVisible();
+  await expect(days.getByRole('link', { name: 'Autre date' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
+
+test('who owes is reminded, and a customer is added', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace/clients');
+  await expect(page.getByText('1 client à rappeler')).toBeVisible();
+  // The message keeps the whole amount, as a document does.
+  await expect(
+    page.getByRole('link', { name: 'Rappeler Moussa Diop sur WhatsApp' }),
+  ).toHaveAttribute('href', /wa\.me\/221772223344\?text=.*CFA/);
+  await expectAccessible(page, 'clients Commerce');
+  await page.getByRole('button', { name: 'Ajouter un client' }).click();
+  await expectAccessible(page, 'ajout de client Commerce');
+  await page.getByRole('button', { name: 'Créer' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Nouveau client' }),
+  ).toBeVisible();
+});
+
+test('the money of the shop, hidden from the counter', async ({ page }) => {
+  await openCommerce();
+  await page.goto('/espace/tresorerie');
+  await expect(
+    page.getByRole('heading', { name: 'Vous avez en tout' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /Crédit des clients.*18.000.F/ }),
+  ).toHaveAttribute('href', '/espace/clients?doivent=1');
+  await expectAccessible(page, 'argent Commerce');
+  await page.getByRole('button', { name: /^Masquer/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-masquer', '');
+  await page
+    .getByRole('navigation', { name: 'Actions sur l’argent' })
+    .getByRole('link', { name: 'Déplacer' })
+    .click();
+  await expect(page).toHaveURL(/deplacer=1/);
+});
