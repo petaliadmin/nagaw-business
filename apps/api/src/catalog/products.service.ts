@@ -159,6 +159,7 @@ export class ProductsService {
         'p.barcode',
         'p.kind',
         'p.open_price',
+        'p.duration_minutes',
         'p.system_role',
         'p.track_stock',
         'p.low_stock_threshold',
@@ -198,6 +199,7 @@ export class ProductsService {
       name: row.name,
       kind: row.kind,
       openPrice: row.open_price,
+      durationMinutes: row.duration_minutes,
       systemRole: row.system_role,
       category:
         row.category_id && row.category_name && row.category_color
@@ -450,6 +452,7 @@ export class ProductsService {
             barcode: input.barcode,
             kind: input.kind,
             open_price: input.openPrice,
+            duration_minutes: input.durationMinutes,
             track_stock: input.trackStock,
             low_stock_threshold: input.lowStockThreshold,
             client_operation_id: input.clientOperationId,
@@ -578,6 +581,7 @@ export class ProductsService {
           barcode: before.barcode,
           kind: before.kind,
           openPrice: before.openPrice,
+          durationMinutes: before.durationMinutes,
           trackStock: before.trackStock,
           lowStockThreshold: before.lowStockThreshold,
           status: before.status,
@@ -599,6 +603,7 @@ export class ProductsService {
             tax_rate_id: input.taxRateId,
             barcode: input.barcode,
             kind: input.kind,
+            duration_minutes: input.durationMinutes,
             open_price: input.openPrice,
             // Becoming a service ends the count of its stock.
             track_stock: service ? false : input.trackStock,

@@ -12,12 +12,23 @@ import {
   orderLineTotal,
   orderTotals,
   roleHasPermission,
+  type AppointmentInput,
   type CancelOrderInput,
+  commissionOf,
+  DEFAULT_DURATION,
+  hoursText,
+  minutesOf,
+  overlaps,
+  salonStepOf,
+  type SalonStepInput,
+  timeOf,
   type CreateOrderInput,
   type CreateSaleInput,
   type DeliverOrderInput,
   type OrderDepositInput,
   type OrderDto,
+  type OrderLineInput,
+  type OrderLinesInput,
   type OrderListQuery,
   type OrdersSummaryDto,
   type OrderStatusInput,
@@ -85,12 +96,15 @@ const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 /** Orders shown at once in the list of those already closed. */
 const CLOSED_SHOWN = 100;
+/** An agenda of some weeks, for a busy salon. */
+const ALL_SHOWN = 1000;
 
 type OrderRow = Selectable<OrdersTable> & {
   due_day: string;
   fitting_day: string | null;
   customer_name: string | null;
   customer_phone: string | null;
+  staff_name: string | null;
 };
 
 /**
@@ -133,12 +147,18 @@ export class OrdersService {
             .onRef('c.organization_id', '=', 'o.organization_id')
             .onRef('c.id', '=', 'o.customer_id'),
         )
+        .leftJoin('app.staff as t', (join) =>
+          join
+            .onRef('t.organization_id', '=', 'o.organization_id')
+            .onRef('t.id', '=', 'o.staff_id'),
+        )
         .selectAll('o')
         .select([
           sql<string>`o.due_on::text`.as('due_day'),
           sql<string | null>`o.fitting_on::text`.as('fitting_day'),
           'c.name as customer_name',
           'c.phone as customer_phone',
+          't.name as staff_name',
         ])
         .where('o.organization_id', '=', organizationId)
     );
@@ -221,6 +241,14 @@ export class OrdersService {
           }
         : null,
       measurementId: row.measurement_id,
+      salonStep: salonStepOf({
+        status: row.status,
+        arrivedAt: row.arrived_at,
+      }),
+      durationMinutes: row.duration_minutes,
+      staff: row.staff_id
+        ? { id: row.staff_id, name: row.staff_name ?? '' }
+        : null,
       payments: paymentDtos,
       saleId: row.sale_id,
       deliveredAt: row.delivered_at?.toISOString() ?? null,
@@ -264,6 +292,8 @@ export class OrdersService {
         'number',
         'workshop_step',
         'lines',
+        'arrived_at',
+        'staff_id',
       ])
       .where('organization_id', '=', organizationId)
       .where('id', '=', id)
@@ -349,17 +379,27 @@ export class OrdersService {
       if (!UUID_RE.test(query.customerId)) return [];
       q = q.where('o.customer_id', '=', query.customerId);
     }
+    if (query.from)
+      q = q.where('o.due_on', '>=', sql<Date>`${query.from}::date`);
+    if (query.to) q = q.where('o.due_on', '<=', sql<Date>`${query.to}::date`);
     q =
-      query.state === 'open'
+      query.state === 'all'
         ? q
-            .where('o.status', 'not in', ['delivered', 'cancelled'])
+            .where('o.status', '<>', 'cancelled')
             .orderBy('o.due_on')
-            .orderBy(sql`o.due_time nulls last`)
+            .orderBy(sql`o.due_time nulls first`)
             .orderBy('o.created_at')
-        : q
-            .where('o.status', 'in', ['delivered', 'cancelled'])
-            .orderBy('o.updated_at', 'desc')
-            .limit(CLOSED_SHOWN);
+            .limit(ALL_SHOWN)
+        : query.state === 'open'
+          ? q
+              .where('o.status', 'not in', ['delivered', 'cancelled'])
+              .orderBy('o.due_on')
+              .orderBy(sql`o.due_time nulls last`)
+              .orderBy('o.created_at')
+          : q
+              .where('o.status', 'in', ['delivered', 'cancelled'])
+              .orderBy('o.updated_at', 'desc')
+              .limit(CLOSED_SHOWN);
     const [rows, shop] = await Promise.all([
       q.execute(),
       this.shop(db, organizationId),
@@ -411,6 +451,118 @@ export class OrdersService {
     };
   }
 
+  /** The lines as they are kept: names and prices of the day. */
+  private async buildLines(
+    trx: Executor,
+    organizationId: string,
+    given: OrderLineInput[],
+  ): Promise<StoredOrderLine[]> {
+    const ids = [
+      ...new Set(given.flatMap((l) => (l.productId ? [l.productId] : []))),
+    ];
+    const products = new Map(
+      (ids.length === 0
+        ? []
+        : await trx
+            .selectFrom('app.products')
+            .select([
+              'id',
+              'name',
+              'unit',
+              'sale_price',
+              'status',
+              'system_role',
+              'open_price',
+              'kind',
+            ])
+            .where('organization_id', '=', organizationId)
+            .where('id', 'in', ids)
+            .execute()
+      ).map((p) => [p.id, p]),
+    );
+    // A fabric of the workshop: one of its own products (ADR-088).
+    const fabricIds = [
+      ...new Set(
+        given.flatMap((l) => (l.fabric?.productId ? [l.fabric.productId] : [])),
+      ),
+    ];
+    const fabrics = new Map(
+      (fabricIds.length === 0
+        ? []
+        : await trx
+            .selectFrom('app.products')
+            .select(['id', 'name'])
+            .where('organization_id', '=', organizationId)
+            .where('id', 'in', fabricIds)
+            .where('status', '=', 'active')
+            .where('kind', '=', 'product')
+            .where('system_role', 'is', null)
+            .execute()
+      ).map((p) => [p.id, p]),
+    );
+    const fabricOf = (index: number) => {
+      const { fabric } = given[index]!;
+      if (!fabric) return {};
+      if (!fabric.productId) return { fabric };
+      const product = fabrics.get(fabric.productId);
+      if (!product)
+        throw invalid(
+          `lines.${index}.fabric.productId`,
+          'Tissu inconnu ou archivé.',
+        );
+      return { fabric: { ...fabric, name: fabric.name || product.name } };
+    };
+    const free = await trx
+      .selectFrom('app.products')
+      .select(['unit'])
+      .where('organization_id', '=', organizationId)
+      .where('system_role', '=', 'open_sale')
+      .executeTakeFirst();
+    if (!free)
+      throw new Error(`Shop ${organizationId} has no « Vente au montant »`);
+
+    return given.map((line, index) => {
+      if (!line.productId)
+        return {
+          productId: null,
+          label: line.label,
+          unit: free.unit,
+          quantity: line.quantity,
+          unitPrice: Math.round(line.agreedTotal! / line.quantity),
+          lineTotal: line.agreedTotal!,
+          note: line.note,
+          ...fabricOf(index),
+          ...(line.shade ? { shade: line.shade } : {}),
+          // Named by hand: work, not goods of the catalogue.
+          service: true,
+        };
+      const product = products.get(line.productId);
+      if (!product || product.status !== 'active' || product.system_role)
+        throw invalid(
+          `lines.${index}.productId`,
+          'Produit inconnu ou archivé.',
+        );
+      if (product.open_price && line.agreedTotal === null)
+        throw invalid(
+          `lines.${index}.agreedTotal`,
+          `Tapez le prix de « ${product.name} ».`,
+        );
+      const unitPrice = toNumber(product.sale_price);
+      return {
+        productId: product.id,
+        label: product.name,
+        unit: product.unit,
+        quantity: line.quantity,
+        unitPrice,
+        lineTotal: orderLineTotal(unitPrice, line.quantity, line.agreedTotal),
+        note: line.note,
+        ...fabricOf(index),
+        ...(line.shade ? { shade: line.shade } : {}),
+        service: product.kind === 'service',
+      };
+    });
+  }
+
   async create(
     tenant: TenantContext,
     user: AuthContext,
@@ -459,108 +611,15 @@ export class OrdersService {
           );
       }
 
-      const ids = [
-        ...new Set(
-          input.lines.flatMap((l) => (l.productId ? [l.productId] : [])),
-        ),
-      ];
-      const products = new Map(
-        (ids.length === 0
-          ? []
-          : await trx
-              .selectFrom('app.products')
-              .select([
-                'id',
-                'name',
-                'unit',
-                'sale_price',
-                'status',
-                'system_role',
-                'open_price',
-              ])
-              .where('organization_id', '=', organizationId)
-              .where('id', 'in', ids)
-              .execute()
-        ).map((p) => [p.id, p]),
-      );
-      // A fabric of the workshop: one of its own products (ADR-088).
-      const fabricIds = [
-        ...new Set(
-          input.lines.flatMap((l) =>
-            l.fabric?.productId ? [l.fabric.productId] : [],
-          ),
-        ),
-      ];
-      const fabrics = new Map(
-        (fabricIds.length === 0
-          ? []
-          : await trx
-              .selectFrom('app.products')
-              .select(['id', 'name'])
-              .where('organization_id', '=', organizationId)
-              .where('id', 'in', fabricIds)
-              .where('status', '=', 'active')
-              .where('kind', '=', 'product')
-              .where('system_role', 'is', null)
-              .execute()
-        ).map((p) => [p.id, p]),
-      );
-      const fabricOf = (index: number) => {
-        const { fabric } = input.lines[index]!;
-        if (!fabric) return {};
-        if (!fabric.productId) return { fabric };
-        const product = fabrics.get(fabric.productId);
-        if (!product)
-          throw invalid(
-            `lines.${index}.fabric.productId`,
-            'Tissu inconnu ou archivé.',
-          );
-        return { fabric: { ...fabric, name: fabric.name || product.name } };
-      };
-      const free = await trx
-        .selectFrom('app.products')
-        .select(['unit'])
-        .where('organization_id', '=', organizationId)
-        .where('system_role', '=', 'open_sale')
-        .executeTakeFirst();
-      if (!free)
-        throw new Error(`Shop ${organizationId} has no « Vente au montant »`);
-
-      const lines: StoredOrderLine[] = input.lines.map((line, index) => {
-        if (!line.productId)
-          return {
-            productId: null,
-            label: line.label,
-            unit: free.unit,
-            quantity: line.quantity,
-            unitPrice: Math.round(line.agreedTotal! / line.quantity),
-            lineTotal: line.agreedTotal!,
-            note: line.note,
-            ...fabricOf(index),
-          };
-        const product = products.get(line.productId);
-        if (!product || product.status !== 'active' || product.system_role)
-          throw invalid(
-            `lines.${index}.productId`,
-            'Produit inconnu ou archivé.',
-          );
-        if (product.open_price && line.agreedTotal === null)
-          throw invalid(
-            `lines.${index}.agreedTotal`,
-            `Tapez le prix de « ${product.name} ».`,
-          );
-        const unitPrice = toNumber(product.sale_price);
-        return {
-          productId: product.id,
-          label: product.name,
-          unit: product.unit,
-          quantity: line.quantity,
-          unitPrice,
-          lineTotal: orderLineTotal(unitPrice, line.quantity, line.agreedTotal),
-          note: line.note,
-          ...(line.fabric ? { fabric: line.fabric } : {}),
-        };
-      });
+      if (input.staffId) {
+        await this.freeStaff(trx, organizationId, {
+          staffId: input.staffId,
+          dueOn: input.dueOn,
+          dueTime: input.dueTime,
+          minutes: input.durationMinutes,
+        });
+      }
+      const lines = await this.buildLines(trx, organizationId, input.lines);
       const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
       const total = itemsTotal + input.deliveryFee;
       if (input.deposit && input.deposit.amount > total)
@@ -583,9 +642,11 @@ export class OrdersService {
         .insertInto('app.orders')
         .values({
           id,
-          tracking_token_hash: alwaysTakesOrders(shop.trade)
-            ? sha256(trackingToken(input.clientOperationId, id))
-            : null,
+          // Only an outfit has a page to follow (ADR-088).
+          tracking_token_hash:
+            shop.trade === 'couture'
+              ? sha256(trackingToken(input.clientOperationId, id))
+              : null,
           organization_id: organizationId,
           number,
           customer_id: input.customerId,
@@ -602,6 +663,8 @@ export class OrdersService {
           fitting_on: input.fitting?.on ?? null,
           fitting_time: input.fitting?.time ?? null,
           measurement_id: input.measurementId,
+          duration_minutes: input.durationMinutes,
+          staff_id: input.staffId,
           client_operation_id: input.clientOperationId,
           created_by: user.userId,
         })
@@ -896,6 +959,208 @@ export class OrdersService {
     return this.get(organizationId, id);
   }
 
+  /**
+   * Someone of the salon, active and free at that hour (ADR-089). Locked:
+   * two phones do not give the same hour twice.
+   */
+  private async freeStaff(
+    trx: Executor,
+    organizationId: string,
+    wanted: {
+      staffId: string;
+      dueOn: string;
+      dueTime: string | null;
+      minutes: number | null;
+      /** The appointment being moved does not bother itself. */
+      except?: string;
+    },
+  ): Promise<void> {
+    const staff = await trx
+      .selectFrom('app.staff')
+      .select(['id', 'name', 'status'])
+      .where('organization_id', '=', organizationId)
+      .where('id', '=', wanted.staffId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!staff || staff.status !== 'active')
+      throw invalid('staffId', 'Cette personne n’est plus dans l’équipe.');
+    if (!wanted.dueTime) return;
+    const slot = {
+      start: minutesOf(wanted.dueTime),
+      minutes: wanted.minutes ?? DEFAULT_DURATION,
+    };
+    const others = await trx
+      .selectFrom('app.orders as o')
+      .leftJoin('app.customers as c', (join) =>
+        join
+          .onRef('c.organization_id', '=', 'o.organization_id')
+          .onRef('c.id', '=', 'o.customer_id'),
+      )
+      .select(['o.id', 'o.due_time', 'o.duration_minutes', 'c.name'])
+      .where('o.organization_id', '=', organizationId)
+      .where('o.staff_id', '=', wanted.staffId)
+      .where('o.due_on', '=', sql<Date>`${wanted.dueOn}::date`)
+      .where('o.due_time', 'is not', null)
+      .where('o.status', 'in', ['received', 'in_preparation', 'ready'])
+      .execute();
+    for (const other of others) {
+      if (other.id === wanted.except) continue;
+      const taken = {
+        start: minutesOf(other.due_time!.slice(0, 5)),
+        minutes: other.duration_minutes ?? DEFAULT_DURATION,
+      };
+      if (overlaps(slot, taken))
+        throw conflict(
+          'SLOT_TAKEN',
+          `${staff.name} est prise de ${hoursText(timeOf(taken.start))} à ${hoursText(timeOf(taken.start + taken.minutes))}${other.name ? ` (${other.name})` : ''}. Choisissez une autre heure.`,
+        );
+    }
+  }
+
+  /** An appointment moved: day, hour, length, who serves (ADR-089). */
+  async moveAppointment(
+    tenant: TenantContext,
+    user: AuthContext,
+    id: string,
+    input: AppointmentInput,
+    requestId: string | null,
+  ): Promise<OrderDto> {
+    const organizationId = tenant.organizationId;
+    await this.database.db.transaction().execute(async (trx) => {
+      const order = await this.lock(trx, organizationId, id);
+      if (order.status === 'to_confirm') throw toConfirm();
+      if (!isOpenOrder(order.status)) throw closed();
+      if (input.staffId)
+        await this.freeStaff(trx, organizationId, {
+          staffId: input.staffId,
+          dueOn: input.dueOn,
+          dueTime: input.dueTime,
+          minutes: input.durationMinutes,
+          except: id,
+        });
+      await trx
+        .updateTable('app.orders')
+        .set({
+          due_on: input.dueOn,
+          due_time: input.dueTime,
+          duration_minutes: input.durationMinutes,
+          staff_id: input.staffId,
+        })
+        .where('organization_id', '=', organizationId)
+        .where('id', '=', id)
+        .execute();
+      await this.audit.record(trx, {
+        organizationId,
+        actorType: 'user',
+        actorId: user.userId,
+        action: 'order.rescheduled',
+        targetType: 'order',
+        targetId: id,
+        metadata: {
+          number: order.number,
+          dueOn: input.dueOn,
+          dueTime: input.dueTime,
+        },
+        requestId,
+      });
+    });
+    return this.get(organizationId, id);
+  }
+
+  /** « Elle est arrivée », « Commencer » (ADR-089). */
+  async setSalonStep(
+    tenant: TenantContext,
+    user: AuthContext,
+    id: string,
+    input: SalonStepInput,
+    requestId: string | null,
+  ): Promise<OrderDto> {
+    const organizationId = tenant.organizationId;
+    await this.database.db.transaction().execute(async (trx) => {
+      const order = await this.lock(trx, organizationId, id);
+      if (order.status === 'to_confirm') throw toConfirm();
+      if (!isOpenOrder(order.status)) throw closed();
+      const from = salonStepOf({
+        status: order.status,
+        arrivedAt: order.arrived_at,
+      });
+      if (from === input.step) return;
+      await trx
+        .updateTable('app.orders')
+        .set({
+          status: input.step === 'serving' ? 'in_preparation' : 'received',
+          arrived_at:
+            input.step === 'planned' ? null : (order.arrived_at ?? new Date()),
+        })
+        .where('organization_id', '=', organizationId)
+        .where('id', '=', id)
+        .execute();
+      await this.audit.record(trx, {
+        organizationId,
+        actorType: 'user',
+        actorId: user.userId,
+        action: 'order.status_changed',
+        targetType: 'order',
+        targetId: id,
+        metadata: { number: order.number, from, to: input.step },
+        requestId,
+      });
+    });
+    return this.get(organizationId, id);
+  }
+
+  /** What is done or sold, changed before it is paid (ADR-089). */
+  async setLines(
+    tenant: TenantContext,
+    user: AuthContext,
+    id: string,
+    input: OrderLinesInput,
+    requestId: string | null,
+  ): Promise<OrderDto> {
+    const organizationId = tenant.organizationId;
+    await this.database.db.transaction().execute(async (trx) => {
+      const order = await this.lock(trx, organizationId, id);
+      if (order.status === 'to_confirm') throw toConfirm();
+      if (!isOpenOrder(order.status)) throw closed();
+      if (order.lines.some((line) => line.fabric?.taken))
+        throw conflict(
+          'FABRIC_CUT',
+          'Le tissu est déjà coupé : revenez à « Mesures » pour changer la tenue.',
+        );
+      const lines = await this.buildLines(trx, organizationId, input.lines);
+      const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+      const current = await this.find(trx, organizationId, id);
+      if (itemsTotal + current.deliveryFee < current.paid) {
+        const shop = await this.shop(trx, organizationId);
+        throw invalid(
+          'lines',
+          `${formatAmount(current.paid, shop.default_currency)} sont déjà payés : le total ne peut pas être plus bas.`,
+        );
+      }
+      await trx
+        .updateTable('app.orders')
+        .set({ lines: JSON.stringify(lines), items_total: itemsTotal })
+        .where('organization_id', '=', organizationId)
+        .where('id', '=', id)
+        .execute();
+      await this.audit.record(trx, {
+        organizationId,
+        actorType: 'user',
+        actorId: user.userId,
+        action: 'order.lines_changed',
+        targetType: 'order',
+        targetId: id,
+        metadata: {
+          number: order.number,
+          from: current.itemsTotal,
+          to: itemsTotal,
+        },
+        requestId,
+      });
+    });
+    return this.get(organizationId, id);
+  }
+
   /** The day the outfit is tried on, moved or removed (ADR-087). */
   async setFitting(
     tenant: TenantContext,
@@ -1062,12 +1327,31 @@ export class OrdersService {
         if (!isOpenOrder(locked.status)) throw closed();
         // Handed over without a stop at the cutting table.
         await this.moveFabric(trx, organizationId, user, locked, { out: true });
+        // The share of who served, at today's rate (ADR-089).
+        const staff = locked.staff_id
+          ? await trx
+              .selectFrom('app.staff')
+              .select('commission_basis_points')
+              .where('organization_id', '=', organizationId)
+              .where('id', '=', locked.staff_id)
+              .executeTakeFirst()
+          : undefined;
+        const services = locked.lines
+          .filter((line) => line.service)
+          .reduce((sum, line) => sum + line.lineTotal, 0);
         await trx
           .updateTable('app.orders')
           .set({
             status: 'delivered',
             sale_id: saleId,
             delivered_at: new Date(),
+            ...(staff && {
+              commission_basis_points: staff.commission_basis_points,
+              commission_amount: commissionOf(
+                services,
+                staff.commission_basis_points,
+              ),
+            }),
           })
           .where('organization_id', '=', organizationId)
           .where('id', '=', id)

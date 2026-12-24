@@ -6,6 +6,12 @@ import {
   type MobileMoneyProvider,
 } from './sales.js';
 import {
+  durationSchema,
+  shadeSchema,
+  type SalonStep,
+  type Shade,
+} from './salon.js';
+import {
   fabricSchema,
   fittingSchema,
   type OrderFabric,
@@ -128,6 +134,8 @@ export const orderLineSchema = z
     note: text(300),
     /** The fabric of an outfit (ADR-087). */
     fabric: fabricSchema.nullable().default(null),
+    /** The shade of a colouring (ADR-089). */
+    shade: shadeSchema.nullable().default(null),
   })
   .strict()
   .refine((l) => l.productId !== null || l.label !== '', {
@@ -164,6 +172,9 @@ export const createOrderSchema = z
     /** A workshop: the day it is tried on, and the measurements (ADR-087). */
     fitting: fittingSchema.nullable().default(null),
     measurementId: uuid.nullable().default(null),
+    /** An appointment: how long, and with whom (ADR-089). */
+    durationMinutes: durationSchema.nullable().default(null),
+    staffId: uuid.nullable().default(null),
     /** Paid with the order: everything, a part, or nothing. */
     deposit: moneyIn
       .extend({ amount: amountSchema.positive('Le montant doit être positif') })
@@ -181,6 +192,17 @@ export const createOrderSchema = z
     message: 'Où faut-il livrer ?',
   });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+/** What is done or sold, changed before it is paid (ADR-089). */
+export const orderLinesSchema = z
+  .object({
+    lines: z
+      .array(orderLineSchema)
+      .min(1, 'Gardez au moins un article')
+      .max(100, '100 articles au plus'),
+  })
+  .strict();
+export type OrderLinesInput = z.infer<typeof orderLinesSchema>;
 
 export const orderStatusSchema = z
   .object({ status: z.enum(OPEN_ORDER_STATUSES) })
@@ -215,10 +237,17 @@ export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
 export const orderListQuerySchema = z
   .object({
     /** `open`: not handed over yet (default); `closed`: handed or cancelled. */
-    state: z.enum(['open', 'closed']).default('open'),
+    state: z.enum(['open', 'closed', 'all']).default('open'),
     customerId: uuid.optional(),
+    /** Due from this day to that one, both included. */
+    from: isoDate.optional(),
+    to: isoDate.optional(),
   })
-  .strict();
+  .strict()
+  .refine((q) => q.state !== 'all' || (q.from && q.to), {
+    path: ['from'],
+    message: 'Choisissez une période',
+  });
 export type OrderListQuery = z.infer<typeof orderListQuerySchema>;
 
 // ---------------------------------------------------------------------------
@@ -235,6 +264,9 @@ export interface OrderLineDto {
   lineTotal: number;
   note: string;
   fabric?: OrderFabric | null;
+  shade?: Shade | null;
+  /** A service, for the share of who did it (ADR-089). */
+  service?: boolean;
 }
 
 export interface OrderPaymentDto {
@@ -278,6 +310,10 @@ export interface OrderDto {
   step: WorkshopStep | null;
   fitting: FittingInput | null;
   measurementId: string | null;
+  /** An appointment (ADR-089). */
+  salonStep: SalonStep | null;
+  durationMinutes: number | null;
+  staff: { id: string; name: string } | null;
   /** Who moved it and when, oldest first; only on the order itself. */
   history?: OrderEventDto[];
   photos?: OrderPhotoDto[];

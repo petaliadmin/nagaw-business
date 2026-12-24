@@ -32,6 +32,12 @@ import {
   type OrderListQuery,
   type OrdersSummaryDto,
   type OrderStatusInput,
+  appointmentSchema,
+  type AppointmentInput,
+  orderLinesSchema,
+  type OrderLinesInput,
+  salonStepSchema,
+  type SalonStepInput,
   setFittingSchema,
   type SetFittingInput,
   workshopStepSchema,
@@ -201,6 +207,50 @@ export class OrdersController {
   ): Promise<OrderDto> {
     await this.photos.remove(tenant, user, id, photoId, requestId);
     return this.orders.get(tenant.organizationId, id);
+  }
+
+  // Appointments of a salon (ADR-089).
+
+  @Post(':id/appointment')
+  @RequirePermission('orders.manage')
+  async appointment(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(appointmentSchema)) body: AppointmentInput,
+    @RequestId() requestId: string | null,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<OrderDto> {
+    res.status(HttpStatus.OK);
+    return this.orders.moveAppointment(tenant, user, id, body, requestId);
+  }
+
+  @Post(':id/salon-step')
+  @RequirePermission('orders.manage')
+  async salonStep(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(salonStepSchema)) body: SalonStepInput,
+    @RequestId() requestId: string | null,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<OrderDto> {
+    res.status(HttpStatus.OK);
+    return this.orders.setSalonStep(tenant, user, id, body, requestId);
+  }
+
+  @Post(':id/lines')
+  @RequirePermission('orders.manage')
+  async lines(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(orderLinesSchema)) body: OrderLinesInput,
+    @RequestId() requestId: string | null,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<OrderDto> {
+    res.status(HttpStatus.OK);
+    return this.orders.setLines(tenant, user, id, body, requestId);
   }
 
   @Post(':id/fitting')

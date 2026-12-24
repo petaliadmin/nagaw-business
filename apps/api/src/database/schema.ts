@@ -20,6 +20,7 @@ import type {
   Unit,
   Measures,
   OrderFabric,
+  Shade,
   WorkshopStep,
 } from '@nagaw/shared';
 import type { ColumnType, Generated } from 'kysely';
@@ -224,6 +225,7 @@ export interface SuppliersTable {
 export interface ProductsTable {
   kind: Generated<ProductKind>;
   open_price: Generated<boolean>;
+  duration_minutes: number | null;
   system_role: 'open_sale' | 'delivery_fee' | null;
   id: Generated<string>;
   organization_id: string;
@@ -463,6 +465,9 @@ export interface StoredOrderLine {
   priceToSet?: boolean;
   /** The fabric of an outfit (ADR-087). */
   fabric?: OrderFabric | null;
+  /** The shade of a colouring, and a service or not (ADR-089). */
+  shade?: Shade | null;
+  service?: boolean;
 }
 
 export interface OrdersTable {
@@ -505,6 +510,16 @@ export interface OrdersTable {
   fitting_on: ColumnType<Date | null, string | null | undefined, string | null>;
   fitting_time: string | null;
   measurement_id: string | null;
+  /** An appointment (ADR-089). */
+  duration_minutes: number | null;
+  staff_id: string | null;
+  arrived_at: NullableTimestamp;
+  commission_basis_points: number | null;
+  commission_amount: ColumnType<
+    string | null,
+    number | null | undefined,
+    number | null
+  >;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -519,6 +534,31 @@ export interface CustomerMeasurementsTable {
   client_operation_id: string;
   created_by: string;
   created_at: ColumnType<Date, never, never>;
+}
+
+/** Who serves in a salon (ADR-089). */
+export interface StaffTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  commission_basis_points: number;
+  status: Generated<'active' | 'archived'>;
+  client_operation_id: string;
+  created_by: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SalonSettingsTable {
+  organization_id: string;
+  opens_at: Generated<string>;
+  closes_at: Generated<string>;
+  return_after_weeks: Generated<number>;
+  loyalty_visits: number | null;
+  loyalty_reward: Generated<string>;
+  updated_by: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
 }
 
 export interface OrderPhotosTable {
@@ -1005,6 +1045,8 @@ export interface Database {
   'app.customer_measurements': CustomerMeasurementsTable;
   'app.order_events': OrderEventsTable;
   'app.order_photos': OrderPhotosTable;
+  'app.staff': StaffTable;
+  'app.salon_settings': SalonSettingsTable;
   'app.storefront_slugs': StorefrontSlugsTable;
   'app.storefront_daily_stats': StorefrontDailyStatsTable;
   'app.storefront_order_limits': StorefrontOrderLimitsTable;
