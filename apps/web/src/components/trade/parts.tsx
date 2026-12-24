@@ -54,6 +54,8 @@ export function ChipLink({
   return (
     <Link
       href={href}
+      // A row of filters would fetch as many pages ahead (Phase 17).
+      prefetch={false}
       aria-current={chosen ? 'true' : undefined}
       className={`flex h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[22px] border-2 border-ink px-[12px] text-[1rem] font-bold whitespace-nowrap ${
         chosen ? 'bg-ink text-canvas' : 'bg-canvas text-ink'
