@@ -449,6 +449,8 @@ export const createCustomerSchema = z
     address: address.default(''),
     taxId: taxId.default(''),
     creditLimit: amountSchema.nullable().default(null),
+    /** Pays the wholesale prices (ADR-090). */
+    wholesale: z.boolean().default(false),
     clientOperationId: uuid,
   })
   .strict();
@@ -463,6 +465,7 @@ export const updateCustomerSchema = z
     address: address.optional(),
     taxId: taxId.optional(),
     creditLimit: amountSchema.nullable().optional(),
+    wholesale: z.boolean().optional(),
     status: z.enum(['active', 'archived']).optional(),
   })
   .strict()
@@ -497,6 +500,7 @@ export interface CustomerDto {
   address: string;
   taxId: string;
   creditLimit: number | null;
+  wholesale: boolean;
   /** What the customer owes: credit of completed sales minus repayments. */
   balance: number;
   status: 'active' | 'archived';

@@ -288,7 +288,7 @@ export class DocumentsService {
       .where('q.id', '=', id)
       .executeTakeFirst();
     if (!row) throw quoteNotFound();
-    const [customer, invoice, shop] = await Promise.all([
+    const [customer, invoice, order, shop] = await Promise.all([
       this.customer(executor, organizationId, row.customer_id),
       executor
         .selectFrom('app.invoices')
@@ -296,6 +296,12 @@ export class DocumentsService {
         .where('organization_id', '=', organizationId)
         .where('quote_id', '=', id)
         .where('kind', '=', 'invoice')
+        .executeTakeFirst(),
+      executor
+        .selectFrom('app.orders')
+        .select(['id', 'number'])
+        .where('organization_id', '=', organizationId)
+        .where('quote_id', '=', id)
         .executeTakeFirst(),
       this.shop(executor, organizationId),
     ]);
@@ -316,6 +322,8 @@ export class DocumentsService {
       lines,
       notes: row.notes,
       totals,
+      subject: row.subject,
+      order: order ? { id: order.id, number: order.number } : null,
       invoice: invoice ? { id: invoice.id, number: invoice.number } : null,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
@@ -401,11 +409,18 @@ export class DocumentsService {
           .onRef('c.organization_id', '=', 'q.organization_id')
           .onRef('c.id', '=', 'q.customer_id'),
       )
+      .leftJoin('app.orders as o', (join) =>
+        join
+          .onRef('o.organization_id', '=', 'q.organization_id')
+          .onRef('o.quote_id', '=', 'q.id'),
+      )
       .select([
         'q.id',
         'q.number',
         'q.status',
         'q.total',
+        'q.subject',
+        'o.id as order_id',
         'c.name as customer_name',
       ])
       .select(sql<string>`q.issue_date::text`.as('issue_day'))
@@ -418,6 +433,8 @@ export class DocumentsService {
       id: row.id,
       kind: 'quote',
       number: row.number,
+      subject: row.subject,
+      orderId: row.order_id,
       customerName: row.customer_name,
       status: row.status,
       paymentState: null,
@@ -474,6 +491,7 @@ export class DocumentsService {
           valid_until: validUntil,
           lines: JSON.stringify(input.lines),
           notes: input.notes,
+          subject: input.subject,
           ...columns,
           client_operation_id: input.clientOperationId,
           created_by: user.userId,
@@ -544,6 +562,7 @@ export class DocumentsService {
           valid_until: input.validUntil,
           lines: JSON.stringify(input.lines),
           notes: input.notes,
+          subject: input.subject,
           ...columns,
         })
         .where('organization_id', '=', tenant.organizationId)
@@ -619,6 +638,20 @@ export class DocumentsService {
         .where('quote_id', '=', id)
         .where('kind', '=', 'invoice')
         .executeTakeFirst();
+      // The same money must not be counted by an order and by an invoice:
+      // the invoice is made from the sale of the order (ADR-090).
+      const ordered = await trx
+        .selectFrom('app.orders')
+        .select('number')
+        .where('organization_id', '=', tenant.organizationId)
+        .where('quote_id', '=', id)
+        .where('status', '<>', 'cancelled')
+        .executeTakeFirst();
+      if (ordered)
+        throw conflict(
+          'QUOTE_ORDERED',
+          `Ce devis est devenu la commande ${ordered.number} : faites la facture depuis son ticket, une fois payée.`,
+        );
       if (already)
         throw conflict(
           'QUOTE_ALREADY_INVOICED',
@@ -812,6 +845,8 @@ export class DocumentsService {
         id: row.id,
         kind: row.kind,
         number: row.number,
+        subject: '',
+        orderId: null,
         customerName: row.customer_name,
         status: row.status,
         paymentState: row.kind === 'invoice' ? paymentState(total, paid) : null,

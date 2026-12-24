@@ -12,8 +12,11 @@ import { SalonController } from './salon.controller.js';
 import { SalonService } from './salon.service.js';
 import { SalesController } from './sales.controller.js';
 import { SalesService } from './sales.service.js';
+import { StockMovesService } from './stock-moves.service.js';
 import { SyncController } from './sync.controller.js';
 import { SyncService } from './sync.service.js';
+import { WorksitesController } from './worksites.controller.js';
+import { WorksitesService } from './worksites.service.js';
 
 @Module({
   imports: [CatalogModule],
@@ -24,6 +27,7 @@ import { SyncService } from './sync.service.js';
     MeasurementsController,
     PublicOrdersController,
     SalonController,
+    WorksitesController,
   ],
   providers: [
     SalesService,
@@ -34,6 +38,8 @@ import { SyncService } from './sync.service.js';
     MeasurementsService,
     OrderPhotosService,
     SalonService,
+    StockMovesService,
+    WorksitesService,
   ],
   // The administration cancels sales and archives customers (ADR-074).
   exports: [SalesService, CustomersService],

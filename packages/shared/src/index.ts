@@ -23,5 +23,6 @@ export * from './notifications.js';
 export * from './orders.js';
 export * from './workshop.js';
 export * from './salon.js';
+export * from './hardware.js';
 export * from './storefront.js';
 export * from './login-ads.js';

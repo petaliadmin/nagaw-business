@@ -1,5 +1,6 @@
 import type {
   CategoryColor,
+  DeliveryStatus,
   DocumentLine,
   InvoicePaymentMethod,
   InvoiceStatus,
@@ -21,6 +22,8 @@ import type {
   Measures,
   OrderFabric,
   Shade,
+  Signature,
+  WorksiteSettingsDto,
   WorkshopStep,
 } from '@nagaw/shared';
 import type { ColumnType, Generated } from 'kysely';
@@ -226,6 +229,7 @@ export interface ProductsTable {
   kind: Generated<ProductKind>;
   open_price: Generated<boolean>;
   duration_minutes: number | null;
+  wholesale_price: NullableNumeric;
   system_role: 'open_sale' | 'delivery_fee' | null;
   id: Generated<string>;
   organization_id: string;
@@ -322,6 +326,7 @@ export interface StockMovementsTable {
   supplier_id: string | null;
   reason: string | null;
   sale_id: string | null;
+  delivery_id: string | null;
   client_operation_id: string;
   created_by: string;
   occurred_at: Timestamp;
@@ -338,6 +343,7 @@ export interface CustomersTable {
   address: Generated<string>;
   tax_id: Generated<string>;
   credit_limit: NullableNumeric;
+  wholesale: Generated<boolean>;
   status: CatalogStatus;
   client_operation_id: string;
   created_by: string;
@@ -514,6 +520,7 @@ export interface OrdersTable {
   duration_minutes: number | null;
   staff_id: string | null;
   arrived_at: NullableTimestamp;
+  quote_id: string | null;
   commission_basis_points: number | null;
   commission_amount: ColumnType<
     string | null,
@@ -547,6 +554,37 @@ export interface StaffTable {
   created_by: string;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+}
+
+export interface OrderDeliveriesTable {
+  id: Generated<string>;
+  organization_id: string;
+  order_id: string;
+  number: number;
+  status: Generated<DeliveryStatus>;
+  planned_on: CalendarDate;
+  lines: Json<{ key: string; quantity: number }[]>;
+  note: Generated<string>;
+  receiver_name: Generated<string>;
+  signature: ColumnType<
+    Signature | null,
+    string | null | undefined,
+    string | null
+  >;
+  delivered_at: NullableTimestamp;
+  delivered_by: string | null;
+  client_operation_id: string;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface WorksiteSettingsTable {
+  organization_id: string;
+  recipes: Json<WorksiteSettingsDto['recipes']>;
+  updated_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
 }
 
 export interface SalonSettingsTable {
@@ -615,6 +653,7 @@ export interface QuotesTable {
   valid_until: CalendarDate;
   lines: Json<DocumentLine[]>;
   notes: Generated<string>;
+  subject: Generated<string>;
   subtotal: Numeric;
   discount: Numeric;
   total: Numeric;
@@ -1047,6 +1086,8 @@ export interface Database {
   'app.order_photos': OrderPhotosTable;
   'app.staff': StaffTable;
   'app.salon_settings': SalonSettingsTable;
+  'app.order_deliveries': OrderDeliveriesTable;
+  'app.worksite_settings': WorksiteSettingsTable;
   'app.storefront_slugs': StorefrontSlugsTable;
   'app.storefront_daily_stats': StorefrontDailyStatsTable;
   'app.storefront_order_limits': StorefrontOrderLimitsTable;

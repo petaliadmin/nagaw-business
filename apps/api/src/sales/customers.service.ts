@@ -78,6 +78,7 @@ export class CustomersService {
         'c.address',
         'c.tax_id',
         'c.credit_limit',
+        'c.wholesale',
         'c.status',
         'c.created_at',
         'c.updated_at',
@@ -100,6 +101,7 @@ export class CustomersService {
       address: row.address,
       taxId: row.tax_id,
       creditLimit: toNullableNumber(row.credit_limit),
+      wholesale: row.wholesale,
       balance: toNumber(row.balance),
       status: row.status,
       createdAt: row.created_at.toISOString(),
@@ -235,6 +237,7 @@ export class CustomersService {
         address: input.address,
         tax_id: input.taxId,
         credit_limit: input.creditLimit,
+        wholesale: input.wholesale,
         client_operation_id: input.clientOperationId,
         created_by: user.userId,
       })
@@ -302,6 +305,7 @@ export class CustomersService {
           address: input.address,
           tax_id: input.taxId,
           credit_limit: input.creditLimit,
+          wholesale: input.wholesale,
           status: input.status,
         })
         .where('organization_id', '=', tenant.organizationId)

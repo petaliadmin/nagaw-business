@@ -93,6 +93,9 @@ const documentFields = {
   notes: notes.default(''),
 };
 
+/** What the quote is for: « Mur de clôture, 40 m² » (ADR-090). */
+const subject = z.string().trim().max(120, '120 caractères au plus');
+
 // ---------------------------------------------------------------------------
 // Quotes
 // ---------------------------------------------------------------------------
@@ -103,6 +106,7 @@ export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 export const createQuoteSchema = z
   .object({
     ...documentFields,
+    subject: subject.default(''),
     /** Defaults to today + the shop's quote validity. */
     validUntil: isoDate.nullable().default(null),
     clientOperationId: uuid,
@@ -111,7 +115,12 @@ export const createQuoteSchema = z
 export type CreateQuoteInput = z.infer<typeof createQuoteSchema>;
 
 export const updateQuoteSchema = z
-  .object({ ...documentFields, validUntil: isoDate })
+  .object({
+    ...documentFields,
+    /** Left out by the ordinary form: it stays as it is. */
+    subject: subject.optional(),
+    validUntil: isoDate,
+  })
   .strict();
 export type UpdateQuoteInput = z.infer<typeof updateQuoteSchema>;
 
@@ -241,6 +250,9 @@ export interface QuoteDto extends DocumentBaseDto {
   expired: boolean;
   issueDate: string;
   validUntil: string;
+  subject: string;
+  /** Order to deliver, made from this quote (ADR-090). */
+  order: { id: string; number: string } | null;
   /** Invoice made from this quote, if any. */
   invoice: { id: string; number: string | null } | null;
 }
@@ -278,6 +290,10 @@ export interface DocumentListItemDto {
   id: string;
   kind: 'quote' | 'invoice' | 'credit_note';
   number: string | null;
+  /** Of a quote; '' otherwise. */
+  subject: string;
+  /** Of a quote accepted as an order (ADR-090). */
+  orderId: string | null;
   customerName: string;
   status: QuoteStatus | InvoiceStatus;
   paymentState: InvoicePaymentState | null;

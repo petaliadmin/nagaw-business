@@ -20,6 +20,10 @@ export const UNITS = {
   litre: { label: 'litre', decimals: true },
   ml: { label: 'ml', decimals: false },
   metre: { label: 'mètre', decimals: true },
+  // Measured by hardware shops (ADR-090).
+  m2: { label: 'm²', decimals: true },
+  m3: { label: 'm³', decimals: true },
+  tonne: { label: 'tonne', decimals: true },
   prestation: { label: 'prestation', decimals: false },
   forfait: { label: 'forfait', decimals: false },
   heure: { label: 'heure', decimals: true },
@@ -40,7 +44,15 @@ export const SERVICE_UNITS = [
   'jour',
 ] as const;
 
-const FEMININE_UNITS: readonly Unit[] = ['piece', 'bouteille', 'prestation'];
+const FEMININE_UNITS: readonly Unit[] = [
+  'piece',
+  'bouteille',
+  'tonne',
+  'prestation',
+];
+
+/** Offered only where goods are measured that way (ADR-090). */
+export const HARDWARE_UNITS = ['m2', 'm3', 'tonne'] as const;
 
 /** « la pièce », « le kg », « l’heure »: after a price. */
 export function perUnit(unit: Unit): string {
@@ -72,6 +84,7 @@ const PLURAL_S: ReadonlySet<Unit> = new Set([
   'sac',
   'litre',
   'metre',
+  'tonne',
 ]);
 
 const quantityFormat = new Intl.NumberFormat('fr', {
@@ -290,6 +303,8 @@ const productFields = {
   openPrice: z.boolean(),
   /** How long a service takes, in minutes (ADR-089). */
   durationMinutes: durationSchema.nullable(),
+  /** For the customers « de gros » (ADR-090); null: the same price. */
+  wholesalePrice: amountSchema.nullable(),
 };
 
 const SERVICE_WITHOUT_STOCK = 'Un service n’a pas de stock';
@@ -300,6 +315,7 @@ export const createProductSchema = z
     kind: productFields.kind.default('product'),
     openPrice: productFields.openPrice.default(false),
     durationMinutes: productFields.durationMinutes.default(null),
+    wholesalePrice: productFields.wholesalePrice.default(null),
     /** Stock on hand when the product is added; recorded as a movement. */
     initialStock: quantitySchema
       .positive('Le stock de départ doit être positif')
@@ -334,6 +350,7 @@ export const updateProductSchema = z
     kind: productFields.kind.optional(),
     openPrice: productFields.openPrice.optional(),
     durationMinutes: productFields.durationMinutes.optional(),
+    wholesalePrice: productFields.wholesalePrice.optional(),
     status: archivableStatus.optional(),
     /** Version read before editing: a stale version is a conflict (ADR-020). */
     version: z.number().int().min(1),
@@ -377,6 +394,7 @@ export interface ProductDto {
   /** Price typed at each sale (ADR-069). */
   openPrice: boolean;
   durationMinutes: number | null;
+  wholesalePrice: number | null;
   /**
    * `open_sale`: the shop's « Vente au montant », behind « Taper un
    * montant » in the caisse; never shown in the catalogue (ADR-069).
