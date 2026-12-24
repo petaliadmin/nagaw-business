@@ -18,8 +18,8 @@ import type {
   ShopTrade,
   StockMovementKind,
   Unit,
-  FabricInput,
   Measures,
+  OrderFabric,
   WorkshopStep,
 } from '@nagaw/shared';
 import type { ColumnType, Generated } from 'kysely';
@@ -462,7 +462,7 @@ export interface StoredOrderLine {
   /** « Prix sur demande » from the storefront, set when accepted (ADR-075). */
   priceToSet?: boolean;
   /** The fabric of an outfit (ADR-087). */
-  fabric?: FabricInput | null;
+  fabric?: OrderFabric | null;
 }
 
 export interface OrdersTable {
@@ -519,6 +519,19 @@ export interface CustomerMeasurementsTable {
   client_operation_id: string;
   created_by: string;
   created_at: ColumnType<Date, never, never>;
+}
+
+export interface OrderPhotosTable {
+  id: Generated<string>;
+  organization_id: string;
+  order_id: string;
+  content_type: ProductPhotoType;
+  /** Null once removed. */
+  data: Buffer | null;
+  sha256: string;
+  created_by: string;
+  created_at: ColumnType<Date, never, never>;
+  removed_at: NullableTimestamp;
 }
 
 /** Append-only (ADR-087). */
@@ -991,6 +1004,7 @@ export interface Database {
   'app.orders': OrdersTable;
   'app.customer_measurements': CustomerMeasurementsTable;
   'app.order_events': OrderEventsTable;
+  'app.order_photos': OrderPhotosTable;
   'app.storefront_slugs': StorefrontSlugsTable;
   'app.storefront_daily_stats': StorefrontDailyStatsTable;
   'app.storefront_order_limits': StorefrontOrderLimitsTable;

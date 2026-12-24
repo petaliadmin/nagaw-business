@@ -25,7 +25,7 @@ import {
   roleHasPermission,
   updateCustomerSchema,
 } from '@nagaw/shared';
-import { catalogState, paged } from './fake-catalog.mjs';
+import { catalogState, paged, readRaw } from './fake-catalog.mjs';
 import { shopSettings } from './fake-notifications.mjs';
 
 const stockOf = (productId) =>
@@ -210,6 +210,37 @@ export function seedDebtor() {
       },
     ],
   });
+}
+
+/** The customer's page of an order (ADR-088), by its token. */
+export function publicOrder(token, timeZone = 'Africa/Dakar') {
+  const o = state.orders.find(
+    (order) => order.id.replace(/-/g, '').padEnd(40, '0') === token,
+  );
+  if (!o) return null;
+  const customer = state.customers.find((c) => c.id === o.customerId);
+  const paid = o.payments.reduce(
+    (t, p) => t + (p.kind === 'deposit' ? p.amount : -p.amount),
+    0,
+  );
+  const open = !['delivered', 'cancelled'].includes(o.status);
+  return {
+    shopName: 'Atelier Fatou',
+    whatsapp: '221770000001',
+    number: o.number,
+    firstName: customer.name.split(' ')[0],
+    state: open ? 'open' : o.status,
+    step: workshopStepOf(o.status, o.workshopStep ?? null),
+    outfits: o.lines.map((l) => ({
+      label: l.label,
+      color: l.fabric?.color ?? null,
+    })),
+    dueOn: o.dueOn,
+    fitting: o.fitting ?? null,
+    remaining: open ? o.itemsTotal - paid : 0,
+    currency: 'XOF',
+    today: today(timeZone),
+  };
 }
 
 /** The eight outfits of the mock-ups of Couture (ADR-087). */
@@ -482,6 +513,8 @@ export async function handleSales(ctx) {
       fitting: o.fitting ?? null,
       measurementId: o.measurementId ?? null,
       history: o.history ?? [],
+      photos: (o.photos ?? []).map(({ id, addedAt }) => ({ id, addedAt })),
+      trackingToken: o.id.replace(/-/g, '').padEnd(40, '0'),
     };
   };
   const orderOpen = (o) => !['delivered', 'cancelled'].includes(o.status);
@@ -613,8 +646,21 @@ export async function handleSales(ctx) {
     state.orders.push(o);
     return reply(201, orderDto(o));
   }
+  const photoMatch = /^\/api\/v1\/orders\/([^/]+)\/photos\/([^/]+)$/.exec(path);
+  if (photoMatch) {
+    const o = orderOf(photoMatch[1]);
+    const photo = o?.photos?.find((p) => p.id === photoMatch[2]);
+    if (!photo) return fail(404, 'PHOTO_NOT_FOUND', 'Photo introuvable.');
+    if (req.method === 'DELETE') {
+      o.photos = o.photos.filter((p) => p !== photo);
+      return reply(200, orderDto(o));
+    }
+    res.writeHead(200, { 'Content-Type': 'image/webp' });
+    res.end(photo.data);
+    return true;
+  }
   const orderMatch =
-    /^\/api\/v1\/orders\/([^/]+)(?:\/(payments|status|step|fitting|deliver|cancel))?$/.exec(
+    /^\/api\/v1\/orders\/([^/]+)(?:\/(payments|status|step|fitting|photos|deliver|cancel))?$/.exec(
       path,
     );
   if (orderMatch && path !== '/api/v1/orders/summary') {
@@ -625,7 +671,8 @@ export async function handleSales(ctx) {
     if (req.method !== 'POST') return false;
     if (role === 'viewer') return deny();
     if (step === 'cancel' && !manager) return deny();
-    const body = await ctx.readJson(req);
+    const body =
+      step === 'photos' ? await readRaw(req) : await ctx.readJson(req);
     if (!orderOpen(o))
       return fail(
         409,
@@ -646,6 +693,13 @@ export async function handleSales(ctx) {
       o.workshopStep = o.status === 'in_preparation' ? to : null;
       o.history = [...(o.history ?? []), { step: to, at: now, by: user.email }];
       return reply(200, orderDto(o));
+    }
+    if (step === 'photos') {
+      o.photos = [
+        ...(o.photos ?? []),
+        { id: randomUUID(), addedAt: now, data: body },
+      ];
+      return reply(201, orderDto(o));
     }
     if (step === 'fitting') {
       const parsed = setFittingSchema.safeParse(body);

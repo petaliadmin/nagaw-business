@@ -111,6 +111,6 @@ async function idleMinutes(): Promise<number> {
 // llms.txt, share images) skip the proxy: no Supabase round trip before they render.
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|blog(?:/|$)|b/|conditions$|confidentialite$|robots\\.txt|sitemap\\.xml|llms\\.txt|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|blog(?:/|$)|b/|suivi/|conditions$|confidentialite$|robots\\.txt|sitemap\\.xml|llms\\.txt|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

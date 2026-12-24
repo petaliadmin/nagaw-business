@@ -222,6 +222,140 @@ describe('A workshop', () => {
     expect(late.body.error.code).toBe('ORDER_CLOSED');
   });
 
+  it('takes its fabric out of the stock when it is cut, once', async () => {
+    const wax = (
+      await post(fatou, shopId, '/products', {
+        name: 'Wax or et vert',
+        categoryId: null,
+        unit: 'metre',
+        salePrice: 3000,
+        purchasePrice: null,
+        taxRateId: null,
+        barcode: null,
+        trackStock: true,
+        lowStockThreshold: 5,
+        initialStock: 12,
+        clientOperationId: randomUUID(),
+      }).expect(201)
+    ).body as { id: string };
+    const stock = async () =>
+      (await get(fatou, shopId, `/products/${wax.id}`).expect(200)).body
+        .stockQuantity as number;
+    const line = (fabric: object) => ({
+      lines: [
+        {
+          productId: null,
+          label: 'Robe',
+          quantity: 1,
+          agreedTotal: 30_000,
+          fabric: { color: 'gold', ...fabric },
+        },
+      ],
+    });
+    // From the stock: how much is needed, and not from the customer.
+    await order(line({ productId: wax.id, fromCustomer: false })).expect(400);
+    await order(line({ productId: wax.id, meters: 4 })).expect(400);
+    await order(
+      line({ productId: sarr.id, meters: 4, fromCustomer: false }),
+    ).expect(400);
+
+    const created = await order(
+      line({ productId: wax.id, meters: 4.5, fromCustomer: false }),
+    ).expect(201);
+    expect(created.body.lines[0].fabric.name).toBe('Wax or et vert');
+    const { id } = created.body as { id: string };
+    const step = (name: string) =>
+      post(ibrahima, shopId, `/orders/${id}/step`, { step: name }).expect(200);
+    expect(await stock()).toBe(12);
+    await step('cutting');
+    expect(await stock()).toBe(7.5);
+    await step('sewing');
+    expect(await stock()).toBe(7.5);
+    // Too fast: the fabric was not cut after all.
+    await step('measures');
+    expect(await stock()).toBe(12);
+    await post(fatou, shopId, `/orders/${id}/deliver`, {
+      payments: [{ method: 'cash', amount: 30_000 }],
+    }).expect(200);
+    expect(await stock()).toBe(7.5);
+  });
+
+  it('keeps a few photos of an order', async () => {
+    const { id } = (await order().expect(201)).body as { id: string };
+    const image = (last: number) =>
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, last]);
+    const send = (
+      user: TestUser,
+      orgId: string,
+      data: Buffer,
+      type = 'image/jpeg',
+    ) =>
+      ctx
+        .http()
+        .post(`/api/v1/orders/${id}/photos`)
+        .set(as(user, orgId))
+        .set('Content-Type', type)
+        .send(data);
+    await send(dan, shopId, image(0)).expect(403);
+    await send(bob, otherId, image(0)).expect(404);
+    await send(fatou, shopId, Buffer.from('pas une photo')).expect(400);
+    for (const last of [1, 2, 2, 3, 4])
+      await send(ibrahima, shopId, image(last)).expect(201);
+    const full = await send(fatou, shopId, image(5)).expect(409);
+    expect(full.body.error.code).toBe('PHOTO_LIMIT');
+    const { photos } = (await get(dan, shopId, `/orders/${id}`).expect(200))
+      .body as { photos: { id: string }[] };
+    expect(photos).toHaveLength(4);
+    const path = `/orders/${id}/photos/${photos[0]!.id}`;
+    const read = await get(dan, shopId, path).expect(200);
+    expect(read.headers['content-type']).toBe('image/jpeg');
+    await get(bob, otherId, path).expect(404);
+    const remove = (user: TestUser, orgId: string) =>
+      ctx.http().delete(`/api/v1${path}`).set(as(user, orgId));
+    await remove(bob, otherId).expect(404);
+    await remove(dan, shopId).expect(403);
+    expect((await remove(fatou, shopId).expect(200)).body.photos).toHaveLength(
+      3,
+    );
+    await get(dan, shopId, path).expect(404);
+  });
+
+  it('gives the customer a page of their own, and nothing more', async () => {
+    const created = await order({
+      note: 'Cliente difficile',
+      fitting: { on: day, time: '16:00' },
+      deposit: { method: 'cash', amount: 20_000 },
+    }).expect(201);
+    const { id, trackingToken } = created.body as {
+      id: string;
+      trackingToken: string;
+    };
+    expect(trackingToken).toMatch(/^[0-9a-f]{40}$/);
+    const page = (token: string) =>
+      ctx.http().get(`/api/v1/public/orders/${token}`);
+    const seen = await page(trackingToken).expect(200);
+    expect(seen.body).toMatchObject({
+      shopName: 'Atelier Fatou',
+      // « Mme » is not a first name.
+      firstName: '',
+      state: 'open',
+      step: 'measures',
+      outfits: [{ label: 'Grand boubou brodé', color: 'blue' }],
+      remaining: 25_000,
+      fitting: { on: day, time: '16:00' },
+    });
+    expect(JSON.stringify(seen.body)).not.toMatch(/difficile|Sarr/);
+    await page('0'.repeat(40)).expect(404);
+    await page('n-importe-quoi').expect(404);
+    await post(fatou, shopId, `/orders/${id}/cancel`, {
+      reason: 'Tissu abîmé',
+      refund: { method: 'cash' },
+    }).expect(200);
+    const closed = await page(trackingToken).expect(200);
+    expect(closed.body).toMatchObject({ state: 'cancelled', remaining: 0 });
+    expect(JSON.stringify(closed.body)).not.toContain('abîmé');
+  });
+
   it('shows nothing of a workshop to another shop', async () => {
     const id = (await order().expect(201)).body.id as string;
     await get(bob, shopId, '/measurements').expect(404);

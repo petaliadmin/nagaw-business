@@ -8,7 +8,8 @@ import {
 import {
   fabricSchema,
   fittingSchema,
-  type FabricInput,
+  type OrderFabric,
+  type OrderPhotoDto,
   type FittingInput,
   type OrderEventDto,
   type WorkshopStep,
@@ -233,7 +234,7 @@ export interface OrderLineDto {
   unitPrice: number;
   lineTotal: number;
   note: string;
-  fabric?: FabricInput | null;
+  fabric?: OrderFabric | null;
 }
 
 export interface OrderPaymentDto {
@@ -279,6 +280,9 @@ export interface OrderDto {
   measurementId: string | null;
   /** Who moved it and when, oldest first; only on the order itself. */
   history?: OrderEventDto[];
+  photos?: OrderPhotoDto[];
+  /** Opens the customer's own page (ADR-088); null: none for this order. */
+  trackingToken?: string | null;
   payments: OrderPaymentDto[];
   saleId: string | null;
   deliveredAt: string | null;

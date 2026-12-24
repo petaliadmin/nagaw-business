@@ -1,12 +1,15 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  Headers,
   HttpStatus,
   Param,
   Post,
   Query,
   Res,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   acceptOrderSchema,
@@ -44,6 +47,7 @@ import {
   RequestId,
 } from '../tenancy/current.decorator.js';
 import { RequirePermission } from '../tenancy/require-permission.decorator.js';
+import { OrderPhotosService } from './order-photos.service.js';
 import { OrdersService } from './orders.service.js';
 
 /**
@@ -55,6 +59,7 @@ export class OrdersController {
   constructor(
     private readonly orders: OrdersService,
     private readonly alerts: AlertsService,
+    private readonly photos: OrderPhotosService,
   ) {}
 
   @Get()
@@ -148,7 +153,54 @@ export class OrdersController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<OrderDto> {
     res.status(HttpStatus.OK);
-    return this.orders.setStep(tenant, user, id, body, requestId);
+    const order = await this.orders.setStep(tenant, user, id, body, requestId);
+    // A fabric cut may cross the line of the stock alert.
+    await this.alerts.flush(tenant.organizationId);
+    return order;
+  }
+
+  // Photos of an order (ADR-088).
+
+  @Get(':id/photos/:photoId')
+  @RequirePermission('orders.read')
+  async photo(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const photo = await this.photos.read(tenant.organizationId, id, photoId);
+    // A photo never changes under its id.
+    res.setHeader('Cache-Control', 'private, max-age=604800, immutable');
+    return new StreamableFile(photo.data, { type: photo.contentType });
+  }
+
+  /** Raw image body (WebP, JPEG or PNG), resized on the device. */
+  @Post(':id/photos')
+  @RequirePermission('orders.manage')
+  async addPhoto(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Headers('content-type') contentType: string | undefined,
+    @Body() body: unknown,
+    @RequestId() requestId: string | null,
+  ): Promise<OrderDto> {
+    await this.photos.add(tenant, user, id, contentType, body, requestId);
+    return this.orders.get(tenant.organizationId, id);
+  }
+
+  @Delete(':id/photos/:photoId')
+  @RequirePermission('orders.manage')
+  async removePhoto(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+    @RequestId() requestId: string | null,
+  ): Promise<OrderDto> {
+    await this.photos.remove(tenant, user, id, photoId, requestId);
+    return this.orders.get(tenant.organizationId, id);
   }
 
   @Post(':id/fitting')

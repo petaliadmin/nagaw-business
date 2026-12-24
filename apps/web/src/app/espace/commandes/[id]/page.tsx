@@ -12,6 +12,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { FittingForm, HandOver } from '@/components/trade/couture/order-forms';
+import { OrderPhotos } from '@/components/trade/couture/order-photos';
+import { siteUrl } from '@/lib/env';
 import { WorkshopOrder } from '@/components/trade/couture/order-page';
 import { NextStep, StepArrows } from '@/components/trade/couture/step-arrows';
 import { FoldCard } from '@/components/ui/fold-card';
@@ -135,6 +137,11 @@ async function Order({ params }: Props) {
         timeZone={organization.timezone}
         countryCode={organization.phoneCountryCode}
         today={todayIn(organization.timezone)}
+        trackingUrl={
+          order.trackingToken
+            ? `${siteUrl()}/suivi/${order.trackingToken}`
+            : null
+        }
         steps={
           order.step && (
             <StepArrows
@@ -146,6 +153,16 @@ async function Order({ params }: Props) {
           )
         }
       >
+        <FoldCard
+          title={`Photos (${order.photos?.length ?? 0})`}
+          defaultOpen={(order.photos?.length ?? 0) > 0}
+        >
+          <OrderPhotos
+            organizationId={organization.id}
+            order={order}
+            canEdit={canManage}
+          />
+        </FoldCard>
         {open && canManage && order.step !== 'ready' && (
           <FoldCard title="Essayage">
             <FittingForm

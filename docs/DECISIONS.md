@@ -1200,3 +1200,15 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - Droits : lire les mesures `customers.read` ; mesurer, changer d'étape et fixer un essayage `orders.manage`.
 - **Conséquences** : appliquer `20261224092311_workshop` (uniquement des ajouts) **avant** de déployer l'API. Le tissu de l'atelier n'est pas encore sorti du stock : le noter ne change pas les quantités.
 - **Reporté** : photos du modèle, lien de suivi pour le client (aujourd'hui un message WhatsApp prêt à envoyer), tissu pris dans le stock, couturier attribué à une tenue, prix par couturier.
+
+## ADR-088 — Couture complète : tissu du stock, photos, lien de suivi
+
+- **Statut** : **Proposée**, branche `claude/couture-complete` (demande du propriétaire du 2026-12-24, « finis couture »).
+- **Contexte** : l'ADR-087 reportait quatre points visibles sur la maquette ou attendus d'un atelier : le tissu de l'atelier restait dans le stock une fois cousu, les photos du modèle, la page où le client suit sa tenue, et « Imprimer ».
+- **Décision** :
+  - **Tissu** : la ligne de commande peut désigner un produit de la boutique et un nombre de mètres. Il sort du stock **à la coupe** (ou à la remise si la coupe a été sautée), une seule fois, par un mouvement « correction » qui porte le numéro de commande ; revenir à « Mesures » le remet. Une commande annulée après la coupe ne le rend pas : un tissu coupé n'est plus un métrage, la boutique corrige s'il reste utilisable. Pas de nouvelle sorte de mouvement, donc rien à changer dans la base ni dans les rapports. Manquer de tissu avertit, sans empêcher : on rachète souvent après la commande.
+  - **Photos** (`app.order_photos`) : quatre par commande, réduites sur le téléphone, 512 Ko au plus, lues seulement par les membres. Une photo retirée perd son image et garde sa ligne : l'API ne supprime rien nulle part.
+  - **Suivi** (`/suivi/<jeton>`, `GET /public/orders/:token`) : sans compte, trouvé par un jeton de 160 bits dont seule l'empreinte est en base, comme pour la vitrine (ADR-075). La page dit le prénom, la tenue, l'étape, l'essayage, la date et le reste à payer ; jamais le nom complet, le téléphone, les notes, les photos ni le motif d'annulation. Le lien part avec le message « Prévenir ». Il s'ouvre pour quiconque le possède : c'est écrit dans le contrat, et c'est pourquoi la page dit si peu.
+  - **Imprimer** : les quatre colonnes, par l'impression du navigateur.
+- **Conséquences** : appliquer `20261224110000_order_photos` avant de déployer l'API. Les commandes prises avant n'ont pas de lien.
+- **Reporté** : couturier attribué à une tenue et prix par couturier, à voir avec les commissions de Beauté.

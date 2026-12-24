@@ -20,6 +20,7 @@ import {
 } from '../parts';
 import { TradeIcon } from '../trade-icon';
 import { OutfitArt } from './outfit';
+import { PrintBoard } from './print-board';
 
 const IN_WORDS: Record<WorkshopStep, string> = {
   measures: 'À couper',
@@ -354,6 +355,7 @@ export function WorkshopOrders({
             {take}
           </div>
         )}
+        {view === 'atelier' && <PrintBoard />}
         {view === 'atelier' && (
           <p className="ml-auto hidden text-[1.0625rem] font-semibold md:block print:block">
             {COUNT(outfits.length)}, {money(due)} à recevoir

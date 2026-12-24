@@ -44,16 +44,17 @@ async function NewOrder({
   if (organization.trade === 'couture') {
     const api = <T,>(path: string) =>
       apiAsUser<T>(accessToken, { path, organizationId: organization.id });
-    const [people, measured, models] = await Promise.all([
+    const [people, measured, models, goods] = await Promise.all([
       api<CustomerDto[]>('/customers'),
       api<MeasuredCustomerDto[]>('/measurements'),
       api<ProductDto[]>('/products?kind=service&limit=12'),
+      api<ProductDto[]>('/products?kind=product&limit=100'),
     ]);
-    if (!people.ok || !measured.ok || !models.ok)
+    if (!people.ok || !measured.ok || !models.ok || !goods.ok)
       return (
         <Alert tone="error">
           Formulaire indisponible :{' '}
-          {[people, measured, models]
+          {[people, measured, models, goods]
             .flatMap((result) => (result.ok ? [] : [result.message]))
             .join(' ')}
         </Alert>
@@ -78,6 +79,14 @@ async function NewOrder({
           salePrice,
           openPrice,
         }))}
+        // Sold by the metre: what a workshop cuts.
+        fabrics={goods.data
+          .filter((product) => product.unit === 'metre')
+          .map(({ id, name, trackStock, stockQuantity }) => ({
+            id,
+            name,
+            left: trackStock ? stockQuantity : null,
+          }))}
         customerId={people.data.find((c) => c.id === client)?.id}
       />
     );

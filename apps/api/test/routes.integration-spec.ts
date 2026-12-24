@@ -52,6 +52,9 @@ const NOT_SHOP_SCOPED: Record<string, 'public' | 'user' | 'admin'> = {
   'POST /api/v1/public/storefronts/:slug/visits': 'public',
   'POST /api/v1/public/storefronts/:slug/orders': 'public',
   'GET /api/v1/public/storefronts/:slug/tracking/:token': 'public',
+  // The customer's own page of an order (ADR-088): found by its token
+  // (workshop.integration-spec).
+  'GET /api/v1/public/orders/:token': 'public',
   // The announcements of the sign-in page (ADR-081): read before any
   // session (login-ads.integration-spec).
   'GET /api/v1/public/login-ads': 'public',
