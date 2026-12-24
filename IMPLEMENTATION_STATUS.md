@@ -1251,7 +1251,7 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 ## Nouvelle application par métier — 2. Couture
 
-- **Statut** : développé (branche `claude/metier-couture`, 2026-12-24), **à valider** par le propriétaire. **La migration `20261224100000_workshop.sql` n'est pas appliquée à la base en ligne** : le site d'essai ne montre pas encore Couture.
+- **Statut** : développé et fusionné dans `main` (PR n° 80, 2026-12-24), **à valider** par le propriétaire. En essai sur `nagaw-web.vercel.app`, pas sur `www.naagaw.com`. La migration `20261224092311_workshop.sql`, uniquement additive, a été appliquée à la base le 2026-12-24 avec l'accord du propriétaire ; elle ne se modifie plus.
 - **Fait** (ADR-087) : accueil de l'atelier, commandes par étape sur téléphone et en quatre colonnes sur ordinateur, fiche commande, prise de commande en quatre étapes, mesures sur silhouette avec leur historique, essayages, message WhatsApp selon l'étape.
 - **Tests** : unitaires (`workshop` partagé et web, outils), intégration (`workshop.integration-spec.ts` : droits, rejeu, isolation entre boutiques), bout en bout (`trade-couture.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Pas encore** : photos du modèle, lien de suivi pour le client, tissu sorti du stock, couturier attribué à une tenue.

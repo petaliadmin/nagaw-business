@@ -1198,5 +1198,5 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - **Une tenue par commande** dans le formulaire : chaque tenue a sa propre étape.
   - Un atelier prend toujours des commandes (`alwaysTakesOrders`) : l'option de l'ADR-072 ne s'affiche pas pour lui.
   - Droits : lire les mesures `customers.read` ; mesurer, changer d'étape et fixer un essayage `orders.manage`.
-- **Conséquences** : appliquer `20261224100000_workshop` (uniquement des ajouts) **avant** de déployer l'API. Le tissu de l'atelier n'est pas encore sorti du stock : le noter ne change pas les quantités.
+- **Conséquences** : appliquer `20261224092311_workshop` (uniquement des ajouts) **avant** de déployer l'API. Le tissu de l'atelier n'est pas encore sorti du stock : le noter ne change pas les quantités.
 - **Reporté** : photos du modèle, lien de suivi pour le client (aujourd'hui un message WhatsApp prêt à envoyer), tissu pris dans le stock, couturier attribué à une tenue, prix par couturier.

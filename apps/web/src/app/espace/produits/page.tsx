@@ -422,19 +422,29 @@ async function Products({ searchParams }: PageProps<'/espace/produits'>) {
         hasNext={list?.hasNext ?? false}
       />
 
+      {/* Opened now and then: not fetched ahead on each visit (Phase 17). */}
       <div className="flex flex-wrap gap-3">
-        <ButtonLink href="/espace/produits/categories" variant="secondary">
+        <ButtonLink
+          href="/espace/produits/categories"
+          prefetch={false}
+          variant="secondary"
+        >
           <FolderOpen aria-hidden className="size-5" />
           Catégories
         </ButtonLink>
         {sellsGoods(offer) && (
           <>
-            <ButtonLink href="/espace/produits/unites" variant="secondary">
+            <ButtonLink
+              href="/espace/produits/unites"
+              prefetch={false}
+              variant="secondary"
+            >
               <Scale aria-hidden className="size-5" />
               Unités
             </ButtonLink>
             <ButtonLink
               href="/espace/produits/fournisseurs"
+              prefetch={false}
               variant="secondary"
             >
               <Truck aria-hidden className="size-5" />
@@ -442,7 +452,11 @@ async function Products({ searchParams }: PageProps<'/espace/produits'>) {
             </ButtonLink>
           </>
         )}
-        <ButtonLink href="/espace/produits/archives" variant="secondary">
+        <ButtonLink
+          href="/espace/produits/archives"
+          prefetch={false}
+          variant="secondary"
+        >
           {CATALOG_TITLES[offer]} archivés
         </ButtonLink>
       </div>
