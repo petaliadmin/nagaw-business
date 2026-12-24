@@ -47,6 +47,7 @@ export function TakeOutfitOrder({
   customers,
   measured,
   models,
+  fabrics,
   customerId: chosenCustomer,
 }: {
   organizationId: string;
@@ -57,6 +58,8 @@ export function TakeOutfitOrder({
   measured: Record<string, MeasurementDto>;
   /** The services of the shop, proposed as models with their price. */
   models: Pick<ProductDto, 'id' | 'name' | 'salePrice' | 'openPrice'>[];
+  /** The fabrics of the workshop, with what is left; null: not counted. */
+  fabrics: { id: string; name: string; left: number | null }[];
   /** Coming from the page of a customer. */
   customerId?: string;
 }) {
@@ -81,10 +84,15 @@ export function TakeOutfitOrder({
   const [price, setPrice] = useState('');
   const [color, setColor] = useState<FabricColor>('blue');
   const [from, setFrom] = useState<'customer' | 'shop'>('customer');
+  const [fabric, setFabric] = useState('');
+  const [fabricName, setFabricName] = useState('');
+  const [meters, setMeters] = useState('');
   const [deposit, setDeposit] = useState('');
   const errors = state.fieldErrors ?? {};
   const last = measured[customerId];
   const customer = customers.find((c) => c.id === customerId);
+  const roll = fabrics.find((f) => f.id === fabric);
+  const needed = Number(meters.replace(',', '.')) || 0;
   const total = parseAmount(price || '0', currency) ?? 0;
   const paid = parseAmount(deposit || '0', currency) ?? 0;
 
@@ -118,7 +126,9 @@ export function TakeOutfitOrder({
             ? 'Dites quelle tenue vous allez coudre.'
             : step === 2 && total <= 0
               ? 'Tapez le prix de la tenue.'
-              : '';
+              : step === 2 && from === 'shop' && roll && needed <= 0
+                ? 'Dites combien de mètres il faut.'
+                : '';
     setProblem(missing);
     if (!missing) setStep(step + 1);
   }
@@ -317,22 +327,6 @@ export function TakeOutfitOrder({
               {FABRIC_COLORS[color]}
             </p>
           </fieldset>
-          <div className="grid grid-cols-2 gap-[10px]">
-            <FormField
-              label="Tissu (facultatif)"
-              name="fabricName"
-              placeholder="Bazin, wax…"
-              maxLength={60}
-              autoComplete="off"
-            />
-            <FormField
-              label="Mètres (facultatif)"
-              name="fabricMeters"
-              inputMode="decimal"
-              maxLength={6}
-              autoComplete="off"
-            />
-          </div>
           <input type="hidden" name="fabricFrom" value={from} />
           <div
             role="group"
@@ -354,6 +348,72 @@ export function TakeOutfitOrder({
               De l’atelier
             </Chip>
           </div>
+          <input
+            type="hidden"
+            name="fabricProductId"
+            value={from === 'shop' ? fabric : ''}
+          />
+          {from === 'shop' && fabrics.length > 0 && (
+            <div
+              role="group"
+              aria-label="Tissus de l’atelier"
+              className="-mx-[16px] flex gap-[6px] overflow-x-auto px-[16px] py-[4px] [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
+            >
+              {fabrics.map((item) => (
+                <Chip
+                  key={item.id}
+                  chosen={fabric === item.id}
+                  className="px-[12px]"
+                  onClick={() => {
+                    setFabric(item.id);
+                    setFabricName(item.name);
+                    setProblem('');
+                  }}
+                >
+                  {item.name}
+                  {item.left !== null &&
+                    ` ${String(Math.max(item.left, 0)).replace('.', ',')} m`}
+                </Chip>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-[10px]">
+            <FormField
+              label="Tissu (facultatif)"
+              name="fabricName"
+              value={fabricName}
+              onChange={(event) => {
+                setFabricName(event.currentTarget.value);
+                // Another name: it is no longer the roll of the stock.
+                setFabric('');
+              }}
+              placeholder="Bazin, wax…"
+              maxLength={60}
+              autoComplete="off"
+            />
+            <FormField
+              label="Mètres (facultatif)"
+              name="fabricMeters"
+              value={meters}
+              onChange={(event) => setMeters(event.currentTarget.value)}
+              error={errors['lines.0.fabric.meters']}
+              inputMode="decimal"
+              maxLength={6}
+              autoComplete="off"
+            />
+          </div>
+          {from === 'shop' && roll && roll.left !== null && needed > 0 && (
+            <div role="status">
+              <TradeNote
+                tone={roll.left >= needed ? 'success' : 'warning'}
+                icon={roll.left >= needed ? 'ok' : 'warn'}
+              >
+                {roll.left >= needed
+                  ? 'Il y en a assez. Il sort du stock à la coupe.'
+                  : `Il manque ${String(Math.round((needed - roll.left) * 100) / 100).replace('.', ',')} m : pensez à en racheter.`}
+              </TradeNote>
+            </div>
+          )}
           <FormField
             label="Prix de la tenue"
             name="price"

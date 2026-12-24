@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   alwaysTakesOrders,
@@ -22,6 +22,7 @@ import {
   type OrdersSummaryDto,
   type OrderStatusInput,
   type OrderEventDto,
+  type OrderPhotoDto,
   type PaymentInput,
   type SetFittingInput,
   workshopStepOf,
@@ -29,6 +30,7 @@ import {
 } from '@nagaw/shared';
 import { sql, type Selectable } from 'kysely';
 import { AuditService } from '../audit/audit.service.js';
+import { AlertsService } from '../notifications/alerts.service.js';
 import {
   conflict,
   invalid,
@@ -68,6 +70,19 @@ const closed = () =>
     'Cette commande est déjà remise ou annulée : elle ne change plus.',
   );
 
+const sha256 = (value: string) =>
+  createHash('sha256').update(value).digest('hex');
+
+/**
+ * The link of an order taken at the counter (ADR-088): derived from its
+ * operation id (122 random bits) and its own id, as for the storefront.
+ * Only its sha256 is found by the public page.
+ */
+const trackingToken = (clientOperationId: string, orderId: string) =>
+  sha256(`order-tracking:${clientOperationId}:${orderId}`).slice(0, 40);
+
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
 /** Orders shown at once in the list of those already closed. */
 const CLOSED_SHOWN = 100;
 
@@ -90,6 +105,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly sales: SalesService,
     private readonly customers: CustomersService,
+    private readonly alerts: AlertsService,
   ) {}
 
   private async shop(executor: Executor, organizationId: string) {
@@ -241,7 +257,14 @@ export class OrdersService {
     if (!UUID_RE.test(id)) throw orderNotFound();
     const row = await trx
       .selectFrom('app.orders')
-      .select(['id', 'status', 'fulfilment', 'number', 'workshop_step'])
+      .select([
+        'id',
+        'status',
+        'fulfilment',
+        'number',
+        'workshop_step',
+        'lines',
+      ])
       .where('organization_id', '=', organizationId)
       .where('id', '=', id)
       .forUpdate()
@@ -253,7 +276,45 @@ export class OrdersService {
   async get(organizationId: string, id: string): Promise<OrderDto> {
     const db = this.database.db;
     const order = await this.find(db, organizationId, id);
-    return { ...order, history: await this.history(db, organizationId, id) };
+    const [history, photos, link] = await Promise.all([
+      this.history(db, organizationId, id),
+      this.photos(db, organizationId, id),
+      db
+        .selectFrom('app.orders')
+        .select(['client_operation_id', 'source', 'tracking_token_hash'])
+        .where('organization_id', '=', organizationId)
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow(),
+    ]);
+    return {
+      ...order,
+      history,
+      photos,
+      trackingToken:
+        link.source === 'counter' && link.tracking_token_hash
+          ? trackingToken(link.client_operation_id, id)
+          : null,
+    };
+  }
+
+  private async photos(
+    executor: Executor,
+    organizationId: string,
+    id: string,
+  ): Promise<OrderPhotoDto[]> {
+    const rows = await executor
+      .selectFrom('app.order_photos')
+      .select(['id', 'created_at'])
+      .where('organization_id', '=', organizationId)
+      .where('order_id', '=', id)
+      .where('removed_at', 'is', null)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      addedAt: row.created_at.toISOString(),
+    }));
   }
 
   /** The steps of the workshop, oldest first (ADR-087). */
@@ -422,6 +483,40 @@ export class OrdersService {
               .execute()
         ).map((p) => [p.id, p]),
       );
+      // A fabric of the workshop: one of its own products (ADR-088).
+      const fabricIds = [
+        ...new Set(
+          input.lines.flatMap((l) =>
+            l.fabric?.productId ? [l.fabric.productId] : [],
+          ),
+        ),
+      ];
+      const fabrics = new Map(
+        (fabricIds.length === 0
+          ? []
+          : await trx
+              .selectFrom('app.products')
+              .select(['id', 'name'])
+              .where('organization_id', '=', organizationId)
+              .where('id', 'in', fabricIds)
+              .where('status', '=', 'active')
+              .where('kind', '=', 'product')
+              .where('system_role', 'is', null)
+              .execute()
+        ).map((p) => [p.id, p]),
+      );
+      const fabricOf = (index: number) => {
+        const { fabric } = input.lines[index]!;
+        if (!fabric) return {};
+        if (!fabric.productId) return { fabric };
+        const product = fabrics.get(fabric.productId);
+        if (!product)
+          throw invalid(
+            `lines.${index}.fabric.productId`,
+            'Tissu inconnu ou archivé.',
+          );
+        return { fabric: { ...fabric, name: fabric.name || product.name } };
+      };
       const free = await trx
         .selectFrom('app.products')
         .select(['unit'])
@@ -441,7 +536,7 @@ export class OrdersService {
             unitPrice: Math.round(line.agreedTotal! / line.quantity),
             lineTotal: line.agreedTotal!,
             note: line.note,
-            ...(line.fabric ? { fabric: line.fabric } : {}),
+            ...fabricOf(index),
           };
         const product = products.get(line.productId);
         if (!product || product.status !== 'active' || product.system_role)
@@ -482,9 +577,15 @@ export class OrdersService {
         Number(day.slice(0, 4)),
       );
       const number = `C-${day.slice(0, 4)}-${String(next).padStart(4, '0')}`;
-      const { id } = await trx
+      // The id first: the customer's link is derived from it.
+      const id = randomUUID();
+      await trx
         .insertInto('app.orders')
         .values({
+          id,
+          tracking_token_hash: alwaysTakesOrders(shop.trade)
+            ? sha256(trackingToken(input.clientOperationId, id))
+            : null,
           organization_id: organizationId,
           number,
           customer_id: input.customerId,
@@ -504,8 +605,7 @@ export class OrdersService {
           client_operation_id: input.clientOperationId,
           created_by: user.userId,
         })
-        .returning('id')
-        .executeTakeFirstOrThrow();
+        .execute();
       if (input.deposit)
         await trx
           .insertInto('app.order_payments')
@@ -656,6 +756,92 @@ export class OrdersService {
     return this.get(organizationId, id);
   }
 
+  /**
+   * The fabric of the workshop leaves its stock when it is cut, once; it
+   * comes back when the order returns to the measurements (ADR-088). A cut
+   * fabric does not come back from a cancelled order: the shop corrects
+   * the stock when it is still usable.
+   */
+  private async moveFabric(
+    trx: Executor,
+    organizationId: string,
+    user: AuthContext,
+    order: { id: string; number: string; lines: StoredOrderLine[] },
+    { out }: { out: boolean },
+  ): Promise<void> {
+    const moving = order.lines.filter(
+      ({ fabric }) =>
+        fabric?.productId && fabric.meters && Boolean(fabric.taken) !== out,
+    );
+    if (moving.length === 0) return;
+    const products = await trx
+      .selectFrom('app.products')
+      .select(['id', 'name', 'unit', 'track_stock', 'low_stock_threshold'])
+      .where('organization_id', '=', organizationId)
+      .where('id', 'in', [...new Set(moving.map((l) => l.fabric!.productId!))])
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    for (const product of products.filter((p) => p.track_stock)) {
+      const meters = round3(
+        moving
+          .filter((l) => l.fabric!.productId === product.id)
+          .reduce((sum, l) => sum + l.fabric!.meters!, 0),
+      );
+      const { left } = await trx
+        .selectFrom('app.stock_movements')
+        .select((eb) =>
+          eb.fn.coalesce(eb.fn.sum<string>('quantity'), sql`0`).as('left'),
+        )
+        .where('organization_id', '=', organizationId)
+        .where('product_id', '=', product.id)
+        .executeTakeFirstOrThrow();
+      const before = toNumber(left as string);
+      const quantity = out ? -meters : meters;
+      await trx
+        .insertInto('app.stock_movements')
+        .values({
+          organization_id: organizationId,
+          product_id: product.id,
+          kind: 'adjustment',
+          quantity,
+          reason: out
+            ? `Tissu coupé, commande ${order.number}`
+            : `Tissu rendu, commande ${order.number}`,
+          client_operation_id: randomUUID(),
+          created_by: user.userId,
+        })
+        .execute();
+      await this.alerts.stockChanged(trx, organizationId, [
+        {
+          productId: product.id,
+          name: product.name,
+          unit: product.unit,
+          threshold:
+            product.low_stock_threshold === null
+              ? null
+              : toNumber(product.low_stock_threshold),
+          before,
+          after: round3(before + quantity),
+        },
+      ]);
+    }
+    await trx
+      .updateTable('app.orders')
+      .set({
+        lines: JSON.stringify(
+          order.lines.map((line) =>
+            moving.includes(line)
+              ? { ...line, fabric: { ...line.fabric, taken: out } }
+              : line,
+          ),
+        ),
+      })
+      .where('organization_id', '=', organizationId)
+      .where('id', '=', order.id)
+      .execute();
+  }
+
   /** « Marquer Coupe, Couture, Prêt »: the steps of the workshop (ADR-087). */
   async setStep(
     tenant: TenantContext,
@@ -672,6 +858,9 @@ export class OrdersService {
       const from = workshopStepOf(order.status, order.workshop_step);
       // Touched twice: the same answer, one line in the history.
       if (from === input.step) return;
+      await this.moveFabric(trx, organizationId, user, order, {
+        out: input.step !== 'measures',
+      });
       await trx
         .updateTable('app.orders')
         .set(
@@ -871,6 +1060,8 @@ export class OrdersService {
       onRecorded: async (trx, saleId) => {
         const locked = await this.lock(trx, organizationId, id);
         if (!isOpenOrder(locked.status)) throw closed();
+        // Handed over without a stop at the cutting table.
+        await this.moveFabric(trx, organizationId, user, locked, { out: true });
         await trx
           .updateTable('app.orders')
           .set({

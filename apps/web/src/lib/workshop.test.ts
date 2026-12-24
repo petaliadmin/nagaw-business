@@ -76,5 +76,15 @@ describe('words of the workshop', () => {
     expect(say({ fitting: null, late: true })).toContain('plus de temps');
     expect(say({ remaining: 0 })).toContain('Tout est payé');
     expect(say({})).toContain('25000 F CFA');
+    expect(say({})).not.toContain('Suivez');
+    expect(
+      workshopMessage(
+        order,
+        'Atelier Fatou',
+        money,
+        today,
+        'https://x/suivi/1',
+      ),
+    ).toContain('Suivez votre tenue : https://x/suivi/1');
   });
 });

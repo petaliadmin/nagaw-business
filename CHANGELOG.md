@@ -5,6 +5,8 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 ## Non publié — branche `claude/metier-couture`
 
 - **L'application des ateliers de couture** (ADR-087) : dans Paramètres, « Mon application », choisissez « Couture ». Les tenues avancent de Mesures à Coupe, Couture et Prêt ; les mesures de chaque client restent d'une commande à l'autre ; l'essayage du jour et les retards se voient dès l'accueil ; le client est prévenu sur WhatsApp d'un toucher.
+- **Le client suit sa tenue** depuis un lien envoyé sur WhatsApp, sans compte.
+- **Photos** du modèle ou du tissu sur la commande ; **tissu de l'atelier** choisi dans le stock, qui baisse à la coupe et prévient s'il en manque ; **Imprimer** les commandes en cours.
 - **Prendre une commande** en quatre étapes : le client, ses mesures sur une silhouette, la tenue et la couleur du tissu, la date et l'avance.
 
 ## Non publié — branche `claude/metier-commerce`

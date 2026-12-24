@@ -73,6 +73,7 @@ export function WorkshopOrder({
   timeZone,
   countryCode,
   today,
+  trackingUrl,
   steps,
   children,
 }: {
@@ -86,6 +87,8 @@ export function WorkshopOrder({
   timeZone: string;
   countryCode: string;
   today: string;
+  /** The customer's own page, sent with the message; null: none. */
+  trackingUrl: string | null;
   /** The four arrows and their gold button. */
   steps: ReactNode;
   /** Hand over, fitting, deposit, cancel. */
@@ -184,6 +187,7 @@ export function WorkshopOrder({
               shopName,
               (value) => formatAmount(value, currency),
               today,
+              trackingUrl,
             ),
             person.phone,
             countryCode,
@@ -214,6 +218,14 @@ export function WorkshopOrder({
         <TradeNote tone="neutral" icon="cal">
           Essayage {fittingWords(fitting, today)}.
         </TradeNote>
+      )}
+      {open && trackingUrl && (
+        <a href={trackingUrl} target="_blank" rel="noopener noreferrer">
+          <TradeNote tone="success" icon="send">
+            {person.name || 'Le client'} peut suivre sa tenue : le lien part
+            avec « Prévenir ». Voir sa page.
+          </TradeNote>
+        </a>
       )}
       <section aria-labelledby="follow">
         <h2 id="follow" className="text-[1.0625rem] font-bold">

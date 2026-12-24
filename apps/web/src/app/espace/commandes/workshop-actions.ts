@@ -6,6 +6,8 @@ import {
   createOrderSchema,
   MEASURE_KEYS,
   parseAmount,
+  PRODUCT_PHOTO_MAX_BYTES,
+  PRODUCT_PHOTO_TYPES,
   setFittingSchema,
   workshopStepSchema,
   type CustomerDto,
@@ -40,6 +42,16 @@ async function shopOf(formData: FormData) {
   return {
     ok: true as const,
     currency: organization.defaultCurrency,
+    call: <T>(
+      options: Pick<
+        Parameters<typeof apiAsUser>[1],
+        'method' | 'path' | 'rawBody'
+      >,
+    ) =>
+      apiAsUser<T>(accessToken, {
+        ...options,
+        organizationId: organization.id,
+      }),
     post: <T>(path: string, body: unknown) =>
       apiAsUser<T>(accessToken, {
         method: 'POST',
@@ -203,6 +215,10 @@ export async function takeOutfitOrder(
           color: text(formData, 'fabricColor'),
           meters: meters === '' ? null : Number(meters.replace(',', '.')),
           fromCustomer: text(formData, 'fabricFrom') !== 'shop',
+          productId:
+            text(formData, 'fabricFrom') === 'shop'
+              ? text(formData, 'fabricProductId') || null
+              : null,
         },
       },
     ],
@@ -226,4 +242,51 @@ export async function takeOutfitOrder(
   const order = await shop.post<OrderDto>('/orders', parsed.data);
   if (!order.ok) return apiErrorState(order);
   redirect(`/espace/commandes/${order.data.id}`);
+}
+
+export async function addOrderPhoto(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const shop = await shopOf(formData);
+  if (!shop.ok) return shop.error;
+  const file = formData.get('photo');
+  if (!(file instanceof File) || file.size === 0)
+    return {
+      status: 'error',
+      message: 'Prenez ou choisissez d’abord une photo.',
+      fieldErrors: { photo: 'Aucune photo choisie.' },
+    };
+  if (
+    file.size > PRODUCT_PHOTO_MAX_BYTES ||
+    !(PRODUCT_PHOTO_TYPES as readonly string[]).includes(file.type)
+  )
+    return {
+      status: 'error',
+      message: 'Vérifiez la photo.',
+      fieldErrors: { photo: 'Photo trop lourde ou format non pris en charge.' },
+    };
+  const saved = await shop.call<OrderDto>({
+    method: 'POST',
+    path: `/orders/${encodeURIComponent(text(formData, 'orderId'))}/photos`,
+    rawBody: { data: file, contentType: file.type },
+  });
+  if (!saved.ok) return apiErrorState(saved);
+  refresh();
+  return { status: 'success', message: 'Photo enregistrée.' };
+}
+
+export async function removeOrderPhoto(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const shop = await shopOf(formData);
+  if (!shop.ok) return shop.error;
+  const removed = await shop.call<OrderDto>({
+    method: 'DELETE',
+    path: `/orders/${encodeURIComponent(text(formData, 'orderId'))}/photos/${encodeURIComponent(text(formData, 'photoId'))}`,
+  });
+  if (!removed.ok) return apiErrorState(removed);
+  refresh();
+  return { status: 'success', message: 'Photo retirée.' };
 }

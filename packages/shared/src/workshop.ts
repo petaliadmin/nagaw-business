@@ -164,9 +164,56 @@ export const fabricSchema = z
       .default(null),
     /** Brought by the customer, or from the workshop. */
     fromCustomer: z.boolean().default(true),
+    /** Taken from the stock of the workshop when it is cut (ADR-088). */
+    productId: uuid.nullable().default(null),
   })
-  .strict();
+  .strict()
+  .refine((f) => f.productId === null || !f.fromCustomer, {
+    path: ['productId'],
+    message: 'Un tissu du stock ne vient pas du client',
+  })
+  .refine((f) => f.productId === null || f.meters !== null, {
+    path: ['meters'],
+    message: 'Combien de mètres faut-il ?',
+  });
 export type FabricInput = z.infer<typeof fabricSchema>;
+
+/** A fabric as an order keeps it. */
+export type OrderFabric = Omit<FabricInput, 'productId'> & {
+  productId?: string | null;
+  /** It left the stock: it goes out once, and comes back once. */
+  taken?: boolean;
+};
+
+/** Photos of one order: the model, the fabric, the outfit (ADR-088). */
+export const ORDER_PHOTOS_MAX = 4;
+
+export interface OrderPhotoDto {
+  id: string;
+  addedAt: string;
+}
+
+/**
+ * What the customer sees with their link (ADR-088): their own outfit, and
+ * nothing of the shop's business. Whoever has the link can open it.
+ */
+export interface PublicOrderDto {
+  shopName: string;
+  /** International digits, for WhatsApp; null when the shop gave none. */
+  whatsapp: string | null;
+  number: string;
+  /** The first name only. */
+  firstName: string;
+  state: 'open' | 'delivered' | 'cancelled';
+  step: WorkshopStep | null;
+  outfits: { label: string; color: FabricColor | null }[];
+  dueOn: string;
+  fitting: FittingInput | null;
+  remaining: number;
+  currency: string;
+  /** Today at the shop, to say « Aujourd’hui », « Demain ». */
+  today: string;
+}
 
 export interface OrderEventDto {
   step: WorkshopStep;

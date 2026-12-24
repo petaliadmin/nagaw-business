@@ -11,7 +11,12 @@ import {
   jwtVerify,
   createLocalJWKSet,
 } from 'jose';
-import { handleCatalog, resetCatalog, seedCommerce } from './fake-catalog.mjs';
+import {
+  handleCatalog,
+  resetCatalog,
+  seedCommerce,
+  seedFabrics,
+} from './fake-catalog.mjs';
 import { handleDocuments, resetDocuments } from './fake-documents.mjs';
 import {
   handleNotifications,
@@ -25,6 +30,7 @@ import {
   resetSales,
   seedDebtor,
   seedWorkshop,
+  publicOrder,
   salesState,
 } from './fake-sales.mjs';
 import {
@@ -527,6 +533,7 @@ const server = createServer(async (req, res) => {
       offer: 'both',
       ordersEnabled: true,
     });
+    seedFabrics();
     seedWorkshop();
     return send(res, 200, { ok: true });
   }
@@ -571,6 +578,13 @@ const server = createServer(async (req, res) => {
   if (path === '/api/v1/plans' && req.method === 'GET')
     return send(res, 200, PLANS);
   // Announcements of the sign-in page (ADR-081): public.
+  const followed = /^\/api\/v1\/public\/orders\/([^/]+)$/.exec(path);
+  if (followed) {
+    const order = publicOrder(followed[1]);
+    return order
+      ? send(res, 200, order)
+      : apiError(res, 404, 'ORDER_NOT_FOUND', 'Commande introuvable.');
+  }
   if (path === '/api/v1/public/login-ads' && req.method === 'GET')
     return send(res, 200, {
       ads: state.loginAds

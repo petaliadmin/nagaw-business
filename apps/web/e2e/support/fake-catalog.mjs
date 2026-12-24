@@ -292,7 +292,7 @@ const REFERENCES = {
 
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 
-async function readRaw(req) {
+export async function readRaw(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   return Buffer.concat(chunks);
@@ -655,4 +655,53 @@ export async function handleCatalog(ctx) {
   }
   apiError(res, 404, 'NOT_FOUND', 'Introuvable.');
   return true;
+}
+
+/** The fabrics and the models of the workshop of the mock-ups (ADR-087). */
+export function seedFabrics() {
+  const [amount, water] = catalog.products;
+  const make = (n, name, over) => ({
+    ...water,
+    id: `dddddddd-0000-4000-8000-00000000020${n}`,
+    name,
+    categoryId: null,
+    purchasePrice: null,
+    taxRateId: null,
+    barcode: null,
+    clientOperationId: randomUUID(),
+    ...over,
+  });
+  const rolls = [
+    make(0, 'Bazin bleu', {
+      unit: 'metre',
+      salePrice: 3500,
+      lowStockThreshold: 5,
+    }),
+    make(1, 'Wax or et vert', {
+      unit: 'metre',
+      salePrice: 2500,
+      lowStockThreshold: 5,
+    }),
+  ];
+  const models = [
+    make(2, 'Grand boubou', {
+      unit: 'prestation',
+      kind: 'service',
+      trackStock: false,
+      lowStockThreshold: null,
+      salePrice: 45_000,
+    }),
+  ];
+  catalog = {
+    ...catalog,
+    products: [amount, ...rolls, ...models],
+    movements: rolls.map((product, i) => ({
+      ...catalog.movements[0],
+      id: randomUUID(),
+      productId: product.id,
+      quantity: [12, 4][i],
+      unitCost: null,
+      clientOperationId: product.clientOperationId,
+    })),
+  };
 }

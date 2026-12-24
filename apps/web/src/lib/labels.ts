@@ -69,6 +69,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'order.deposit_received': 'Avance de commande reçue',
   'order.status_changed': 'Étape de commande changée',
   'order.fitting_set': 'Essayage fixé',
+  'order.photo_added': 'Photo ajoutée à une commande',
+  'order.photo_removed': 'Photo retirée d’une commande',
   'order.delivered': 'Commande remise',
   'order.cancelled': 'Commande annulée',
   'order.storefront_received': 'Commande reçue de la vitrine',

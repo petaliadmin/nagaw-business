@@ -183,3 +183,100 @@ test('nothing is wider than a small phone', async ({ page }) => {
     ).toBeLessThanOrEqual(0);
   }
 });
+
+test('a fabric of the workshop says whether there is enough', async ({
+  page,
+}) => {
+  await page.goto('/espace/commandes/nouvelle');
+  const next = page.getByRole('button', { name: 'Continuer' });
+  // The page answers: it is ready to keep what is chosen.
+  await next.click();
+  await expect(page.getByText('Choisissez un client.')).toBeVisible();
+  await page.getByLabel('Client', { exact: true }).selectOption({ index: 1 });
+  await next.click();
+  await next.click();
+  await page.getByRole('button', { name: 'Grand boubou' }).click();
+  await expect(page.getByLabel('Prix de la tenue')).toHaveValue('45000');
+  await page.getByRole('button', { name: 'De l’atelier' }).click();
+  await page.getByRole('button', { name: /^Wax or et vert 4 m/ }).click();
+  await next.click();
+  await expect(
+    page.getByText('Dites combien de mètres il faut.'),
+  ).toBeVisible();
+  const meters = page.getByLabel('Mètres (facultatif)');
+  await meters.fill('5,5');
+  await expect(page.getByText(/Il manque 1,5 m/)).toBeVisible();
+  await meters.fill('3');
+  await expect(page.getByText(/Il y en a assez/)).toBeVisible();
+  await expectAccessible(page, 'commande, tissu de l’atelier');
+  await next.click();
+  await page.getByLabel('Promise pour le').fill(day(5));
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('list', { name: 'Tenues' })).toContainText(
+    /Wax or et vert.*3 m, de l’atelier/,
+  );
+});
+
+test('photos of the model stay with the order', async ({ page }) => {
+  await page.goto('/espace/commandes');
+  await shown(page, /Mme Sarr/).click();
+  await page.getByText('Photos (0)').click();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await page.getByLabel('Prendre ou choisir une photo').setInputFiles({
+    name: 'modele.png',
+    mimeType: 'image/png',
+    buffer: png,
+  });
+  await expect(
+    page.getByRole('img', { name: 'Aperçu de la photo' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Enregistrer la photo' }).click();
+  const photos = page.getByRole('list', { name: 'Photos de la commande' });
+  await expect(photos.getByRole('img')).toHaveCount(1);
+  await expect(page.getByText('Photos (1)')).toBeVisible();
+  await expectAccessible(page, 'photos de la commande');
+  await photos.getByRole('button', { name: /^Retirer/ }).click();
+  await expect(page.getByText('Photos (0)')).toBeVisible();
+});
+
+test('the customer follows the outfit without an account', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.goto('/espace/commandes');
+  await shown(page, /Mme Sarr/).click();
+  const link = page.getByRole('link', { name: /peut suivre sa tenue/ });
+  const path = new URL((await link.getAttribute('href'))!).pathname;
+  expect(path).toMatch(/^\/suivi\/[0-9a-f]{40}$/);
+  await expect(
+    page.getByRole('link', { name: 'Prévenir WhatsApp' }),
+  ).toHaveAttribute('href', new RegExp(encodeURIComponent(path)));
+  // Another phone, nobody signed in.
+  const visitor = await browser.newContext({
+    baseURL,
+    viewport: { width: 360, height: 740 },
+  });
+  const theirs = await visitor.newPage();
+  await theirs.goto(path);
+  await expect(
+    theirs.getByRole('heading', { level: 1, name: /votre tenue/ }),
+  ).toBeVisible();
+  await expect(
+    theirs
+      .getByRole('listitem')
+      .filter({ hasText: 'Votre tenue est en couture' }),
+  ).toHaveAttribute('aria-current', 'step');
+  await expect(theirs.getByText(/Essayage aujourd’hui à 16 h/)).toBeVisible();
+  await expect(theirs.locator('meta[name=robots]')).toHaveAttribute(
+    'content',
+    /noindex/,
+  );
+  await expectAccessible(theirs, 'suivi du client');
+  await theirs.goto(`/suivi/${'0'.repeat(40)}`);
+  await expect(theirs.getByText('votre tenue')).toHaveCount(0);
+  await visitor.close();
+});

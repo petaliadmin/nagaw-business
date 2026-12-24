@@ -63,7 +63,11 @@ export function fabricWords(line: OrderLineDto, detailed = false): string {
   return [
     name.charAt(0).toUpperCase() + name.slice(1),
     fabric.meters !== null && `${String(fabric.meters).replace('.', ',')} m`,
-    fabric.fromCustomer ? 'fourni par le client' : 'de l’atelier',
+    fabric.fromCustomer
+      ? 'fourni par le client'
+      : fabric.taken
+        ? 'sorti du stock'
+        : 'de l’atelier',
   ]
     .filter(Boolean)
     .join(', ');
@@ -91,6 +95,8 @@ export function workshopMessage(
   shopName: string,
   money: (value: number) => string,
   today: string,
+  /** The customer's own page (ADR-088). */
+  trackingUrl: string | null = null,
 ): string {
   const outfit = order.lines[0]?.label ?? 'tenue';
   const what =
@@ -106,6 +112,9 @@ export function workshopMessage(
     order.remaining > 0
       ? `Reste à payer : ${money(order.remaining)}.`
       : 'Tout est payé.',
+    trackingUrl && `Suivez votre tenue : ${trackingUrl}`,
     'Merci !',
-  ].join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
