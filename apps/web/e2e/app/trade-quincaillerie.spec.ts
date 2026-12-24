@@ -87,6 +87,7 @@ test('the quote accepted leaves in two trucks, then is paid', async ({
   page,
 }) => {
   await page.goto(QUOTE);
+  await expect(page.getByRole('button', { name: 'Il accepte' })).toBeVisible();
   await expectAccessible(page, 'devis Quincaillerie');
   await page.getByRole('button', { name: 'Il accepte' }).click();
   const sheet = page.getByRole('dialog', { name: 'Le client accepte' });
