@@ -4,6 +4,8 @@ import {
   roleHasPermission,
   WORKSHOP_STEPS,
   type OrderDto,
+  type SalonSettingsDto,
+  type StaffDto,
 } from '@nagaw/shared';
 import { Globe, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -13,6 +15,7 @@ import {
   WorkshopOrders,
   type OrdersView,
 } from '@/components/trade/couture/orders-page';
+import { SalonAgenda, type AgendaView } from '@/components/trade/salon/agenda';
 import { shopMoney } from '@/components/trade/shop-money';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +26,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { apiAsUser } from '@/lib/api/server';
 import { todayIn } from '@/lib/format';
 import { dueLabel, ORDER_STATUS_TONES, orderPerson } from '@/lib/orders';
+import { addDays, mondayOf, nowIn } from '@/lib/salon';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 
 export const metadata: Metadata = { title: 'Commandes — Nagaw Business' };
@@ -64,11 +68,68 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+/** A salon sees its orders as a day of appointments (ADR-089). */
+async function Agenda({
+  workspace: { organization, accessToken },
+  raw,
+}: {
+  workspace: NonNullable<Awaited<ReturnType<typeof requireReadyWorkspace>>>;
+  raw: Record<string, string | string[] | undefined>;
+}) {
+  const today = todayIn(organization.timezone);
+  const asked = typeof raw.jour === 'string' ? raw.jour : '';
+  const day =
+    /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(asked))
+      ? asked
+      : today;
+  const view: AgendaView =
+    raw.vue === 'semaine' || raw.vue === 'coiffeuse' ? raw.vue : 'jour';
+  const from = view === 'jour' ? day : mondayOf(day);
+  const to = view === 'jour' ? day : addDays(from, 6);
+  const api = <T,>(path: string) =>
+    apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+  const [orders, open, staff, settings] = await Promise.all([
+    api<OrderDto[]>(`/orders?state=all&from=${from}&to=${to}`),
+    api<OrderDto[]>('/orders?state=open'),
+    api<StaffDto[]>('/salon/staff'),
+    api<SalonSettingsDto>('/salon/settings'),
+  ]);
+  if (!orders.ok || !open.ok || !staff.ok || !settings.ok)
+    return (
+      <Alert tone="error">
+        Agenda indisponible :{' '}
+        {[orders, open, staff, settings]
+          .flatMap((result) => (result.ok ? [] : [result.message]))
+          .join(' ')}
+      </Alert>
+    );
+  return (
+    <SalonAgenda
+      view={view}
+      day={day}
+      staffId={typeof raw.coiffeuse === 'string' ? raw.coiffeuse : null}
+      today={today}
+      now={nowIn(organization.timezone)}
+      orders={orders.data}
+      open={open.data}
+      staff={staff.data}
+      settings={settings.data}
+      money={shopMoney(organization)}
+      canTake={
+        organization.ordersEnabled &&
+        roleHasPermission(organization.role, 'orders.manage')
+      }
+    />
+  );
+}
+
 async function Orders({ searchParams }: Props) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
   const { organization, accessToken } = workspace;
   const raw = await searchParams;
+  if (organization.trade === 'beaute')
+    return <Agenda workspace={workspace} raw={raw} />;
   const done = raw.vue === 'terminees';
   const orders = await apiAsUser<OrderDto[]>(accessToken, {
     path: `/orders?state=${done ? 'closed' : 'open'}`,

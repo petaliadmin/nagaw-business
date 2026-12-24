@@ -17,7 +17,7 @@ export function CustomerPage({
   timeZone,
   countryCode,
   canDocument,
-  workshop = false,
+  links = [],
   reminder,
   edit,
   action,
@@ -27,8 +27,8 @@ export function CustomerPage({
   timeZone: string;
   countryCode: string;
   canDocument: boolean;
-  /** A workshop: their measurements (ADR-087). */
-  workshop?: boolean;
+  /** What the trade keeps on this person: measurements, appointments. */
+  links?: { href: string; label: string }[];
   /** The message to send, when money is owed. */
   reminder: ReactNode;
   /** « Modifier le client », folded. */
@@ -52,7 +52,7 @@ export function CustomerPage({
           )}
         </div>
       </header>
-      {(c.phone || canDocument || workshop) && (
+      {(c.phone || canDocument || links.length > 0) && (
         <div className="-mx-[16px] flex gap-[6px] overflow-x-auto px-[16px] py-[4px] [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
           {c.phone && (
             <>
@@ -62,11 +62,11 @@ export function CustomerPage({
               <SaveContactButton person={c} countryCode={countryCode} />
             </>
           )}
-          {workshop && (
-            <ChipLink href={`/espace/mesures/${c.id}`} chosen={false}>
-              Mesures
+          {links.map(({ href, label }) => (
+            <ChipLink key={href} href={href} chosen={false}>
+              {label}
             </ChipLink>
-          )}
+          ))}
           {canDocument && (
             <>
               <ChipLink

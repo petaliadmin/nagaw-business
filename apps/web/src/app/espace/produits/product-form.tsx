@@ -2,6 +2,7 @@
 
 import {
   amountInputValue,
+  durationText,
   formatRate,
   type CategoryDto,
   type ProductDto,
@@ -27,6 +28,15 @@ const KINDS = [
   { value: 'service', label: 'Un service', icon: Wrench },
 ] as const;
 
+/** Half an hour to eight hours; an odd length stays listed as it is. */
+const DURATIONS = [
+  { value: '', label: 'Pas précisée' },
+  ...[15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480].map((value) => ({
+    value: String(value),
+    label: durationText(value),
+  })),
+];
+
 /** `F CFA`, `€`: the symbol shown next to amount fields. */
 export function currencySymbol(currency: string): string {
   return (
@@ -49,7 +59,10 @@ export function ProductForm({
   product,
   prefill,
   countStock = false,
+  timed = false,
 }: {
+  /** A salon: how long the service takes (ADR-089). */
+  timed?: boolean;
   offer: ShopOffer;
   /** Whether a new product counts its stock at first (ADR-067). */
   countsStockByDefault?: boolean;
@@ -269,6 +282,15 @@ export function ProductForm({
             inputMode="decimal"
             placeholder="0"
             error={errors.initialStock}
+          />
+        )}
+        {service && timed && (
+          <SelectField
+            label="Durée"
+            name="durationMinutes"
+            defaultValue={String(product?.durationMinutes ?? '')}
+            options={DURATIONS}
+            error={errors.durationMinutes}
           />
         )}
         {/* A new list of units: the choice starts again with the first. */}

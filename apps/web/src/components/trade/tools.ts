@@ -151,6 +151,68 @@ export function coutureTools(
   return tools.filter((tool) => tool !== false);
 }
 
+/**
+ * The tools of Beauté (ADR-089), in the order of its mock-up: the day
+ * first. « Fidélité » stands where the mock-up drew « Forfaits ».
+ */
+export function beauteTools(
+  role: Role,
+  shop: ShopDisplay,
+  counts: { appointments?: number; recalls?: number } = {},
+): TradeTool[] {
+  const can = (permission: Parameters<typeof roleHasPermission>[1]) =>
+    roleHasPermission(role, permission);
+  const goods = sellsGoods(shop.offer);
+  const tools: (TradeTool | false)[] = [
+    can('orders.read') && {
+      href: '/espace/commandes',
+      label: 'Agenda',
+      icon: 'cal',
+      badge: counts.appointments,
+      badgeLabel: 'aujourd’hui',
+    },
+    shop.offer !== 'products' && {
+      href: goods ? '/espace/produits?type=service' : '/espace/produits',
+      label: 'Prestations',
+      icon: 'scissors',
+    },
+    can('sales.create') && { href: '/caisse', label: 'Caisse', icon: 'till' },
+    showsSection(shop, 'customers') && {
+      href: '/espace/clients',
+      label: 'Clientes',
+      icon: 'people',
+    },
+    can('customers.read') && {
+      href: '/espace/rappels',
+      label: 'Rappels',
+      icon: 'bell',
+      badge: counts.recalls,
+      badgeLabel: 'à rappeler',
+    },
+    goods && {
+      href: '/espace/produits',
+      label: 'Produits',
+      icon: 'box',
+    },
+    can('customers.read') && {
+      href: '/espace/fidelite',
+      label: 'Fidélité',
+      icon: 'star',
+    },
+    can('orders.read') && {
+      href: '/espace/coiffeuses',
+      label: 'Équipe',
+      icon: 'clock',
+    },
+    can('treasury.read') && {
+      href: '/espace/tresorerie',
+      label: 'Argent',
+      icon: 'cash',
+    },
+  ];
+  return tools.filter((tool) => tool !== false);
+}
+
 /** Every tool of a shop: those of every day, then the others. */
 export function toolsOf(
   trade: ShopTrade,
@@ -161,21 +223,31 @@ export function toolsOf(
     credit?: number;
     orders?: number;
     fittings?: number;
+    appointments?: number;
+    recalls?: number;
   } = {},
 ): { main: TradeTool[]; more: TradeTool[] } {
-  if (trade !== 'couture')
+  if (trade !== 'couture' && trade !== 'beaute')
     return {
       main: commerceTools(role, shop, counts),
       more: moreTools(role, shop),
     };
-  const main = coutureTools(role, shop, counts);
+  const main =
+    trade === 'beaute'
+      ? beauteTools(role, shop, counts)
+      : coutureTools(role, shop, counts);
+  // The team of the salon needs no account; those who have one are here.
+  const renamed: Record<string, string> =
+    trade === 'beaute' ? { '/espace/equipe': 'Accès' } : {};
   const known = new Set(main.map((tool) => tool.href));
   return {
     main,
     more: [
       ...commerceTools(role, shop, { credit: counts.credit }),
       ...moreTools(role, shop),
-    ].filter((tool) => !known.has(tool.href)),
+    ]
+      .filter((tool) => !known.has(tool.href))
+      .map((tool) => ({ ...tool, label: renamed[tool.href] ?? tool.label })),
   };
 }
 

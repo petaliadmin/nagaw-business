@@ -3,6 +3,7 @@ import {
   sellsGoods,
   showsSection,
   type CustomerDto,
+  type CustomerVisitsDto,
   type MeDto,
   type OrderDto,
   type OrdersSummaryDto,
@@ -20,14 +21,22 @@ import { Alert } from '@/components/ui/alert';
 import { apiAsUser } from '@/lib/api/server';
 import { todayIn } from '@/lib/format';
 import { formatQuantity } from '@/lib/catalog/labels';
+import { currentAppointment, nowIn } from '@/lib/salon';
 import { TRADE_NAMES } from '@/lib/shop/trades';
 import { WorkshopToday } from './couture/today';
+import { SalonToday } from './salon/today';
 import { Launcher } from './launcher';
 import { tradeMoney } from './money';
 import { ActionBar, TRADE_ACTION, TradeRow, TradeTag } from './parts';
 import { toolsOf } from './tools';
 import { TradeIcon } from './trade-icon';
 import { TradePattern } from './trade-pattern';
+
+/** The drawing of the trades that are open. */
+const ART: Partial<Record<ShopTrade, keyof typeof TRADE_ART>> = {
+  couture: 'tailoring',
+  beaute: 'beauty',
+};
 
 /** The shop front: its name, what it does, and the drawing of its trade. */
 function ShopFront({
@@ -49,7 +58,7 @@ function ShopFront({
         />
         <div className="absolute top-[20px] right-[18px] flex h-[138px] w-[124px] items-center justify-center bg-trade [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]">
           <svg aria-hidden width="82" height="82" viewBox="0 0 100 100">
-            {trade === 'couture' ? TRADE_ART.tailoring : TRADE_ART.commerce}
+            {TRADE_ART[ART[trade] ?? 'commerce']}
           </svg>
         </div>
         <div className="absolute inset-y-0 left-[20px] flex w-[calc(100%-164px)] max-w-[620px] flex-col justify-center gap-[8px] min-[390px]:w-[calc(100%-162px)]">
@@ -170,22 +179,33 @@ export async function TradeHome({
   const api = <T,>(path: string) =>
     apiAsUser<T>(accessToken, { path, organizationId: organization.id });
   const workshop = trade === 'couture';
+  const salon = trade === 'beaute';
+  const canReadOrders = roleHasPermission(role, 'orders.read');
+  const today = todayIn(organization.timezone);
   const canOrder = roleHasPermission(role, 'orders.manage');
-  const [stock, debtors, orders, alerts, outfits] = await Promise.all([
-    sellsGoods(organization.offer)
-      ? api<StockSummaryDto>('/stock/summary')
-      : null,
-    canReadCustomers && showsSection(organization, 'credit')
-      ? api<CustomerDto[]>('/customers?owing=true')
-      : null,
-    organization.ordersEnabled && roleHasPermission(role, 'orders.read')
-      ? api<OrdersSummaryDto>('/orders/summary')
-      : null,
-    api<{ unread: number }>('/notifications/unread-count'),
-    workshop && roleHasPermission(role, 'orders.read')
-      ? api<OrderDto[]>('/orders?state=open')
-      : null,
-  ]);
+  const [stock, debtors, orders, alerts, outfits, visits, recalls] =
+    await Promise.all([
+      sellsGoods(organization.offer)
+        ? api<StockSummaryDto>('/stock/summary')
+        : null,
+      canReadCustomers && showsSection(organization, 'credit')
+        ? api<CustomerDto[]>('/customers?owing=true')
+        : null,
+      organization.ordersEnabled && roleHasPermission(role, 'orders.read')
+        ? api<OrdersSummaryDto>('/orders/summary')
+        : null,
+      api<{ unread: number }>('/notifications/unread-count'),
+      workshop && canReadOrders ? api<OrderDto[]>('/orders?state=open') : null,
+      salon && canReadOrders
+        ? api<OrderDto[]>(`/orders?state=all&from=${today}&to=${today}`)
+        : null,
+      salon && canReadCustomers
+        ? api<CustomerVisitsDto[]>('/salon/recalls')
+        : null,
+    ]);
+  const appointments = visits?.ok
+    ? visits.data.filter((o) => o.salonStep && o.salonStep !== 'paid')
+    : [];
   const owing = (debtors?.ok ? debtors.data : [])
     .filter((person) => person.balance > 0)
     .sort((a, b) => b.balance - a.balance);
@@ -210,19 +230,22 @@ export async function TradeHome({
     credit: owing.length,
     orders: orders?.ok ? orders.data.open + orders.data.toConfirm : undefined,
     fittings: orders?.ok ? orders.data.fittingsNow : undefined,
+    appointments: appointments.length,
+    recalls: recalls?.ok ? recalls.data.length : undefined,
   });
   // The gold button of the trade, for those who may touch it.
-  const action = workshop
-    ? canOrder && {
-        href: '/espace/commandes/nouvelle',
-        icon: 'plus' as const,
-        label: 'Prendre une commande',
-      }
-    : canSell && {
-        href: '/caisse',
-        icon: 'till' as const,
-        label: 'Vendre',
-      };
+  const action =
+    workshop || salon
+      ? canOrder && {
+          href: '/espace/commandes/nouvelle',
+          icon: 'plus' as const,
+          label: salon ? 'Prendre un rendez-vous' : 'Prendre une commande',
+        }
+      : canSell && {
+          href: '/caisse',
+          icon: 'till' as const,
+          label: 'Vendre',
+        };
 
   return (
     // One block: the frame of a page spaces its blocks.
@@ -270,10 +293,26 @@ export async function TradeHome({
               Commandes indisponibles : {outfits.message}
             </Alert>
           )}
-          {workshop ? (
+          {visits && !visits.ok && (
+            <Alert tone="error">Agenda indisponible : {visits.message}</Alert>
+          )}
+          {recalls && !recalls.ok && (
+            <Alert tone="error">
+              Rappels indisponibles : {recalls.message}
+            </Alert>
+          )}
+          {salon ? (
+            <SalonToday
+              next={currentAppointment(
+                appointments,
+                nowIn(organization.timezone),
+              )}
+              recalls={recalls?.ok ? recalls.data.length : 0}
+            />
+          ) : workshop ? (
             <WorkshopToday
               orders={outfits?.ok ? outfits.data : []}
-              today={todayIn(organization.timezone)}
+              today={today}
               currency={currency}
             />
           ) : (

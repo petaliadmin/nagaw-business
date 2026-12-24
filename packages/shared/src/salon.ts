@@ -76,6 +76,12 @@ export const hoursText = (value: string): string => {
   return `${Number(hours)} h${minutes === '00' ? '' : ` ${minutes}`}`;
 };
 
+/** « 3 h », « 1 h 30 », « 45 min ». */
+export const durationText = (minutes: number): string =>
+  minutes < 60
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`;
+
 /** Two appointments that touch (one ends when the other starts) do not. */
 export const overlaps = (
   a: { start: number; minutes: number },

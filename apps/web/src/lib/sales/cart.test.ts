@@ -25,6 +25,7 @@ const rice: ProductDto = {
   barcode: null,
   trackStock: true,
   lowStockThreshold: null,
+  durationMinutes: null,
   stockQuantity: 100,
   stockLevel: 'ok',
   status: 'active',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FULL_DISPLAY } from '@/components/shell/navigation';
 import {
   barTools,
+  beauteTools,
   commerceTools,
   coutureTools,
   moreTools,
@@ -83,5 +84,40 @@ describe('tools of Couture (ADR-087)', () => {
     expect(tools.find((t) => t.label === 'Modèles')?.href).toBe(
       '/espace/produits',
     );
+  });
+});
+
+describe('tools of Beauté (ADR-089)', () => {
+  it('shows the owner the nine tools, the agenda first', () => {
+    expect(
+      labels(beauteTools('owner', { ...FULL_DISPLAY, ordersEnabled: true })),
+    ).toEqual([
+      'Agenda',
+      'Prestations',
+      'Caisse',
+      'Clientes',
+      'Rappels',
+      'Produits',
+      'Fidélité',
+      'Équipe',
+      'Argent',
+    ]);
+  });
+
+  it('calls « Accès » the accounts, the team being those who serve', () => {
+    const { main, more } = toolsOf('beaute', 'owner', {
+      ...FULL_DISPLAY,
+      ordersEnabled: true,
+    });
+    const all = [...main, ...more];
+    expect(all.filter((tool) => tool.label === 'Équipe')).toHaveLength(1);
+    expect(all.find((tool) => tool.href === '/espace/equipe')?.label).toBe(
+      'Accès',
+    );
+    expect(new Set(all.map((tool) => tool.href)).size).toBe(all.length);
+  });
+
+  it('keeps the money away from a seller', () => {
+    expect(labels(beauteTools('member', FULL_DISPLAY))).not.toContain('Argent');
   });
 });

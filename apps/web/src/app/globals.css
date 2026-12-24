@@ -333,12 +333,22 @@ body {
   --trade-dots: #f26db0;
 }
 
-/* Each trade draws its own pattern: dots, or a seam in zigzag. */
+.metier[data-metier='beaute'] {
+  --trade: #7a3ca3;
+  --trade-link: #7a3ca3;
+  --trade-tile: #eee6f3;
+  --trade-card: #f3edf7;
+  --trade-dots: #b98ae0;
+}
+
+/* Each trade draws its own pattern: dots, a seam in zigzag, stars. */
 .trade-zigzag,
-.metier[data-metier='couture'] .trade-dots {
+.trade-stars,
+.metier:is([data-metier='couture'], [data-metier='beaute']) .trade-dots {
   display: none;
 }
-.metier[data-metier='couture'] .trade-zigzag {
+.metier[data-metier='couture'] .trade-zigzag,
+.metier[data-metier='beaute'] .trade-stars {
   display: inline;
 }
 

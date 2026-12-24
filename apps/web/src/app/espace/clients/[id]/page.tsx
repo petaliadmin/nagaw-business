@@ -76,7 +76,18 @@ async function Customer({ params }: PageProps<'/espace/clients/[id]'>) {
         timeZone={organization.timezone}
         countryCode={organization.phoneCountryCode}
         canDocument={canDocument}
-        workshop={organization.trade === 'couture'}
+        links={
+          organization.trade === 'couture'
+            ? [{ href: `/espace/mesures/${c.id}`, label: 'Mesures' }]
+            : organization.trade === 'beaute' && canManage
+              ? [
+                  {
+                    href: `/espace/commandes/nouvelle?client=${c.id}`,
+                    label: 'Rendez-vous',
+                  },
+                ]
+              : []
+        }
         reminder={reminder}
         edit={
           canManage && (

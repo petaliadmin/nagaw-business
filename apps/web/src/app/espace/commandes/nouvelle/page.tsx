@@ -2,16 +2,21 @@ import {
   roleHasPermission,
   type CustomerDto,
   type MeasuredCustomerDto,
+  type CustomerVisitsDto,
   type ProductDto,
+  type SalonSettingsDto,
+  type StaffDto,
 } from '@nagaw/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { TakeOutfitOrder } from '@/components/trade/couture/take-order';
+import { TakeAppointment } from '@/components/trade/salon/take-appointment';
 import { Alert } from '@/components/ui/alert';
 import { PageFallback } from '@/components/ui/page-fallback';
 import { PageHeader } from '@/components/ui/page-header';
 import { apiAsUser } from '@/lib/api/server';
 import { todayIn } from '@/lib/format';
+import { nowIn, salonOffer } from '@/lib/salon';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 import { OrderForm } from '../order-form';
 
@@ -88,6 +93,66 @@ async function NewOrder({
             left: trackStock ? stockQuantity : null,
           }))}
         customerId={people.data.find((c) => c.id === client)?.id}
+      />
+    );
+  }
+  // A salon notes an hour, with someone (ADR-089).
+  if (organization.trade === 'beaute') {
+    const api = <T,>(path: string) =>
+      apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+    const raw = await searchParams;
+    const one = (name: string) => {
+      const value = raw[name];
+      return typeof value === 'string' ? value : '';
+    };
+    const [people, services, goods, staff, settings] = await Promise.all([
+      api<CustomerDto[]>('/customers'),
+      api<ProductDto[]>('/products?kind=service&limit=100'),
+      api<ProductDto[]>('/products?kind=product&limit=100'),
+      api<StaffDto[]>('/salon/staff'),
+      api<SalonSettingsDto>('/salon/settings'),
+    ]);
+    if (!people.ok || !services.ok || !goods.ok || !staff.ok || !settings.ok)
+      return (
+        <Alert tone="error">
+          Formulaire indisponible :{' '}
+          {[people, services, goods, staff, settings]
+            .flatMap((result) => (result.ok ? [] : [result.message]))
+            .join(' ')}
+        </Alert>
+      );
+    const today = todayIn(organization.timezone);
+    const customer = people.data.find((c) => c.id === one('client'));
+    const visits = customer
+      ? await api<CustomerVisitsDto>(`/salon/customers/${customer.id}`)
+      : null;
+    const team = staff.data.filter((person) => person.status === 'active');
+    const day = one('jour');
+    return (
+      <TakeAppointment
+        organizationId={organization.id}
+        currency={organization.defaultCurrency}
+        today={today}
+        now={nowIn(organization.timezone)}
+        customers={people.data.map(({ id, name, phone }) => ({
+          id,
+          name,
+          phone,
+        }))}
+        offers={[...services.data, ...goods.data].map(salonOffer)}
+        staff={team.map(({ id, name }) => ({ id, name }))}
+        settings={settings.data}
+        preset={{
+          customerId: customer?.id,
+          day: /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= today ? day : today,
+          time: /^([01]\d|2[0-3]):[0-5]\d$/.test(one('heure'))
+            ? one('heure')
+            : '',
+          staffId:
+            team.find((person) => person.id === one('coiffeuse'))?.id ??
+            (team.length === 1 ? team[0]!.id : ''),
+          lastShade: visits?.ok ? visits.data.lastShade : null,
+        }}
       />
     );
   }

@@ -131,11 +131,13 @@ export function DeliverForm({
   order,
   currency,
   canCredit,
+  submitLabel = 'Remettre au client',
 }: {
   organizationId: string;
   order: OrderDto;
   currency: string;
   canCredit: boolean;
+  submitLabel?: string;
 }) {
   const [state, action, pending] = useActionState(
     deliverOrder,
@@ -209,7 +211,7 @@ export function DeliverForm({
         </p>
       )}
       <SubmitButton variant="sell" pendingLabel="Enregistrement…">
-        Remettre au client
+        {submitLabel}
       </SubmitButton>
     </ActionForm>
   );

@@ -2,6 +2,12 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-beaute`
+
+- **L'application des salons** (ADR-089) : dans Paramètres, « Mon application », choisissez « Beauté ». L'agenda du jour montre chaque coiffeuse, ses rendez-vous et ses heures libres ; une même personne n'est jamais prise deux fois à la même heure.
+- **Du fauteuil au paiement** : elle arrive, on commence, on encaisse ; la part de la coiffeuse est calculée, le prochain passage est proposé sur WhatsApp.
+- **Rappels** des clientes de demain et de celles qui tardent à revenir ; **carte de fidélité** à étoiles, depuis les visites déjà payées ; **teinte** retrouvée à la visite suivante ; **parts de l'équipe** par jour ou par mois.
+
 ## Non publié — branche `claude/metier-couture`
 
 - **L'application des ateliers de couture** (ADR-087) : dans Paramètres, « Mon application », choisissez « Couture ». Les tenues avancent de Mesures à Coupe, Couture et Prêt ; les mesures de chaque client restent d'une commande à l'autre ; l'essayage du jour et les retards se voient dès l'accueil ; le client est prévenu sur WhatsApp d'un toucher.

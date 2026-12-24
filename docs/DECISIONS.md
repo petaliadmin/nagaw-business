@@ -1212,3 +1212,19 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - **Imprimer** : les quatre colonnes, par l'impression du navigateur.
 - **Conséquences** : appliquer `20261224110000_order_photos` avant de déployer l'API. Les commandes prises avant n'ont pas de lien.
 - **Reporté** : couturier attribué à une tenue et prix par couturier, à voir avec les commissions de Beauté.
+
+## ADR-089 — Beauté : l'agenda par-dessus les commandes
+
+- **Statut** : **Proposée**, branche `claude/metier-beaute` (demande du propriétaire du 2026-12-24, maquettes « Beauté 1 » à « Beauté 4 » et planche de composants).
+- **Contexte** : un salon vit d'heures prises, de coiffeuses payées en partie à la prestation, et de clientes à faire revenir. Les commandes (ADR-072) portent déjà une cliente, une date, une heure, une avance et un ticket.
+- **Options** : (a) des tables de rendez-vous avec leurs paiements : le même argent compté à deux endroits ; (b) **un rendez-vous est une commande** avec une heure, une durée et une personne ; (c) un agenda externe : ni argent, ni parts, ni habitudes.
+- **Décision** : (b).
+  - **Étapes** Prévu, Arrivée, En cours, Payé : lues du statut existant et de `orders.arrived_at`. « Payé » vient de l'encaissement, jamais d'un toucher.
+  - **Équipe** (`app.staff`) : celles qui servent, sans compte ni téléphone. Quelqu'un qui part est archivé, ses rendez-vous gardent son nom. Les comptes de l'application s'appellent « Accès » dans ce métier.
+  - **Une personne ne sert pas deux clientes à la même heure** : vérifié par l'API sous verrou de la personne (`SLOT_TAKEN`). Sans coiffeuse choisie, rien n'est bloqué. L'écran grise les heures prises, l'API a le dernier mot.
+  - **Part** : en points de base sur les prestations, jamais sur les produits vendus ; figée à l'encaissement (`commission_*`). La lire demande `treasury.read` ; un vendeur ne la voit nulle part. Une vente annulée ne rapporte rien.
+  - **Visites** : les jours d'achat déjà enregistrés, à la caisse ou sur rendez-vous. Aucun compteur à tenir. Après trois visites, le rythme propre à la cliente remplace celui du salon ; dépassé et sans rendez-vous à venir, elle apparaît dans « Rappels ». La carte de fidélité se lit des mêmes visites.
+  - **Prochain passage** : proposé dans un message WhatsApp que la boutique envoie elle-même ; rien n'est réservé avant l'accord de la cliente.
+  - Horaires, semaines avant rappel et carte : réglés par le salon (`app.salon_settings`). Durée d'une prestation dans sa fiche (`products.duration_minutes`), teinte dans la ligne de commande.
+- **Conséquences** : appliquer `20261224120000_salon` (uniquement des ajouts) **avant** de déployer l'API. L'outil « Forfaits » de la maquette est remplacé par « Fidélité ».
+- **Reporté** : forfaits payés d'avance (de l'argent dû en prestations, donc une dette à comptabiliser), rendez-vous pris par la cliente depuis la vitrine, jours de repos de chacune, versement d'une part en un toucher (aujourd'hui, une dépense).

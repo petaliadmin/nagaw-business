@@ -34,6 +34,19 @@ export async function openCouture() {
   await fetch(`${BACKEND}/__test/couture`);
 }
 
+/** Turns Awa's shop into the salon of the mock-ups (ADR-089). */
+export async function openBeaute(context: BrowserContext, baseURL: string) {
+  await fetch(`${BACKEND}/__test/beaute`);
+  // The first shop is the first by name: this one is no longer.
+  await context.addCookies([
+    {
+      name: 'nagaw_org',
+      value: '11111111-1111-4111-8111-111111111111',
+      url: baseURL,
+    },
+  ]);
+}
+
 /** Turns Awa's shop into the general shop of the mock-ups (ADR-085). */
 export async function openCommerce() {
   await fetch(`${BACKEND}/__test/commerce`);

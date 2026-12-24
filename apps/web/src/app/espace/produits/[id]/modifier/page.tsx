@@ -73,6 +73,7 @@ async function EditProduct({
       )}
       <Card>
         <ProductForm
+          timed={organization.trade === 'beaute'}
           offer={organization.offer}
           organizationId={organization.id}
           currency={organization.defaultCurrency}
