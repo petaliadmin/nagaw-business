@@ -55,7 +55,7 @@ import { Checkout, type SaleDraft } from './checkout';
 import { LocalTicketView } from './local-ticket';
 import { TradeTicket } from './trade-ticket';
 import { TRADE_ACTION } from '@/components/trade/parts';
-import { BAR_TOOLS, commerceTools } from '@/components/trade/tools';
+import { barTools, toolsOf } from '@/components/trade/tools';
 import { TradeBar, TradeDesktopBar } from '@/components/trade/trade-bar';
 import { tradeClass } from '@/components/trade/trade-class';
 import { TradeIcon } from '@/components/trade/trade-icon';
@@ -1011,14 +1011,12 @@ export function CaisseApp() {
 
   // A shop that chose its trade has the caisse made for it (ADR-085).
   if (snapshot.shop.trade && role) {
-    const tools = commerceTools(role, {
+    const { main } = toolsOf(snapshot.shop.trade, role, {
       offer: snapshot.shop.offer ?? 'both',
       hiddenSections: snapshot.shop.hiddenSections ?? [],
       countsStockByDefault: true,
     });
-    const links = BAR_TOOLS.flatMap(
-      (href) => tools.find((tool) => tool.href === href) ?? [],
-    );
+    const links = barTools(main);
     const toProducts = () => {
       backToSell.current = true;
       setView('sell');

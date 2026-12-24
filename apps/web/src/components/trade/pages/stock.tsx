@@ -25,9 +25,17 @@ import { ProductArt } from '../product-art';
 import { TradeSearch } from '../search-field';
 import { TradeIcon } from '../trade-icon';
 
-function Left({ product }: { product: ProductDto }) {
+function Left({
+  product,
+  workshop,
+}: {
+  product: ProductDto;
+  workshop: boolean;
+}) {
   if (product.kind === 'service')
-    return <TradeTag tone="neutral">Service</TradeTag>;
+    return (
+      <TradeTag tone="neutral">{workshop ? 'Modèle' : 'Service'}</TradeTag>
+    );
   if (!product.trackStock) return null;
   if (product.stockLevel === 'out')
     return <TradeTag tone="danger">Épuisé</TradeTag>;
@@ -41,6 +49,7 @@ function Left({ product }: { product: ProductDto }) {
 
 /** « Stock » of a trade (ADR-085): what there is, seen before it is read. */
 export function StockPage({
+  workshop = false,
   offer,
   currency,
   canManage,
@@ -52,6 +61,8 @@ export function StockPage({
   filters,
   hrefWith,
 }: {
+  /** Fabrics and models, in the words of a workshop (ADR-087). */
+  workshop?: boolean;
   offer: ShopOffer;
   currency: string;
   canManage: boolean;
@@ -67,7 +78,13 @@ export function StockPage({
   const chosen = (key: string) => filters.get(key) ?? '';
   const goods = sellsGoods(offer);
   // « un produit ou un service » does not hold on a phone.
-  const shortNoun = offer === 'both' ? 'produit' : CATALOG_NOUNS[offer];
+  const shortNoun = workshop
+    ? goods && chosen('type') !== 'service'
+      ? 'tissu'
+      : 'modèle'
+    : offer === 'both'
+      ? 'produit'
+      : CATALOG_NOUNS[offer];
   /** A second touch on a chosen filter removes it. */
   const chip = (key: string, value: string, label: string) => (
     <ChipLink
@@ -81,7 +98,15 @@ export function StockPage({
   const filtered = [...filters.keys()].length > 0;
   return (
     <div className="flex flex-col gap-[14px]">
-      <TradePageTitle>{goods ? 'Stock' : 'Services'}</TradePageTitle>
+      <TradePageTitle>
+        {workshop
+          ? goods && chosen('type') !== 'service'
+            ? 'Tissus'
+            : 'Modèles'
+          : goods
+            ? 'Stock'
+            : 'Services'}
+      </TradePageTitle>
       <TradeSearch
         action="/espace/produits"
         label="Chercher un produit par nom ou code-barres"
@@ -103,7 +128,8 @@ export function StockPage({
         </ChipLink>
         {goods && chip('stock', 'low', 'À racheter')}
         {goods && chip('stock', 'out', 'Épuisés')}
-        {offer === 'both' && chip('type', 'service', 'Services')}
+        {offer === 'both' &&
+          chip('type', 'service', workshop ? 'Modèles' : 'Services')}
         {categories.map((category) =>
           chip('categorie', category.id, category.name),
         )}
@@ -145,7 +171,7 @@ export function StockPage({
                       : tradeMoney(product.salePrice, currency)
                   }
                 >
-                  <Left product={product} />
+                  <Left product={product} workshop={workshop} />
                 </TradeRow>
               </Link>
             </li>

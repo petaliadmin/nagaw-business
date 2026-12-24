@@ -325,6 +325,23 @@ body {
   --trade-dots: #6f97ff;
 }
 
+.metier[data-metier='couture'] {
+  --trade: #c6347f;
+  --trade-link: #b02a6e;
+  --trade-tile: #f8e5ee;
+  --trade-card: #f9ebf2;
+  --trade-dots: #f26db0;
+}
+
+/* Each trade draws its own pattern: dots, or a seam in zigzag. */
+.trade-zigzag,
+.metier[data-metier='couture'] .trade-dots {
+  display: none;
+}
+.metier[data-metier='couture'] .trade-zigzag {
+  display: inline;
+}
+
 .metier .on-night :focus-visible {
   outline-color: var(--gold);
 }

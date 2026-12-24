@@ -8,7 +8,7 @@ import type { TradeTool } from './tools';
 const plain = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-/** One tool: the first one, the till, is the black one. */
+/** One tool: the first of the trade is the black one. */
 function Tile({ tool, first }: { tool: TradeTool; first: boolean }) {
   return (
     <Link
@@ -37,13 +37,22 @@ function Tile({ tool, first }: { tool: TradeTool; first: boolean }) {
   );
 }
 
-function Tiles({ tools, label }: { tools: TradeTool[]; label: string }) {
+function Tiles({
+  tools,
+  label,
+  first,
+}: {
+  tools: TradeTool[];
+  label: string;
+  /** Address of the first tool of the trade. */
+  first?: string;
+}) {
   return (
     <nav aria-label={label}>
       <ul className="grid grid-cols-3 gap-[10px] md:grid-cols-5 xl:grid-cols-9">
         {tools.map((tool) => (
           <li key={tool.href}>
-            <Tile tool={tool} first={tool.href === '/caisse'} />
+            <Tile tool={tool} first={tool.href === first} />
           </li>
         ))}
       </ul>
@@ -97,7 +106,13 @@ export function Launcher({
       </form>
       {found ? (
         <>
-          {found.length > 0 && <Tiles tools={found} label="Outils trouvés" />}
+          {found.length > 0 && (
+            <Tiles
+              tools={found}
+              label="Outils trouvés"
+              first={tools[0]?.href}
+            />
+          )}
           {query.trim() === initialQuery ? (
             results
           ) : (
@@ -111,7 +126,7 @@ export function Launcher({
         </>
       ) : (
         <>
-          <Tiles tools={tools} label="Outils" />
+          <Tiles tools={tools} label="Outils" first={tools[0]?.href} />
           {children}
           <h2 className="metier-title mt-[10px] text-[1.5rem]">Aussi</h2>
           <Tiles tools={more} label="Autres outils" />

@@ -2,12 +2,18 @@ import {
   formatAmount,
   ORDER_STATUS_LABELS,
   roleHasPermission,
+  WORKSHOP_STEPS,
   type OrderDto,
 } from '@nagaw/shared';
 import { Globe, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import {
+  WorkshopOrders,
+  type OrdersView,
+} from '@/components/trade/couture/orders-page';
+import { shopMoney } from '@/components/trade/shop-money';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button-link';
@@ -62,7 +68,8 @@ async function Orders({ searchParams }: Props) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
   const { organization, accessToken } = workspace;
-  const done = (await searchParams).vue === 'terminees';
+  const raw = await searchParams;
+  const done = raw.vue === 'terminees';
   const orders = await apiAsUser<OrderDto[]>(accessToken, {
     path: `/orders?state=${done ? 'closed' : 'open'}`,
     organizationId: organization.id,
@@ -74,6 +81,24 @@ async function Orders({ searchParams }: Props) {
   const canTake =
     organization.ordersEnabled &&
     roleHasPermission(organization.role, 'orders.manage');
+  // A workshop has its own screen (ADR-087).
+  if (organization.trade === 'couture' && orders.ok) {
+    const view: OrdersView = done
+      ? 'terminees'
+      : raw.vue === 'essayages'
+        ? 'essayages'
+        : 'atelier';
+    return (
+      <WorkshopOrders
+        view={view}
+        orders={orders.data}
+        step={WORKSHOP_STEPS.find((step) => step === raw.etape) ?? null}
+        today={today}
+        money={shopMoney(organization)}
+        canTake={canTake}
+      />
+    );
+  }
   const groups = orders.ok
     ? done
       ? [{ title: 'Remises et annulées', rows: orders.data }]

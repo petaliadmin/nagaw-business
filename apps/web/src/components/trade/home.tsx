@@ -4,6 +4,7 @@ import {
   showsSection,
   type CustomerDto,
   type MeDto,
+  type OrderDto,
   type OrdersSummaryDto,
   type OrganizationWithRoleDto,
   type ProductDto,
@@ -17,12 +18,14 @@ import { Account } from '@/components/shell/account';
 import { ShopSwitcher } from '@/components/shell/shop-switcher';
 import { Alert } from '@/components/ui/alert';
 import { apiAsUser } from '@/lib/api/server';
+import { todayIn } from '@/lib/format';
 import { formatQuantity } from '@/lib/catalog/labels';
 import { TRADE_NAMES } from '@/lib/shop/trades';
+import { WorkshopToday } from './couture/today';
 import { Launcher } from './launcher';
 import { tradeMoney } from './money';
 import { ActionBar, TRADE_ACTION, TradeRow, TradeTag } from './parts';
-import { commerceTools, moreTools } from './tools';
+import { toolsOf } from './tools';
 import { TradeIcon } from './trade-icon';
 import { TradePattern } from './trade-pattern';
 
@@ -46,7 +49,7 @@ function ShopFront({
         />
         <div className="absolute top-[20px] right-[18px] flex h-[138px] w-[124px] items-center justify-center bg-trade [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]">
           <svg aria-hidden width="82" height="82" viewBox="0 0 100 100">
-            {trade === 'commerce' && TRADE_ART.commerce}
+            {trade === 'couture' ? TRADE_ART.tailoring : TRADE_ART.commerce}
           </svg>
         </div>
         <div className="absolute inset-y-0 left-[20px] flex w-[calc(100%-164px)] max-w-[620px] flex-col justify-center gap-[8px] min-[390px]:w-[calc(100%-162px)]">
@@ -166,7 +169,9 @@ export async function TradeHome({
   const canReadCustomers = roleHasPermission(role, 'customers.read');
   const api = <T,>(path: string) =>
     apiAsUser<T>(accessToken, { path, organizationId: organization.id });
-  const [stock, debtors, orders, alerts] = await Promise.all([
+  const workshop = trade === 'couture';
+  const canOrder = roleHasPermission(role, 'orders.manage');
+  const [stock, debtors, orders, alerts, outfits] = await Promise.all([
     sellsGoods(organization.offer)
       ? api<StockSummaryDto>('/stock/summary')
       : null,
@@ -177,6 +182,9 @@ export async function TradeHome({
       ? api<OrdersSummaryDto>('/orders/summary')
       : null,
     api<{ unread: number }>('/notifications/unread-count'),
+    workshop && roleHasPermission(role, 'orders.read')
+      ? api<OrderDto[]>('/orders?state=open')
+      : null,
   ]);
   const owing = (debtors?.ok ? debtors.data : [])
     .filter((person) => person.balance > 0)
@@ -197,6 +205,25 @@ export async function TradeHome({
     }),
   };
 
+  const { main, more } = toolsOf(trade, role, organization, {
+    stock: stock?.ok ? stock.data.outOfStock + stock.data.lowStock : undefined,
+    credit: owing.length,
+    orders: orders?.ok ? orders.data.open + orders.data.toConfirm : undefined,
+    fittings: orders?.ok ? orders.data.fittingsNow : undefined,
+  });
+  // The gold button of the trade, for those who may touch it.
+  const action = workshop
+    ? canOrder && {
+        href: '/espace/commandes/nouvelle',
+        icon: 'plus' as const,
+        label: 'Prendre une commande',
+      }
+    : canSell && {
+        href: '/caisse',
+        icon: 'till' as const,
+        label: 'Vendre',
+      };
+
   return (
     // One block: the frame of a page spaces its blocks.
     <div className="flex flex-1 flex-col">
@@ -207,7 +234,7 @@ export async function TradeHome({
       />
       <div
         className={`mx-auto flex w-full max-w-6xl flex-col gap-[14px] px-[16px] pt-[14px] md:py-8 ${
-          canSell
+          action
             ? 'pb-[calc(110px+env(safe-area-inset-bottom))]'
             : 'pb-[calc(24px+env(safe-area-inset-bottom))]'
         }`}
@@ -226,13 +253,8 @@ export async function TradeHome({
               />
             ) : undefined
           }
-          tools={commerceTools(role, organization, {
-            stock: stock?.ok
-              ? stock.data.outOfStock + stock.data.lowStock
-              : undefined,
-            credit: owing.length,
-          })}
-          more={moreTools(role, organization).map((tool) => ({
+          tools={main}
+          more={more.map((tool) => ({
             ...tool,
             ...badges[tool.href],
           }))}
@@ -243,47 +265,65 @@ export async function TradeHome({
           {debtors && !debtors.ok && (
             <Alert tone="error">Crédit indisponible : {debtors.message}</Alert>
           )}
-          {missing.length + owing.length > 0 && (
-            <ul aria-label="À faire aujourd’hui">
-              {missing.slice(0, 1).map((product) => (
-                <RowLink
-                  key={product.id}
-                  href={`/espace/produits/${product.id}`}
-                >
-                  <TradeRow
-                    title={product.name}
-                    detail={
-                      product.stockLevel === 'out'
-                        ? 'Il n’en reste plus'
-                        : `Il reste ${formatQuantity(product.stockQuantity, product.unit)}`
-                    }
+          {outfits && !outfits.ok && (
+            <Alert tone="error">
+              Commandes indisponibles : {outfits.message}
+            </Alert>
+          )}
+          {workshop ? (
+            <WorkshopToday
+              orders={outfits?.ok ? outfits.data : []}
+              today={todayIn(organization.timezone)}
+              currency={currency}
+            />
+          ) : (
+            missing.length + owing.length > 0 && (
+              <ul aria-label="À faire aujourd’hui">
+                {missing.slice(0, 1).map((product) => (
+                  <RowLink
+                    key={product.id}
+                    href={`/espace/produits/${product.id}`}
                   >
-                    <TradeTag
-                      tone={product.stockLevel === 'out' ? 'danger' : 'warning'}
+                    <TradeRow
+                      title={product.name}
+                      detail={
+                        product.stockLevel === 'out'
+                          ? 'Il n’en reste plus'
+                          : `Il reste ${formatQuantity(product.stockQuantity, product.unit)}`
+                      }
                     >
-                      Racheter
-                    </TradeTag>
-                  </TradeRow>
-                </RowLink>
-              ))}
-              {owing.slice(0, 1).map((person) => (
-                <RowLink key={person.id} href={`/espace/clients/${person.id}`}>
-                  <TradeRow
-                    title={person.name}
-                    detail={
-                      <>
-                        Doit{' '}
-                        <span className="montant-prive">
-                          {tradeMoney(person.balance, currency)}
-                        </span>
-                      </>
-                    }
+                      <TradeTag
+                        tone={
+                          product.stockLevel === 'out' ? 'danger' : 'warning'
+                        }
+                      >
+                        Racheter
+                      </TradeTag>
+                    </TradeRow>
+                  </RowLink>
+                ))}
+                {owing.slice(0, 1).map((person) => (
+                  <RowLink
+                    key={person.id}
+                    href={`/espace/clients/${person.id}`}
                   >
-                    <TradeTag tone="neutral">Rappeler</TradeTag>
-                  </TradeRow>
-                </RowLink>
-              ))}
-            </ul>
+                    <TradeRow
+                      title={person.name}
+                      detail={
+                        <>
+                          Doit{' '}
+                          <span className="montant-prive">
+                            {tradeMoney(person.balance, currency)}
+                          </span>
+                        </>
+                      }
+                    >
+                      <TradeTag tone="neutral">Rappeler</TradeTag>
+                    </TradeRow>
+                  </RowLink>
+                ))}
+              </ul>
+            )
           )}
         </Launcher>
         {me.organizations.length > 1 && (
@@ -295,11 +335,11 @@ export async function TradeHome({
         )}
         <Account me={me} organization={organization} tone="surface" />
       </div>
-      {canSell && (
+      {action && (
         <ActionBar className="md:hidden">
-          <Link href="/caisse" prefetch={false} className={TRADE_ACTION}>
-            <TradeIcon name="till" stroke={2.6} />
-            Vendre
+          <Link href={action.href} prefetch={false} className={TRADE_ACTION}>
+            <TradeIcon name={action.icon} stroke={2.6} />
+            {action.label}
           </Link>
         </ActionBar>
       )}

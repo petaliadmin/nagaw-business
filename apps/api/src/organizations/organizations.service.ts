@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import {
+  alwaysTakesOrders,
   PRODUCT_PHOTO_MAX_BYTES,
   type CreateOrganizationInput,
   type MemberDto,
@@ -581,7 +582,7 @@ function toOrganizationDto(
     activity: row.activity,
     hiddenSections: row.hidden_sections,
     countsStockByDefault: row.counts_stock_by_default,
-    ordersEnabled: row.orders_enabled,
+    ordersEnabled: row.orders_enabled || alwaysTakesOrders(row.trade),
     logoVersion: row.logo_sha256?.slice(0, 16) ?? null,
     signatureVersion: row.signature_sha256?.slice(0, 16) ?? null,
     stampVersion: row.stamp_sha256?.slice(0, 16) ?? null,

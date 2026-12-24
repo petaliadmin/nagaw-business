@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { CustomersService } from './customers.service.js';
 import { DevicesService } from './devices.service.js';
+import { MeasurementsController } from './measurements.controller.js';
+import { MeasurementsService } from './measurements.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 import { SalesController } from './sales.controller.js';
@@ -11,13 +13,19 @@ import { SyncService } from './sync.service.js';
 
 @Module({
   imports: [CatalogModule],
-  controllers: [SalesController, SyncController, OrdersController],
+  controllers: [
+    SalesController,
+    SyncController,
+    OrdersController,
+    MeasurementsController,
+  ],
   providers: [
     SalesService,
     CustomersService,
     DevicesService,
     SyncService,
     OrdersService,
+    MeasurementsService,
   ],
   // The administration cancels sales and archives customers (ADR-074).
   exports: [SalesService, CustomersService],

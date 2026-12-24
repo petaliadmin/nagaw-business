@@ -334,6 +334,8 @@ describe('Customer orders', () => {
       dueNow: 1,
       late: 1,
       waitingReady: 0,
+      open: 1,
+      fittingsNow: 0,
     });
     const late = (await get(dan, acmeId, '/orders').expect(200)).body as {
       late: boolean;

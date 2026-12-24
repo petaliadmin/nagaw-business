@@ -12,6 +12,10 @@ import {
   orderDepositSchema,
   createCustomerSchema,
   createSaleSchema,
+  createMeasurementSchema,
+  setFittingSchema,
+  workshopStepOf,
+  workshopStepSchema,
   customerRepaymentSchema,
   deviceTicketPrefix,
   registerDeviceSchema,
@@ -61,6 +65,8 @@ function seed() {
     dismissed: {},
     /** Customer orders (ADR-072). */
     orders: [],
+    /** Of the customers of a workshop (ADR-087). */
+    measurements: [],
   };
 }
 
@@ -206,6 +212,122 @@ export function seedDebtor() {
   });
 }
 
+/** The eight outfits of the mock-ups of Couture (ADR-087). */
+export function seedWorkshop() {
+  const day = (shift) =>
+    new Date(Date.now() + shift * 86_400_000).toISOString().slice(0, 10);
+  const people = [
+    ['Mme Sarr', 'Grand boubou brodé', 'Bazin', 'blue', 'sewing', 45, 20, 2],
+    ['Ousmane Ba', 'Ensemble tunique', '', 'green', 'sewing', 25, 15, 4],
+    ['Aminata Sy', 'Robe de cérémonie', 'Wax', 'red', 'sewing', 35, 35, -1],
+    ['Rokhaya Fall', 'Robe droite', 'Wax', 'purple', 'measures', 30, 0, 5],
+    ['Modou Seck', 'Caftan homme', 'Lin', 'brown', 'cutting', 25, 0, 3],
+    ['Bébé de Coumba', 'Ensemble baptême', '', 'sky', 'cutting', 12, 0, 4],
+    ['Khady Diop', 'Robe longue', '', 'gold', 'ready', 30, 15, 0],
+    ['Astou Kane', 'Jupe et haut', '', 'pink', 'ready', 20, 20, 1],
+  ];
+  state.customers = [];
+  for (const [
+    index,
+    [name, label, fabric, color, step, price, paid, due],
+  ] of people.entries()) {
+    const id = `eeeeeeee-0000-4000-8000-0000000002${String(index).padStart(2, '0')}`;
+    const at = new Date(Date.now() - (9 - index) * 3_600_000).toISOString();
+    state.customers.push({
+      id,
+      organizationId: ACME,
+      name,
+      phone: index === 5 ? '' : `77 222 33 4${index}`,
+      email: '',
+      address: '',
+      taxId: '',
+      notes: '',
+      creditLimit: null,
+      status: 'active',
+      createdAt: at,
+      updatedAt: at,
+      createdBy: AWA,
+    });
+    const measured = [];
+    if (index < 3)
+      for (const waist of [86, 88]) {
+        const m = {
+          id: randomUUID(),
+          organizationId: ACME,
+          customerId: id,
+          measures: {
+            shoulders: 44,
+            chest: 102,
+            waist,
+            hips: 110,
+            length: 148,
+          },
+          note: '',
+          clientOperationId: randomUUID(),
+          takenAt: at,
+        };
+        measured.push(m);
+        state.measurements.push(m);
+      }
+    state.orderNumber = (state.orderNumber ?? 34) + 1;
+    state.orders.push({
+      id: `dddddddd-0000-4000-8000-0000000000${String(index).padStart(2, '0')}`,
+      organizationId: ACME,
+      number: `C-2026-00${state.orderNumber}`,
+      status:
+        { measures: 'received', ready: 'ready' }[step] ?? 'in_preparation',
+      workshopStep: ['cutting', 'sewing'].includes(step) ? step : null,
+      customerId: id,
+      lines: [
+        {
+          productId: null,
+          label,
+          unit: 'piece',
+          quantity: 1,
+          unitPrice: price * 1000,
+          lineTotal: price * 1000,
+          note: '',
+          fabric: { name: fabric, color, meters: 5, fromCustomer: true },
+        },
+      ],
+      itemsTotal: price * 1000,
+      deliveryFee: 0,
+      dueOn: day(due),
+      dueTime: null,
+      fulfilment: 'pickup',
+      deliveryAddress: '',
+      deliveryLandmark: '',
+      deliveryPhone: '',
+      note: '',
+      fitting: index === 0 ? { on: day(0), time: '16:00' } : null,
+      measurementId: measured.at(-1)?.id ?? null,
+      history: ['cutting', 'sewing', 'ready']
+        .slice(0, { measures: 0, cutting: 1, sewing: 2, ready: 3 }[step])
+        .map((s) => ({ step: s, at, by: 'awa@acme.test' })),
+      payments: paid
+        ? [
+            {
+              id: randomUUID(),
+              kind: 'deposit',
+              method: 'cash',
+              provider: null,
+              reference: null,
+              amount: paid * 1000,
+              createdAt: at,
+            },
+          ]
+        : [],
+      source: 'counter',
+      requester: null,
+      saleId: null,
+      deliveredAt: null,
+      cancellation: null,
+      clientOperationId: randomUUID(),
+      createdAt: at,
+    });
+  }
+}
+
 /**
  * Handles sales and customer routes; returns false for other paths.
  * `ctx` as for handleCatalog, plus `role` and `timeZone`.
@@ -279,6 +401,62 @@ export async function handleSales(ctx) {
   }
   // Customer orders (ADR-072), as the real API does, simply.
   const orderOf = (id) => state.orders.find((o) => mine(o) && o.id === id);
+  const measurementDto = (m) => ({
+    id: m.id,
+    customerId: m.customerId,
+    measures: m.measures,
+    note: m.note,
+    takenAt: m.takenAt,
+  });
+  const measuredOf = (customerId) =>
+    state.measurements
+      .filter((m) => mine(m) && m.customerId === customerId)
+      .reverse();
+  if (path === '/api/v1/measurements' && req.method === 'GET') {
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    return reply(
+      200,
+      state.customers
+        .filter(
+          (c) =>
+            mine(c) &&
+            c.name.toLowerCase().includes(q) &&
+            measuredOf(c.id).length > 0,
+        )
+        .map((c) => ({
+          customer: { id: c.id, name: c.name, phone: c.phone },
+          last: measurementDto(measuredOf(c.id)[0]),
+        })),
+    );
+  }
+  const measurePath = /^\/api\/v1\/customers\/([^/]+)\/measurements$/.exec(
+    path,
+  );
+  if (measurePath) {
+    const customer = state.customers.find(
+      (c) => mine(c) && c.id === measurePath[1],
+    );
+    if (!customer)
+      return fail(404, 'CUSTOMER_NOT_FOUND', 'Client introuvable.');
+    if (req.method === 'GET')
+      return reply(200, measuredOf(customer.id).map(measurementDto));
+    if (role === 'viewer') return deny();
+    const parsed = createMeasurementSchema.safeParse(await ctx.readJson(req));
+    if (!parsed.success) return invalid(parsed.error.issues);
+    const replay = state.measurements.find(
+      (m) => mine(m) && m.clientOperationId === parsed.data.clientOperationId,
+    );
+    if (replay) return reply(200, measurementDto(replay));
+    const measurement = {
+      id: randomUUID(),
+      organizationId: orgId,
+      customerId: customer.id,
+      takenAt: new Date().toISOString(),
+      ...parsed.data,
+    };
+    state.measurements.push(measurement);
+    return reply(201, measurementDto(measurement));
+  }
   const orderDto = (o) => {
     const customer = state.customers.find((c) => c.id === o.customerId);
     const paid = o.payments.reduce(
@@ -300,6 +478,10 @@ export async function handleSales(ctx) {
       paid,
       remaining: Math.max(total - paid, 0),
       late: open && o.dueOn < today(timeZone),
+      step: workshopStepOf(o.status, o.workshopStep ?? null),
+      fitting: o.fitting ?? null,
+      measurementId: o.measurementId ?? null,
+      history: o.history ?? [],
     };
   };
   const orderOpen = (o) => !['delivered', 'cancelled'].includes(o.status);
@@ -308,7 +490,13 @@ export async function handleSales(ctx) {
     return reply(
       200,
       state.orders
-        .filter((o) => mine(o) && orderOpen(o) !== closed)
+        .filter(
+          (o) =>
+            mine(o) &&
+            orderOpen(o) !== closed &&
+            (!url.searchParams.get('customerId') ||
+              o.customerId === url.searchParams.get('customerId')),
+        )
         .sort((a, b) => a.dueOn.localeCompare(b.dueOn))
         .map(orderDto),
     );
@@ -320,6 +508,11 @@ export async function handleSales(ctx) {
       dueNow: open.filter((o) => o.dueOn <= day).length,
       late: open.filter((o) => o.dueOn < day).length,
       waitingReady: 0,
+      toConfirm: 0,
+      open: open.length,
+      fittingsNow: open.filter(
+        (o) => o.fitting && o.fitting.on <= day && o.status !== 'ready',
+      ).length,
     });
   }
   if (path === '/api/v1/orders' && req.method === 'POST') {
@@ -349,6 +542,7 @@ export async function handleSales(ctx) {
           unitPrice: Math.round(line.agreedTotal / line.quantity),
           lineTotal: line.agreedTotal,
           note: line.note,
+          fabric: line.fabric,
         });
         continue;
       }
@@ -368,6 +562,7 @@ export async function handleSales(ctx) {
         lineTotal:
           line.agreedTotal ?? Math.round(product.salePrice * line.quantity),
         note: line.note,
+        fabric: line.fabric,
       });
     }
     const itemsTotal = lines.reduce((t, l) => t + l.lineTotal, 0);
@@ -396,6 +591,9 @@ export async function handleSales(ctx) {
       deliveryLandmark: input.deliveryLandmark,
       deliveryPhone: input.deliveryPhone,
       note: input.note,
+      fitting: input.fitting,
+      measurementId: input.measurementId,
+      history: [],
       payments: input.deposit
         ? [
             {
@@ -416,7 +614,7 @@ export async function handleSales(ctx) {
     return reply(201, orderDto(o));
   }
   const orderMatch =
-    /^\/api\/v1\/orders\/([^/]+)(?:\/(payments|status|deliver|cancel))?$/.exec(
+    /^\/api\/v1\/orders\/([^/]+)(?:\/(payments|status|step|fitting|deliver|cancel))?$/.exec(
       path,
     );
   if (orderMatch && path !== '/api/v1/orders/summary') {
@@ -437,6 +635,22 @@ export async function handleSales(ctx) {
     const now = new Date().toISOString();
     if (step === 'status') {
       o.status = body.status;
+      return reply(200, orderDto(o));
+    }
+    if (step === 'step') {
+      const parsed = workshopStepSchema.safeParse(body);
+      if (!parsed.success) return invalid(parsed.error.issues);
+      const to = parsed.data.step;
+      o.status =
+        { measures: 'received', ready: 'ready' }[to] ?? 'in_preparation';
+      o.workshopStep = o.status === 'in_preparation' ? to : null;
+      o.history = [...(o.history ?? []), { step: to, at: now, by: user.email }];
+      return reply(200, orderDto(o));
+    }
+    if (step === 'fitting') {
+      const parsed = setFittingSchema.safeParse(body);
+      if (!parsed.success) return invalid(parsed.error.issues);
+      o.fitting = parsed.data.fitting;
       return reply(200, orderDto(o));
     }
     if (step === 'payments') {

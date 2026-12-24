@@ -14,6 +14,11 @@ import { initialFormState } from '@/lib/auth/form-state';
 import { TRADE_NAMES } from '@/lib/shop/trades';
 import { updateTrade } from '../actions';
 
+const TRADE_DETAILS: Record<(typeof OPEN_TRADES)[number], string> = {
+  commerce: 'Tous vos outils sur un écran, une caisse en images.',
+  couture: 'Commandes, mesures, essayages : l’atelier étape par étape.',
+};
+
 /**
  * « Mon métier » (ADR-085): the shop takes the screens made for its trade,
  * or comes back to the common ones. Nothing is lost either way. Only the
@@ -35,7 +40,7 @@ export function TradeSettingsForm({
     ...OPEN_TRADES.map((trade) => ({
       value: trade as string,
       label: TRADE_NAMES[trade],
-      detail: 'Tous vos outils sur un écran, une caisse en images.',
+      detail: TRADE_DETAILS[trade],
     })),
     ...(fallback
       ? []
