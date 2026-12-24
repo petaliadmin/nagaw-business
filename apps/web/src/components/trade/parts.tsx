@@ -181,22 +181,24 @@ export function TradeRow({
   );
 }
 
+const TONES = {
+  success: 'bg-sales-soft text-sales-ink',
+  warning: 'bg-warning-soft text-warning-ink',
+  danger: 'bg-danger-soft text-danger-ink',
+  neutral: 'bg-surface text-ink',
+};
+
 /** « Racheter », « Rappeler »: what to do about a line. */
 export function TradeTag({
   tone,
   children,
 }: {
-  tone: 'warning' | 'danger' | 'neutral';
+  tone: 'success' | 'warning' | 'danger' | 'neutral';
   children: ReactNode;
 }) {
-  const tones = {
-    warning: 'bg-warning-soft text-warning-ink',
-    danger: 'bg-danger-soft text-danger-ink',
-    neutral: 'bg-surface text-ink',
-  };
   return (
     <span
-      className={`inline-block rounded-[12px] px-[8px] py-[3px] text-[0.875rem] font-bold whitespace-nowrap ${tones[tone]}`}
+      className={`inline-block rounded-[12px] px-[8px] py-[3px] text-[0.875rem] font-bold whitespace-nowrap ${TONES[tone]}`}
     >
       {children}
     </span>
@@ -209,17 +211,13 @@ export function TradeNote({
   icon,
   children,
 }: {
-  tone: 'success' | 'warning';
+  tone: 'success' | 'warning' | 'danger' | 'neutral';
   icon: TradeIconName;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`flex shrink-0 items-center gap-[11px] rounded-[18px] px-[14px] py-[12px] text-[1rem] leading-[1.3] font-semibold ${
-        tone === 'success'
-          ? 'bg-sales-soft text-sales-ink'
-          : 'bg-warning-soft text-warning-ink'
-      }`}
+      className={`flex shrink-0 items-center gap-[11px] rounded-[18px] px-[14px] py-[12px] text-[1rem] leading-[1.3] font-semibold ${TONES[tone]}`}
     >
       <TradeIcon name={icon} size={24} stroke={2.8} />
       <span>{children}</span>

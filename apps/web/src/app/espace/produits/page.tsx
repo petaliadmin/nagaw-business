@@ -160,6 +160,7 @@ async function Products({ searchParams }: PageProps<'/espace/produits'>) {
   if (organization.trade)
     return (
       <StockPage
+        workshop={organization.trade === 'couture'}
         offer={offer}
         currency={organization.defaultCurrency}
         canManage={canManage}

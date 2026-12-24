@@ -35,6 +35,27 @@ const DRAWINGS: { words: RegExp; drawing: ReactNode }[] = [
     ),
   },
   {
+    // A roll of fabric (ADR-087), in the colour of the trade.
+    words:
+      /\b(?:tissus?|bazins?|wax|pagnes?|dentelles?|coton|soie|lin|voiles?|brode|satin)\b/,
+    drawing: (
+      <>
+        <path
+          d="M16 26h54a14 14 0 0 1 0 28H30v30H16z"
+          fill="var(--trade, #C6347F)"
+        />
+        <circle cx="70" cy="40" r="14" fill="#FFFFFF" />
+        <circle cx="70" cy="40" r="5" fill="#F4B315" />
+        <path
+          d="M16 62h14M16 73h14M24 34h26"
+          stroke="#F4B315"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  {
     words: /\b(?:huile)\b/,
     drawing: (
       <>

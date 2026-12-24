@@ -17,6 +17,7 @@ export function CustomerPage({
   timeZone,
   countryCode,
   canDocument,
+  workshop = false,
   reminder,
   edit,
   action,
@@ -26,6 +27,8 @@ export function CustomerPage({
   timeZone: string;
   countryCode: string;
   canDocument: boolean;
+  /** A workshop: their measurements (ADR-087). */
+  workshop?: boolean;
   /** The message to send, when money is owed. */
   reminder: ReactNode;
   /** « Modifier le client », folded. */
@@ -49,7 +52,7 @@ export function CustomerPage({
           )}
         </div>
       </header>
-      {(c.phone || canDocument) && (
+      {(c.phone || canDocument || workshop) && (
         <div className="-mx-[16px] flex gap-[6px] overflow-x-auto px-[16px] py-[4px] [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
           {c.phone && (
             <>
@@ -58,6 +61,11 @@ export function CustomerPage({
               </a>
               <SaveContactButton person={c} countryCode={countryCode} />
             </>
+          )}
+          {workshop && (
+            <ChipLink href={`/espace/mesures/${c.id}`} chosen={false}>
+              Mesures
+            </ChipLink>
           )}
           {canDocument && (
             <>

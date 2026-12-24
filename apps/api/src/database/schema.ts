@@ -18,6 +18,9 @@ import type {
   ShopTrade,
   StockMovementKind,
   Unit,
+  FabricInput,
+  Measures,
+  WorkshopStep,
 } from '@nagaw/shared';
 import type { ColumnType, Generated } from 'kysely';
 
@@ -458,6 +461,8 @@ export interface StoredOrderLine {
   note: string;
   /** « Prix sur demande » from the storefront, set when accepted (ADR-075). */
   priceToSet?: boolean;
+  /** The fabric of an outfit (ADR-087). */
+  fabric?: FabricInput | null;
 }
 
 export interface OrdersTable {
@@ -494,8 +499,36 @@ export interface OrdersTable {
   requester_name: Generated<string>;
   requester_phone: Generated<string>;
   tracking_token_hash: string | null;
+  /** Read only while « En préparation » (ADR-087). */
+  workshop_step: 'cutting' | 'sewing' | null;
+  /** Read it as text (`fitting_on::text`): pg returns a Date. */
+  fitting_on: ColumnType<Date | null, string | null | undefined, string | null>;
+  fitting_time: string | null;
+  measurement_id: string | null;
   created_at: Timestamp;
   updated_at: Timestamp;
+}
+
+/** Append-only (ADR-087). */
+export interface CustomerMeasurementsTable {
+  id: Generated<string>;
+  organization_id: string;
+  customer_id: string;
+  measures: Json<Measures>;
+  note: Generated<string>;
+  client_operation_id: string;
+  created_by: string;
+  created_at: ColumnType<Date, never, never>;
+}
+
+/** Append-only (ADR-087). */
+export interface OrderEventsTable {
+  id: Generated<string>;
+  organization_id: string;
+  order_id: string;
+  step: WorkshopStep;
+  created_by: string;
+  created_at: ColumnType<Date, never, never>;
 }
 
 export interface OrderPaymentsTable {
@@ -956,6 +989,8 @@ export interface Database {
   'app.device_users': DeviceUsersTable;
   'app.document_sequences': DocumentSequencesTable;
   'app.orders': OrdersTable;
+  'app.customer_measurements': CustomerMeasurementsTable;
+  'app.order_events': OrderEventsTable;
   'app.storefront_slugs': StorefrontSlugsTable;
   'app.storefront_daily_stats': StorefrontDailyStatsTable;
   'app.storefront_order_limits': StorefrontOrderLimitsTable;

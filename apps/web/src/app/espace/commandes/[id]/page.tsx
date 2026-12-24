@@ -3,6 +3,7 @@ import {
   ORDER_STATUS_LABELS,
   roleHasPermission,
   type CustomerDto,
+  type MeasurementDto,
   type OrderDto,
 } from '@nagaw/shared';
 import { MessageCircle } from 'lucide-react';
@@ -10,13 +11,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { FittingForm, HandOver } from '@/components/trade/couture/order-forms';
+import { WorkshopOrder } from '@/components/trade/couture/order-page';
+import { NextStep, StepArrows } from '@/components/trade/couture/step-arrows';
+import { FoldCard } from '@/components/ui/fold-card';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { buttonClasses } from '@/components/ui/button-styles';
 import { Card } from '@/components/ui/card';
 import { PageFallback } from '@/components/ui/page-fallback';
 import { apiAsUser } from '@/lib/api/server';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, todayIn } from '@/lib/format';
 import {
   dueLabel,
   ORDER_STATUS_TONES,
@@ -96,6 +101,86 @@ async function Order({ params }: Props) {
       ? found.data.find((c) => c.phone.replace(/\D/g, '').endsWith(digits))
       : undefined;
     if (first) match = { id: first.id, name: first.name };
+  }
+
+  // A workshop has its own screen (ADR-087); an order to confirm is
+  // answered first, as in any shop.
+  if (organization.trade === 'couture' && !toConfirm) {
+    const customerId = order.customer?.id;
+    const api = <T,>(path: string) =>
+      apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+    const [measurements, current, past] = await Promise.all([
+      customerId && roleHasPermission(role, 'customers.read')
+        ? api<MeasurementDto[]>(`/customers/${customerId}/measurements`)
+        : null,
+      customerId ? api<OrderDto[]>(`/orders?customerId=${customerId}`) : null,
+      customerId
+        ? api<OrderDto[]>(`/orders?state=closed&customerId=${customerId}`)
+        : null,
+    ]);
+    const sewnWith =
+      measurements?.ok &&
+      measurements.data.find((m) => m.id === order.measurementId);
+    return (
+      <WorkshopOrder
+        order={order}
+        measures={sewnWith ? Object.keys(sewnWith.measures).length : null}
+        orderCount={
+          current?.ok && past?.ok
+            ? current.data.length + past.data.length
+            : null
+        }
+        shopName={organization.name}
+        currency={currency}
+        timeZone={organization.timezone}
+        countryCode={organization.phoneCountryCode}
+        today={todayIn(organization.timezone)}
+        steps={
+          order.step && (
+            <StepArrows
+              organizationId={organization.id}
+              order={order}
+              step={order.step}
+              canMove={canManage}
+            />
+          )
+        }
+      >
+        {open && canManage && order.step !== 'ready' && (
+          <FoldCard title="Essayage">
+            <FittingForm
+              // Moved from another phone: the form shows the new day.
+              key={`${order.fitting?.on} ${order.fitting?.time}`}
+              organizationId={organization.id}
+              order={order}
+            />
+          </FoldCard>
+        )}
+        {open && canManage && order.remaining > 0 && (
+          <FoldCard title="Recevoir une avance">
+            <DepositForm organizationId={organization.id} order={order} />
+          </FoldCard>
+        )}
+        {open && roleHasPermission(role, 'orders.cancel') && (
+          <FoldCard title="Annuler cette commande">
+            <CancelForm
+              organizationId={organization.id}
+              order={order}
+              currency={currency}
+            />
+          </FoldCard>
+        )}
+        {canManage && order.step && <NextStep step={order.step} />}
+        {open && canDeliver && order.step === 'ready' && (
+          <HandOver
+            organizationId={organization.id}
+            order={order}
+            currency={currency}
+            canCredit={roleHasPermission(role, 'customers.manage')}
+          />
+        )}
+      </WorkshopOrder>
+    );
   }
 
   return (

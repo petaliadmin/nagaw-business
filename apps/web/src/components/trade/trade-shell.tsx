@@ -10,7 +10,7 @@ import {
   NavigationTrail,
 } from '@/components/shell/back-link';
 import { parentPath } from '@/components/shell/navigation';
-import { BAR_TOOLS, commerceTools, moreTools, toolFor } from './tools';
+import { barTools, toolFor, toolsOf } from './tools';
 import { DESKTOP_SEARCH, TradeBar, TradeDesktopBar } from './trade-bar';
 import { tradeClass } from './trade-class';
 import { TradeIcon } from './trade-icon';
@@ -42,8 +42,8 @@ export function TradeShell({
   const pathname = usePathname();
   const router = useRouter();
   const home = pathname === '/espace';
-  const tools = commerceTools(role, shop);
-  const tool = toolFor([...tools, ...moreTools(role, shop)], pathname);
+  const { main, more } = toolsOf(trade, role, shop);
+  const tool = toolFor([...main, ...more], pathname);
   return (
     <div
       data-metier={trade}
@@ -71,9 +71,7 @@ export function TradeShell({
       )}
       <TradeDesktopBar
         shopName={shopName}
-        links={BAR_TOOLS.flatMap(
-          (href) => tools.find((item) => item.href === href) ?? [],
-        )}
+        links={barTools(main)}
         current={tool?.href ?? null}
         search={
           <form action="/espace" role="search" className={DESKTOP_SEARCH}>

@@ -4,6 +4,7 @@ import {
   showsSection,
   type Role,
   type ShopDisplay,
+  type ShopTrade,
 } from '@nagaw/shared';
 import type { TradeIconName } from './trade-icon';
 
@@ -80,6 +81,104 @@ export function commerceTools(
   return tools.filter((tool) => tool !== false);
 }
 
+/**
+ * The tools of Couture (ADR-087), in the order of its mock-up: what is
+ * sewn first, then the goods and the money. The till and the credit book
+ * are among the others: a workshop is paid on its orders.
+ */
+export function coutureTools(
+  role: Role,
+  shop: ShopDisplay,
+  counts: { orders?: number; fittings?: number } = {},
+): TradeTool[] {
+  const can = (permission: Parameters<typeof roleHasPermission>[1]) =>
+    roleHasPermission(role, permission);
+  const tools: (TradeTool | false)[] = [
+    can('orders.read') && {
+      href: '/espace/commandes',
+      label: 'Commandes',
+      icon: 'list',
+      badge: counts.orders,
+      badgeLabel: 'en cours',
+    },
+    can('customers.read') && {
+      href: '/espace/mesures',
+      label: 'Mesures',
+      icon: 'tape',
+    },
+    can('orders.read') && {
+      href: '/espace/commandes?vue=essayages',
+      label: 'Essayages',
+      icon: 'cal',
+      badge: counts.fittings,
+      badgeLabel: 'à faire',
+    },
+    showsSection(shop, 'customers') && {
+      href: '/espace/clients',
+      label: 'Clients',
+      icon: 'people',
+    },
+    sellsGoods(shop.offer) && {
+      href: '/espace/produits',
+      label: 'Tissus',
+      icon: 'box',
+    },
+    shop.offer !== 'products' && {
+      href: sellsGoods(shop.offer)
+        ? '/espace/produits?type=service'
+        : '/espace/produits',
+      label: 'Modèles',
+      icon: 'star',
+    },
+    can('treasury.read') && {
+      href: '/espace/tresorerie',
+      label: 'Argent',
+      icon: 'cash',
+    },
+    can('members.read') &&
+      showsSection(shop, 'team') && {
+        href: '/espace/equipe',
+        label: 'Couturiers',
+        icon: 'scissors',
+      },
+    can('stats.read') &&
+      showsSection(shop, 'reports') && {
+        href: '/espace/statistiques',
+        label: 'Rapports',
+        icon: 'chart',
+      },
+  ];
+  return tools.filter((tool) => tool !== false);
+}
+
+/** Every tool of a shop: those of every day, then the others. */
+export function toolsOf(
+  trade: ShopTrade,
+  role: Role,
+  shop: ShopDisplay,
+  counts: {
+    stock?: number;
+    credit?: number;
+    orders?: number;
+    fittings?: number;
+  } = {},
+): { main: TradeTool[]; more: TradeTool[] } {
+  if (trade !== 'couture')
+    return {
+      main: commerceTools(role, shop, counts),
+      more: moreTools(role, shop),
+    };
+  const main = coutureTools(role, shop, counts);
+  const known = new Set(main.map((tool) => tool.href));
+  return {
+    main,
+    more: [
+      ...commerceTools(role, shop, { credit: counts.credit }),
+      ...moreTools(role, shop),
+    ].filter((tool) => !known.has(tool.href)),
+  };
+}
+
 /** What is opened less often, under the tools of every day. */
 export function moreTools(role: Role, shop: ShopDisplay): TradeTool[] {
   const can = (permission: Parameters<typeof roleHasPermission>[1]) =>
@@ -121,7 +220,9 @@ export function moreTools(role: Role, shop: ShopDisplay): TradeTool[] {
 }
 
 /** The links of the computer bar: the tools of every day, as they fit. */
-export const BAR_TOOLS = [
+const BAR_TOOLS = [
+  '/espace/commandes',
+  '/espace/mesures',
   '/caisse',
   '/espace/ventes',
   '/espace/produits',
@@ -129,6 +230,10 @@ export const BAR_TOOLS = [
   '/espace/tresorerie',
   '/espace/statistiques',
 ];
+
+/** Those of `tools` that go in the bar. */
+export const barTools = (tools: readonly TradeTool[]): TradeTool[] =>
+  BAR_TOOLS.flatMap((href) => tools.find((tool) => tool.href === href) ?? []);
 
 /** Name of the page a path belongs to, and the tool to mark for it. */
 export function toolFor(

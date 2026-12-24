@@ -1185,3 +1185,18 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
 - **Contexte** : la nouvelle application se construit métier par métier (ADR-085), pendant que des boutiques travaillent avec l'actuelle.
 - **Décision** : `legacy` part de l'application actuelle et sert la production ; elle ne reçoit que des corrections. Chaque incrément de la nouvelle version passe par une PR, **fusionnée dans `main` une fois la CI verte** : le propriétaire l'autorise d'avance, et un automate s'en charge (`auto-merge.yml`). Vercel ne déploie jamais `main` (`apps/*/vercel.json`). La mise en production de la nouvelle version, elle, reste soumise à son accord.
 - **Conséquences** : la surveillance (`smoke.yml`) suit `legacy` ; une correction de `legacy` est reportée dans `main` ; les migrations restent additives, la base étant commune ; le jour du lancement, la production revient sur `main`.
+
+## ADR-087 — Couture : l'atelier par-dessus les commandes
+
+- **Statut** : **Proposée**, branche `claude/metier-couture` (demande du propriétaire du 2026-12-24, maquettes « Couture 1 » à « Couture 4 », commandes sur ordinateur et planche de composants).
+- **Contexte** : un atelier vit de commandes, avec une avance, une date et un reste à payer. Les commandes (ADR-072) font déjà tout cela, avec l'argent, le ticket et la comptabilité justes. Il manque les mesures, l'avancement de la couture, l'essayage et le tissu.
+- **Options** : (a) des tables propres à la couture, avec leurs paiements : deux façons de compter le même argent, à tenir justes toutes les deux ; (b) **enrichir les commandes** ; (c) tout écrire dans la note de l'article : rien à construire, rien à retrouver.
+- **Décision** : (b).
+  - **Mesures** (`app.customer_measurements`) : une ligne à chaque prise, jamais modifiée. Une commande garde (`orders.measurement_id`) celles avec lesquelles elle est cousue ; une clé étrangère garantit que ce sont celles de son client. En centimètres, au demi près, dix mesures connues (`MEASURES`). Le journal dit que quelqu'un a été mesuré, jamais les chiffres : ce sont des données personnelles.
+  - **Étapes** Mesures, Coupe, Couture, Prêt : elles se lisent du statut existant (`received`, `in_preparation`, `ready`) et de `orders.workshop_step` (`cutting` ou `sewing`), lu seulement « En préparation ». Pas de second état à tenir d'accord, et l'API déjà en production peut écrire ces commandes sans le savoir. Chaque passage est noté avec son auteur (`app.order_events`, en ajout seul).
+  - **Essayage** : `fitting_on`, `fitting_time`, facultatifs. **Tissu** : dans la ligne de commande (`fabric` : nom, couleur parmi dix, mètres, apporté par le client ou de l'atelier).
+  - **Une tenue par commande** dans le formulaire : chaque tenue a sa propre étape.
+  - Un atelier prend toujours des commandes (`alwaysTakesOrders`) : l'option de l'ADR-072 ne s'affiche pas pour lui.
+  - Droits : lire les mesures `customers.read` ; mesurer, changer d'étape et fixer un essayage `orders.manage`.
+- **Conséquences** : appliquer `20261224100000_workshop` (uniquement des ajouts) **avant** de déployer l'API. Le tissu de l'atelier n'est pas encore sorti du stock : le noter ne change pas les quantités.
+- **Reporté** : photos du modèle, lien de suivi pour le client (aujourd'hui un message WhatsApp prêt à envoyer), tissu pris dans le stock, couturier attribué à une tenue, prix par couturier.

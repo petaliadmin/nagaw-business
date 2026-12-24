@@ -24,6 +24,7 @@ import {
   handleSales,
   resetSales,
   seedDebtor,
+  seedWorkshop,
   salesState,
 } from './fake-sales.mjs';
 import {
@@ -516,6 +517,17 @@ const server = createServer(async (req, res) => {
     });
     seedCommerce();
     seedDebtor();
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/couture') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Atelier Fatou',
+      trade: 'couture',
+      activity: 'Couture et broderie',
+      offer: 'both',
+      ordersEnabled: true,
+    });
+    seedWorkshop();
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {

@@ -29,6 +29,10 @@ import {
   type OrderListQuery,
   type OrdersSummaryDto,
   type OrderStatusInput,
+  setFittingSchema,
+  type SetFittingInput,
+  workshopStepSchema,
+  type WorkshopStepInput,
 } from '@nagaw/shared';
 import type { Response } from 'express';
 import type { AuthContext, TenantContext } from '../common/request-context.js';
@@ -129,6 +133,36 @@ export class OrdersController {
   ): Promise<OrderDto> {
     res.status(HttpStatus.OK);
     return this.orders.setStatus(tenant, user, id, body, requestId);
+  }
+
+  // The steps and the fitting of a workshop (ADR-087).
+
+  @Post(':id/step')
+  @RequirePermission('orders.manage')
+  async step(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(workshopStepSchema)) body: WorkshopStepInput,
+    @RequestId() requestId: string | null,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<OrderDto> {
+    res.status(HttpStatus.OK);
+    return this.orders.setStep(tenant, user, id, body, requestId);
+  }
+
+  @Post(':id/fitting')
+  @RequirePermission('orders.manage')
+  async fitting(
+    @CurrentTenant() tenant: TenantContext,
+    @CurrentUser() user: AuthContext,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(setFittingSchema)) body: SetFittingInput,
+    @RequestId() requestId: string | null,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<OrderDto> {
+    res.status(HttpStatus.OK);
+    return this.orders.setFitting(tenant, user, id, body, requestId);
   }
 
   @Post(':id/deliver')

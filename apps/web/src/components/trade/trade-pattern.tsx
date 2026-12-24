@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from 'react';
 
-/** The dots of Commerce, one tile per trade to come. Decoration only. */
+/** The pattern of the trade, chosen by `data-metier`. Decoration only. */
 export function TradePattern({
   scale,
   color,
@@ -25,8 +25,14 @@ export function TradePattern({
           patternUnits="userSpaceOnUse"
           patternTransform={`scale(${scale})`}
         >
-          <circle cx="10" cy="10" r="4" />
-          <circle cx="30" cy="30" r="4" />
+          <g className="trade-dots">
+            <circle cx="10" cy="10" r="4" />
+            <circle cx="30" cy="30" r="4" />
+          </g>
+          <path
+            className="trade-zigzag"
+            d="M0 14l10 8 10-8 10 8 10-8v7l-10 8-10-8-10 8-10-8z"
+          />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />

@@ -21,5 +21,6 @@ export * from './stats.js';
 export * from './treasury.js';
 export * from './notifications.js';
 export * from './orders.js';
+export * from './workshop.js';
 export * from './storefront.js';
 export * from './login-ads.js';

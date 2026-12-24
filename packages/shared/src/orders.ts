@@ -5,6 +5,14 @@ import {
   paymentSchema,
   type MobileMoneyProvider,
 } from './sales.js';
+import {
+  fabricSchema,
+  fittingSchema,
+  type FabricInput,
+  type FittingInput,
+  type OrderEventDto,
+  type WorkshopStep,
+} from './workshop.js';
 
 /**
  * Customer orders, phase 1 (ADR-072): a sale promised for later, which
@@ -117,6 +125,8 @@ export const orderLineSchema = z
     agreedTotal: amountSchema.nullable().default(null),
     /** Measures, colour, the text on the cake… */
     note: text(300),
+    /** The fabric of an outfit (ADR-087). */
+    fabric: fabricSchema.nullable().default(null),
   })
   .strict()
   .refine((l) => l.productId !== null || l.label !== '', {
@@ -150,6 +160,9 @@ export const createOrderSchema = z
     deliveryPhone: text(30),
     deliveryFee: amountSchema.default(0),
     note: text(500),
+    /** A workshop: the day it is tried on, and the measurements (ADR-087). */
+    fitting: fittingSchema.nullable().default(null),
+    measurementId: uuid.nullable().default(null),
     /** Paid with the order: everything, a part, or nothing. */
     deposit: moneyIn
       .extend({ amount: amountSchema.positive('Le montant doit être positif') })
@@ -220,6 +233,7 @@ export interface OrderLineDto {
   unitPrice: number;
   lineTotal: number;
   note: string;
+  fabric?: FabricInput | null;
 }
 
 export interface OrderPaymentDto {
@@ -259,6 +273,12 @@ export interface OrderDto {
   deliveryLandmark: string;
   deliveryPhone: string;
   note: string;
+  /** Where it is in the workshop; null when it is not there (ADR-087). */
+  step: WorkshopStep | null;
+  fitting: FittingInput | null;
+  measurementId: string | null;
+  /** Who moved it and when, oldest first; only on the order itself. */
+  history?: OrderEventDto[];
   payments: OrderPaymentDto[];
   saleId: string | null;
   deliveredAt: string | null;
@@ -277,6 +297,10 @@ export interface OrdersSummaryDto {
   late: number;
   /** Ready for more than the shop's days, not collected. */
   waitingReady: number;
+  /** Accepted and not handed over yet. */
+  open: number;
+  /** Fittings of today, or missed, of outfits still in the workshop. */
+  fittingsNow: number;
 }
 
 /** Total, paid and what is left, from the parts (ADR-072). */

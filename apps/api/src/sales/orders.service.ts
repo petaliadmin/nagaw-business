@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  alwaysTakesOrders,
   declineReasonText,
   formatAmount,
   isOpenOrder,
@@ -20,7 +21,11 @@ import {
   type OrderListQuery,
   type OrdersSummaryDto,
   type OrderStatusInput,
+  type OrderEventDto,
   type PaymentInput,
+  type SetFittingInput,
+  workshopStepOf,
+  type WorkshopStepInput,
 } from '@nagaw/shared';
 import { sql, type Selectable } from 'kysely';
 import { AuditService } from '../audit/audit.service.js';
@@ -68,6 +73,7 @@ const CLOSED_SHOWN = 100;
 
 type OrderRow = Selectable<OrdersTable> & {
   due_day: string;
+  fitting_day: string | null;
   customer_name: string | null;
   customer_phone: string | null;
 };
@@ -95,6 +101,7 @@ export class OrdersService {
         'orders_enabled',
         'order_ready_reminder_days',
         'offer',
+        'trade',
       ])
       .where('id', '=', organizationId)
       .executeTakeFirstOrThrow();
@@ -113,6 +120,7 @@ export class OrdersService {
         .selectAll('o')
         .select([
           sql<string>`o.due_on::text`.as('due_day'),
+          sql<string | null>`o.fitting_on::text`.as('fitting_day'),
           'c.name as customer_name',
           'c.phone as customer_phone',
         ])
@@ -189,6 +197,14 @@ export class OrdersService {
       deliveryLandmark: row.delivery_landmark,
       deliveryPhone: row.delivery_phone,
       note: row.note,
+      step: workshopStepOf(row.status, row.workshop_step),
+      fitting: row.fitting_day
+        ? {
+            on: row.fitting_day,
+            time: row.fitting_time?.slice(0, 5) ?? null,
+          }
+        : null,
+      measurementId: row.measurement_id,
       payments: paymentDtos,
       saleId: row.sale_id,
       deliveredAt: row.delivered_at?.toISOString() ?? null,
@@ -225,7 +241,7 @@ export class OrdersService {
     if (!UUID_RE.test(id)) throw orderNotFound();
     const row = await trx
       .selectFrom('app.orders')
-      .select(['id', 'status', 'fulfilment', 'number'])
+      .select(['id', 'status', 'fulfilment', 'number', 'workshop_step'])
       .where('organization_id', '=', organizationId)
       .where('id', '=', id)
       .forUpdate()
@@ -234,8 +250,32 @@ export class OrdersService {
     return row;
   }
 
-  get(organizationId: string, id: string): Promise<OrderDto> {
-    return this.find(this.database.db, organizationId, id);
+  async get(organizationId: string, id: string): Promise<OrderDto> {
+    const db = this.database.db;
+    const order = await this.find(db, organizationId, id);
+    return { ...order, history: await this.history(db, organizationId, id) };
+  }
+
+  /** The steps of the workshop, oldest first (ADR-087). */
+  private async history(
+    executor: Executor,
+    organizationId: string,
+    id: string,
+  ): Promise<OrderEventDto[]> {
+    const rows = await executor
+      .selectFrom('app.order_events as e')
+      .innerJoin('app.user_profiles as u', 'u.id', 'e.created_by')
+      .select(['e.step', 'e.created_at', 'u.display_name', 'u.contact'])
+      .where('e.organization_id', '=', organizationId)
+      .where('e.order_id', '=', id)
+      .orderBy('e.created_at')
+      .orderBy('e.id')
+      .execute();
+    return rows.map((row) => ({
+      step: row.step,
+      at: row.created_at.toISOString(),
+      by: row.display_name?.trim() || row.contact,
+    }));
   }
 
   async list(
@@ -281,6 +321,8 @@ export class OrdersService {
       due_now: string;
       late: string;
       waiting: string;
+      open: string;
+      fittings: string;
     }>`
       select count(*) filter (where status = 'to_confirm') as to_confirm,
              count(*) filter (where status <> 'to_confirm' and due_on <= ${day}::date) as due_now,
@@ -288,7 +330,12 @@ export class OrdersService {
              count(*) filter (
                where status = 'ready'
                  and updated_at < now() - make_interval(days => ${shop.order_ready_reminder_days})
-             ) as waiting
+             ) as waiting,
+             count(*) filter (where status <> 'to_confirm') as open,
+             count(*) filter (
+               where status in ('received', 'in_preparation')
+                 and fitting_on <= ${day}::date
+             ) as fittings
         from app.orders
        where organization_id = ${organizationId}
          and status not in ('delivered', 'cancelled')`.execute(db);
@@ -298,6 +345,8 @@ export class OrdersService {
       dueNow: toNumber(row.due_now),
       late: toNumber(row.late),
       waitingReady: toNumber(row.waiting),
+      open: toNumber(row.open),
+      fittingsNow: toNumber(row.fittings),
     };
   }
 
@@ -320,7 +369,7 @@ export class OrdersService {
       const shop = await this.shop(trx, organizationId);
       // An option the merchant turns on (ADR-072): checked here, not only
       // hidden in the interface.
-      if (!shop.orders_enabled)
+      if (!shop.orders_enabled && !alwaysTakesOrders(shop.trade))
         throw new ApiException(
           HttpStatus.FORBIDDEN,
           'ORDERS_DISABLED',
@@ -334,6 +383,20 @@ export class OrdersService {
         .executeTakeFirst();
       if (!customer || customer.status !== 'active')
         throw invalid('customerId', 'Client inconnu.');
+      if (input.measurementId) {
+        const measured = await trx
+          .selectFrom('app.customer_measurements')
+          .select('id')
+          .where('organization_id', '=', organizationId)
+          .where('customer_id', '=', input.customerId)
+          .where('id', '=', input.measurementId)
+          .executeTakeFirst();
+        if (!measured)
+          throw invalid(
+            'measurementId',
+            'Ces mesures ne sont pas celles de ce client.',
+          );
+      }
 
       const ids = [
         ...new Set(
@@ -378,6 +441,7 @@ export class OrdersService {
             unitPrice: Math.round(line.agreedTotal! / line.quantity),
             lineTotal: line.agreedTotal!,
             note: line.note,
+            ...(line.fabric ? { fabric: line.fabric } : {}),
           };
         const product = products.get(line.productId);
         if (!product || product.status !== 'active' || product.system_role)
@@ -399,6 +463,7 @@ export class OrdersService {
           unitPrice,
           lineTotal: orderLineTotal(unitPrice, line.quantity, line.agreedTotal),
           note: line.note,
+          ...(line.fabric ? { fabric: line.fabric } : {}),
         };
       });
       const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
@@ -433,6 +498,9 @@ export class OrdersService {
           delivery_phone: input.deliveryPhone,
           delivery_fee: input.deliveryFee,
           note: input.note,
+          fitting_on: input.fitting?.on ?? null,
+          fitting_time: input.fitting?.time ?? null,
+          measurement_id: input.measurementId,
           client_operation_id: input.clientOperationId,
           created_by: user.userId,
         })
@@ -565,7 +633,8 @@ export class OrdersService {
       if (input.status === order.status) return;
       await trx
         .updateTable('app.orders')
-        .set({ status: input.status })
+        // The common steps know nothing of the workshop's (ADR-087).
+        .set({ status: input.status, workshop_step: null })
         .where('organization_id', '=', organizationId)
         .where('id', '=', id)
         .execute();
@@ -581,6 +650,93 @@ export class OrdersService {
           from: order.status,
           to: input.status,
         },
+        requestId,
+      });
+    });
+    return this.get(organizationId, id);
+  }
+
+  /** « Marquer Coupe, Couture, Prêt »: the steps of the workshop (ADR-087). */
+  async setStep(
+    tenant: TenantContext,
+    user: AuthContext,
+    id: string,
+    input: WorkshopStepInput,
+    requestId: string | null,
+  ): Promise<OrderDto> {
+    const organizationId = tenant.organizationId;
+    await this.database.db.transaction().execute(async (trx) => {
+      const order = await this.lock(trx, organizationId, id);
+      if (order.status === 'to_confirm') throw toConfirm();
+      if (!isOpenOrder(order.status)) throw closed();
+      const from = workshopStepOf(order.status, order.workshop_step);
+      // Touched twice: the same answer, one line in the history.
+      if (from === input.step) return;
+      await trx
+        .updateTable('app.orders')
+        .set(
+          input.step === 'measures'
+            ? { status: 'received', workshop_step: null }
+            : input.step === 'ready'
+              ? { status: 'ready', workshop_step: null }
+              : { status: 'in_preparation', workshop_step: input.step },
+        )
+        .where('organization_id', '=', organizationId)
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .insertInto('app.order_events')
+        .values({
+          organization_id: organizationId,
+          order_id: id,
+          step: input.step,
+          created_by: user.userId,
+        })
+        .execute();
+      await this.audit.record(trx, {
+        organizationId,
+        actorType: 'user',
+        actorId: user.userId,
+        action: 'order.status_changed',
+        targetType: 'order',
+        targetId: id,
+        metadata: { number: order.number, from, to: input.step },
+        requestId,
+      });
+    });
+    return this.get(organizationId, id);
+  }
+
+  /** The day the outfit is tried on, moved or removed (ADR-087). */
+  async setFitting(
+    tenant: TenantContext,
+    user: AuthContext,
+    id: string,
+    input: SetFittingInput,
+    requestId: string | null,
+  ): Promise<OrderDto> {
+    const organizationId = tenant.organizationId;
+    await this.database.db.transaction().execute(async (trx) => {
+      const order = await this.lock(trx, organizationId, id);
+      if (order.status === 'to_confirm') throw toConfirm();
+      if (!isOpenOrder(order.status)) throw closed();
+      await trx
+        .updateTable('app.orders')
+        .set({
+          fitting_on: input.fitting?.on ?? null,
+          fitting_time: input.fitting?.time ?? null,
+        })
+        .where('organization_id', '=', organizationId)
+        .where('id', '=', id)
+        .execute();
+      await this.audit.record(trx, {
+        organizationId,
+        actorType: 'user',
+        actorId: user.userId,
+        action: 'order.fitting_set',
+        targetType: 'order',
+        targetId: id,
+        metadata: { number: order.number, on: input.fitting?.on ?? null },
         requestId,
       });
     });

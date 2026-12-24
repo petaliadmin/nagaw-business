@@ -1,10 +1,12 @@
 import {
   roleHasPermission,
   type CustomerDto,
+  type MeasuredCustomerDto,
   type ProductDto,
 } from '@nagaw/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { TakeOutfitOrder } from '@/components/trade/couture/take-order';
 import { Alert } from '@/components/ui/alert';
 import { PageFallback } from '@/components/ui/page-fallback';
 import { PageHeader } from '@/components/ui/page-header';
@@ -17,7 +19,9 @@ export const metadata: Metadata = {
   title: 'Nouvelle commande — Nagaw Business',
 };
 
-async function NewOrder() {
+async function NewOrder({
+  searchParams,
+}: PageProps<'/espace/commandes/nouvelle'>) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
   const { organization, accessToken } = workspace;
@@ -36,6 +40,48 @@ async function NewOrder() {
         </Alert>
       </>
     );
+  // A workshop takes an outfit and its measurements (ADR-087).
+  if (organization.trade === 'couture') {
+    const api = <T,>(path: string) =>
+      apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+    const [people, measured, models] = await Promise.all([
+      api<CustomerDto[]>('/customers'),
+      api<MeasuredCustomerDto[]>('/measurements'),
+      api<ProductDto[]>('/products?kind=service&limit=12'),
+    ]);
+    if (!people.ok || !measured.ok || !models.ok)
+      return (
+        <Alert tone="error">
+          Formulaire indisponible :{' '}
+          {[people, measured, models]
+            .flatMap((result) => (result.ok ? [] : [result.message]))
+            .join(' ')}
+        </Alert>
+      );
+    const { client } = await searchParams;
+    return (
+      <TakeOutfitOrder
+        organizationId={organization.id}
+        currency={organization.defaultCurrency}
+        today={todayIn(organization.timezone)}
+        customers={people.data.map(({ id, name, phone }) => ({
+          id,
+          name,
+          phone,
+        }))}
+        measured={Object.fromEntries(
+          measured.data.map(({ customer, last }) => [customer.id, last]),
+        )}
+        models={models.data.map(({ id, name, salePrice, openPrice }) => ({
+          id,
+          name,
+          salePrice,
+          openPrice,
+        }))}
+        customerId={people.data.find((c) => c.id === client)?.id}
+      />
+    );
+  }
   const [customers, products] = await Promise.all([
     apiAsUser<CustomerDto[]>(accessToken, {
       path: '/customers?limit=100',
@@ -71,10 +117,12 @@ async function NewOrder() {
   );
 }
 
-export default function NewOrderPage() {
+export default function NewOrderPage(
+  props: PageProps<'/espace/commandes/nouvelle'>,
+) {
   return (
     <Suspense fallback={<PageFallback variant="form" />}>
-      <NewOrder />
+      <NewOrder {...props} />
     </Suspense>
   );
 }

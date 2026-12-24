@@ -2,6 +2,11 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-couture`
+
+- **L'application des ateliers de couture** (ADR-087) : dans Paramètres, « Mon application », choisissez « Couture ». Les tenues avancent de Mesures à Coupe, Couture et Prêt ; les mesures de chaque client restent d'une commande à l'autre ; l'essayage du jour et les retards se voient dès l'accueil ; le client est prévenu sur WhatsApp d'un toucher.
+- **Prendre une commande** en quatre étapes : le client, ses mesures sur une silhouette, la tenue et la couleur du tissu, la date et l'avance.
+
 ## Non publié — branche `claude/metier-commerce`
 
 - **La nouvelle application pour les commerces** (ADR-085) : dans Paramètres, « Mon application », choisissez « Commerce ». Tous les outils sur un écran, une recherche unique, une caisse en images, la monnaie à rendre en grand, le ticket sur WhatsApp en un toucher. Sans ce choix, rien ne change.

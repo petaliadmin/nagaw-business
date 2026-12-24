@@ -76,6 +76,7 @@ async function Customer({ params }: PageProps<'/espace/clients/[id]'>) {
         timeZone={organization.timezone}
         countryCode={organization.phoneCountryCode}
         canDocument={canDocument}
+        workshop={organization.trade === 'couture'}
         reminder={reminder}
         edit={
           canManage && (
