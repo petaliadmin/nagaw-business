@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 
-const BACKEND = 'http://localhost:54400';
+const BACKEND = 'http://localhost:3110';
 
 export type FakeUser = 'awa' | 'moussa' | 'binta' | 'broken';
 
@@ -45,6 +45,11 @@ export async function openBeaute(context: BrowserContext, baseURL: string) {
       url: baseURL,
     },
   ]);
+}
+
+/** Turns Awa's shop into the hardware shop of the mock-ups (ADR-090). */
+export async function openHardware() {
+  await fetch(`${BACKEND}/__test/quincaillerie`);
 }
 
 /** Turns Awa's shop into the general shop of the mock-ups (ADR-085). */

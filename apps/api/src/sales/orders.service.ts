@@ -4,6 +4,7 @@ import {
   alwaysTakesOrders,
   declineReasonText,
   formatAmount,
+  formatQuantity,
   isOpenOrder,
   storefrontDueOnAllowed,
   type AcceptOrderInput,
@@ -36,12 +37,13 @@ import {
   type OrderPhotoDto,
   type PaymentInput,
   type SetFittingInput,
+  UNITS,
+  worksiteStepOf,
   workshopStepOf,
   type WorkshopStepInput,
 } from '@nagaw/shared';
 import { sql, type Selectable } from 'kysely';
 import { AuditService } from '../audit/audit.service.js';
-import { AlertsService } from '../notifications/alerts.service.js';
 import {
   conflict,
   invalid,
@@ -62,6 +64,8 @@ import type {
 import { takeSequenceNumber } from '../database/sequences.js';
 import { CustomersService } from './customers.service.js';
 import { SalesService } from './sales.service.js';
+import { StockMovesService } from './stock-moves.service.js';
+import { WorksitesService } from './worksites.service.js';
 
 const orderNotFound = () =>
   notFound('ORDER_NOT_FOUND', 'Commande introuvable.');
@@ -92,8 +96,6 @@ const sha256 = (value: string) =>
 const trackingToken = (clientOperationId: string, orderId: string) =>
   sha256(`order-tracking:${clientOperationId}:${orderId}`).slice(0, 40);
 
-const round3 = (value: number) => Math.round(value * 1000) / 1000;
-
 /** Orders shown at once in the list of those already closed. */
 const CLOSED_SHOWN = 100;
 /** An agenda of some weeks, for a busy salon. */
@@ -105,6 +107,8 @@ type OrderRow = Selectable<OrdersTable> & {
   customer_name: string | null;
   customer_phone: string | null;
   staff_name: string | null;
+  quote_number: string | null;
+  quote_subject: string | null;
 };
 
 /**
@@ -119,7 +123,8 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly sales: SalesService,
     private readonly customers: CustomersService,
-    private readonly alerts: AlertsService,
+    private readonly stock: StockMovesService,
+    private readonly worksites: WorksitesService,
   ) {}
 
   private async shop(executor: Executor, organizationId: string) {
@@ -152,6 +157,11 @@ export class OrdersService {
             .onRef('t.organization_id', '=', 'o.organization_id')
             .onRef('t.id', '=', 'o.staff_id'),
         )
+        .leftJoin('app.quotes as q', (join) =>
+          join
+            .onRef('q.organization_id', '=', 'o.organization_id')
+            .onRef('q.id', '=', 'o.quote_id'),
+        )
         .selectAll('o')
         .select([
           sql<string>`o.due_on::text`.as('due_day'),
@@ -159,6 +169,8 @@ export class OrdersService {
           'c.name as customer_name',
           'c.phone as customer_phone',
           't.name as staff_name',
+          'q.number as quote_number',
+          'q.subject as quote_subject',
         ])
         .where('o.organization_id', '=', organizationId)
     );
@@ -246,6 +258,15 @@ export class OrdersService {
         arrivedAt: row.arrived_at,
       }),
       durationMinutes: row.duration_minutes,
+      worksiteStep: worksiteStepOf(row.status),
+      quote:
+        row.quote_id && row.quote_number
+          ? {
+              id: row.quote_id,
+              number: row.quote_number,
+              subject: row.quote_subject ?? '',
+            }
+          : null,
       staff: row.staff_id
         ? { id: row.staff_id, name: row.staff_name ?? '' }
         : null,
@@ -306,9 +327,10 @@ export class OrdersService {
   async get(organizationId: string, id: string): Promise<OrderDto> {
     const db = this.database.db;
     const order = await this.find(db, organizationId, id);
-    const [history, photos, link] = await Promise.all([
+    const [history, photos, deliveries, link] = await Promise.all([
       this.history(db, organizationId, id),
       this.photos(db, organizationId, id),
+      this.worksites.ofOrder(db, organizationId, id, order.lines),
       db
         .selectFrom('app.orders')
         .select(['client_operation_id', 'source', 'tracking_token_hash'])
@@ -320,6 +342,7 @@ export class OrdersService {
       ...order,
       history,
       photos,
+      deliveries,
       trackingToken:
         link.source === 'counter' && link.tracking_token_hash
           ? trackingToken(link.client_operation_id, id)
@@ -837,58 +860,18 @@ export class OrdersService {
         fabric?.productId && fabric.meters && Boolean(fabric.taken) !== out,
     );
     if (moving.length === 0) return;
-    const products = await trx
-      .selectFrom('app.products')
-      .select(['id', 'name', 'unit', 'track_stock', 'low_stock_threshold'])
-      .where('organization_id', '=', organizationId)
-      .where('id', 'in', [...new Set(moving.map((l) => l.fabric!.productId!))])
-      .orderBy('id')
-      .forUpdate()
-      .execute();
-    for (const product of products.filter((p) => p.track_stock)) {
-      const meters = round3(
-        moving
-          .filter((l) => l.fabric!.productId === product.id)
-          .reduce((sum, l) => sum + l.fabric!.meters!, 0),
-      );
-      const { left } = await trx
-        .selectFrom('app.stock_movements')
-        .select((eb) =>
-          eb.fn.coalesce(eb.fn.sum<string>('quantity'), sql`0`).as('left'),
-        )
-        .where('organization_id', '=', organizationId)
-        .where('product_id', '=', product.id)
-        .executeTakeFirstOrThrow();
-      const before = toNumber(left as string);
-      const quantity = out ? -meters : meters;
-      await trx
-        .insertInto('app.stock_movements')
-        .values({
-          organization_id: organizationId,
-          product_id: product.id,
-          kind: 'adjustment',
-          quantity,
-          reason: out
-            ? `Tissu coupé, commande ${order.number}`
-            : `Tissu rendu, commande ${order.number}`,
-          client_operation_id: randomUUID(),
-          created_by: user.userId,
-        })
-        .execute();
-      await this.alerts.stockChanged(trx, organizationId, [
-        {
-          productId: product.id,
-          name: product.name,
-          unit: product.unit,
-          threshold:
-            product.low_stock_threshold === null
-              ? null
-              : toNumber(product.low_stock_threshold),
-          before,
-          after: round3(before + quantity),
-        },
-      ]);
-    }
+    await this.stock.move(
+      trx,
+      organizationId,
+      user.userId,
+      moving.map(({ fabric }) => ({
+        productId: fabric!.productId!,
+        quantity: out ? -fabric!.meters! : fabric!.meters!,
+      })),
+      out
+        ? `Tissu coupé, commande ${order.number}`
+        : `Tissu rendu, commande ${order.number}`,
+    );
     await trx
       .updateTable('app.orders')
       .set({
@@ -1127,6 +1110,7 @@ export class OrdersService {
           'FABRIC_CUT',
           'Le tissu est déjà coupé : revenez à « Mesures » pour changer la tenue.',
         );
+      await this.worksites.beforeNewLines(trx, organizationId, id);
       const lines = await this.buildLines(trx, organizationId, input.lines);
       const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
       const current = await this.find(trx, organizationId, id);
@@ -1294,14 +1278,23 @@ export class OrdersService {
       clientOperationId: order.id,
       customerId: customer.id,
       lines: [
-        ...order.lines.map((line) => ({
-          productId: line.productId ?? freeId!,
-          productUnitId: null,
-          conversion: null,
-          quantity: line.quantity,
-          agreedTotal: line.lineTotal,
-          label: line.productId ? null : line.label,
-        })),
+        ...order.lines.map((line) => {
+          // « Vente au montant » counts in whole numbers: 1,5 m³ of sand
+          // written by hand is one line, with its measure in words.
+          const inWords = !line.productId && UNITS[line.unit].decimals;
+          return {
+            productId: line.productId ?? freeId!,
+            productUnitId: null,
+            conversion: null,
+            quantity: inWords ? 1 : line.quantity,
+            agreedTotal: line.lineTotal,
+            label: line.productId
+              ? null
+              : inWords
+                ? `${line.label.slice(0, 80)}, ${formatQuantity(line.quantity, line.unit)}`
+                : line.label,
+          };
+        }),
         ...(feeId
           ? [
               {
@@ -1322,6 +1315,8 @@ export class OrdersService {
     };
     await this.sales.create(tenant, user, sale, requestId, undefined, {
       deposits: paidBefore.length,
+      onStart: (trx) =>
+        this.worksites.beforeSale(trx, organizationId, user, id),
       onRecorded: async (trx, saleId) => {
         const locked = await this.lock(trx, organizationId, id);
         if (!isOpenOrder(locked.status)) throw closed();
@@ -1384,6 +1379,7 @@ export class OrdersService {
       const order = await this.lock(trx, organizationId, id);
       if (order.status === 'to_confirm') throw toConfirm();
       if (!isOpenOrder(order.status)) throw closed();
+      await this.worksites.beforeCancel(trx, organizationId, id);
       const current = await this.find(trx, organizationId, id);
       if (current.paid > 0) {
         if (!input.refund)
@@ -1508,6 +1504,7 @@ export class OrdersService {
             address: '',
             taxId: '',
             creditLimit: null,
+            wholesale: false,
             clientOperationId: order.id,
           },
           requestId,

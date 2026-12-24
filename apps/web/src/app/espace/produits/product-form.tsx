@@ -20,7 +20,7 @@ import { PhotoField } from '@/components/catalog/photo-field';
 import { productPhotoUrl } from '@/components/catalog/product-tile';
 import { SubmitButton } from '@/components/submit-button';
 import { initialFormState } from '@/lib/auth/form-state';
-import { GOODS_UNIT_OPTIONS, SERVICE_UNIT_OPTIONS } from '@/lib/catalog/labels';
+import { goodsUnitOptions, SERVICE_UNIT_OPTIONS } from '@/lib/catalog/labels';
 import { createProduct, updateProduct } from './actions';
 
 const KINDS = [
@@ -60,7 +60,10 @@ export function ProductForm({
   prefill,
   countStock = false,
   timed = false,
+  hardware = false,
 }: {
+  /** A hardware shop: a wholesale price, and m², m³, tonnes (ADR-090). */
+  hardware?: boolean;
   /** A salon: how long the service takes (ADR-089). */
   timed?: boolean;
   offer: ShopOffer;
@@ -293,6 +296,19 @@ export function ProductForm({
             error={errors.durationMinutes}
           />
         )}
+        {!service && hardware && (
+          <FormField
+            label={`Prix de gros (${symbol}, facultatif)`}
+            name="wholesalePrice"
+            inputMode="decimal"
+            defaultValue={
+              product?.wholesalePrice != null
+                ? amountInputValue(product.wholesalePrice, currency)
+                : undefined
+            }
+            error={errors.wholesalePrice}
+          />
+        )}
         {/* A new list of units: the choice starts again with the first. */}
         <SelectField
           key={kind}
@@ -305,7 +321,11 @@ export function ProductForm({
                 ? 'prestation'
                 : 'piece'
           }
-          options={service ? SERVICE_UNIT_OPTIONS : GOODS_UNIT_OPTIONS}
+          options={
+            service
+              ? SERVICE_UNIT_OPTIONS
+              : goodsUnitOptions(hardware, product?.unit)
+          }
           error={errors.unit}
         />
       </div>

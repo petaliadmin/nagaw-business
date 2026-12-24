@@ -35,6 +35,13 @@ import {
   salonOrderDto,
   salonState,
 } from './fake-salon.mjs';
+import { documentsState } from './fake-documents.mjs';
+import {
+  handleWorksites,
+  resetWorksites,
+  worksiteBeforeSale,
+  worksiteOrderDto,
+} from './fake-worksites.mjs';
 import { catalogState, paged, readRaw } from './fake-catalog.mjs';
 import { shopSettings } from './fake-notifications.mjs';
 
@@ -83,6 +90,7 @@ function seed() {
 let state = seed();
 export function resetSales() {
   resetSalon();
+  resetWorksites();
   state = seed();
 }
 export const salesState = () => state;
@@ -113,6 +121,7 @@ const customerDto = (c) => ({
   taxId: c.taxId,
   notes: c.notes,
   creditLimit: c.creditLimit,
+  wholesale: c.wholesale ?? false,
   balance: balance(c.id),
   status: c.status,
   createdAt: c.createdAt,
@@ -539,6 +548,7 @@ export async function handleSales(ctx) {
       history: o.history ?? [],
       photos: (o.photos ?? []).map(({ id, addedAt }) => ({ id, addedAt })),
       ...salonOrderDto(o, ctx.organization?.trade),
+      ...worksiteOrderDto(o, documentsState().quotes),
       trackingToken: o.id.replace(/-/g, '').padEnd(40, '0'),
     };
   };
@@ -588,6 +598,39 @@ export async function handleSales(ctx) {
     return { lines };
   };
   const orderOpen = (o) => !['delivered', 'cancelled'].includes(o.status);
+  const worksite = await handleWorksites(ctx, {
+    orders: state.orders.filter(mine),
+    quotes: documentsState().quotes.filter(mine),
+    customers: state.customers,
+    today: today(timeZone),
+    orderDto,
+    addOrder: (fields) => {
+      state.orderNumber = (state.orderNumber ?? 0) + 1;
+      const order = {
+        id: randomUUID(),
+        organizationId: orgId,
+        number: `C-2026-${String(state.orderNumber).padStart(4, '0')}`,
+        status: 'received',
+        history: [],
+        payments: [],
+        source: 'counter',
+        requester: null,
+        saleId: null,
+        deliveredAt: null,
+        cancellation: null,
+        createdAt: new Date().toISOString(),
+        ...fields,
+      };
+      state.orders.push(order);
+      return order;
+    },
+    manager,
+    reply,
+    fail,
+    invalid,
+    deny,
+  });
+  if (worksite !== null) return worksite;
   if (path === '/api/v1/orders' && req.method === 'GET') {
     const closed = url.searchParams.get('state') === 'closed';
     const all = url.searchParams.get('state') === 'all';
@@ -827,6 +870,8 @@ export async function handleSales(ctx) {
     // The handover: an ordinary sale, the deposits first.
     const parsed = deliverOrderSchema.safeParse(body);
     if (!parsed.success) return invalid(parsed.error.issues);
+    if (!worksiteBeforeSale(o, user.id))
+      return fail(409, 'NOT_ALL_DELIVERED', 'Il reste des articles à livrer.');
     const dto = orderDto(o);
     const fresh = parsed.data.payments;
     if (fresh.reduce((t, p) => t + p.amount, 0) !== dto.remaining)
@@ -1711,4 +1756,115 @@ export function seedSalon() {
       createdAt: new Date(now).toISOString(),
     });
   }
+}
+
+/** M. Gueye and his wall, a quote sent and one worksite on its way. */
+export function seedWorksites(addQuote) {
+  const day = (shift) =>
+    new Date(Date.now() + shift * 86_400_000).toISOString().slice(0, 10);
+  const customer = (n, name, wholesale) => ({
+    id: `eeeeeeee-0000-4000-8000-00000000040${n}`,
+    organizationId: ACME,
+    name,
+    wholesale,
+    phone: `77 444 55 0${n}`,
+    email: '',
+    address: n === 0 ? 'Route de Rufisque' : '',
+    taxId: '',
+    notes: '',
+    creditLimit: null,
+    status: 'active',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    createdBy: AWA,
+  });
+  state.customers = [
+    customer(0, 'M. Gueye', true),
+    customer(1, 'Ibou Maçon', false),
+    customer(2, 'Sofia Ndour', false),
+  ];
+  const [blocks, cement, iron] = catalogState().products.slice(1);
+  const line = (product, quantity, unitPrice = product.salePrice) => ({
+    productId: product.id,
+    label: product.name,
+    unit: product.unit,
+    quantity,
+    unitPrice,
+    taxRateBasisPoints: null,
+  });
+  const free = (label, unit, quantity, unitPrice) => ({
+    productId: null,
+    label,
+    unit,
+    quantity,
+    unitPrice,
+    taxRateBasisPoints: null,
+  });
+  const wall = [
+    line(blocks, 525, 350),
+    line(cement, 10),
+    free('Sable', 'm3', 1, 15_000),
+    free('Livraison', 'prestation', 1, 10_000),
+  ];
+  addQuote({
+    n: 0,
+    customerId: state.customers[0].id,
+    subject: 'Mur de clôture, 40 m²',
+    status: 'sent',
+    lines: wall,
+  });
+  const going = addQuote({
+    n: 1,
+    customerId: state.customers[2].id,
+    subject: 'Dalle de 5 m sur 4 m, 20 m², 10 cm',
+    status: 'accepted',
+    lines: [line(iron, 20), line(cement, 4)],
+  });
+  state.orderNumber = 118;
+  state.orders.push({
+    id: 'dddddddd-0000-4000-8000-000000000600',
+    organizationId: ACME,
+    number: 'C-2026-0118',
+    status: 'received',
+    quoteId: going.id,
+    customerId: going.customerId,
+    lines: going.lines.map((l) => ({
+      ...l,
+      lineTotal: l.quantity * l.unitPrice,
+      note: '',
+      service: false,
+    })),
+    itemsTotal: 86_000,
+    deliveryFee: 0,
+    dueOn: day(0),
+    dueTime: null,
+    fulfilment: 'delivery',
+    deliveryAddress: 'Keur Massar',
+    deliveryLandmark: 'Face à l’école',
+    deliveryPhone: '',
+    note: '',
+    history: [],
+    payments: [],
+    deliveries: [
+      {
+        id: 'dddddddd-0000-4000-8000-000000000700',
+        number: 1,
+        status: 'planned',
+        plannedOn: day(0),
+        lines: [
+          { key: iron.id, quantity: 12 },
+          { key: cement.id, quantity: 4 },
+        ],
+        note: 'Avant midi',
+        clientOperationId: randomUUID(),
+      },
+    ],
+    source: 'counter',
+    requester: null,
+    saleId: null,
+    deliveredAt: null,
+    cancellation: null,
+    clientOperationId: randomUUID(),
+    createdAt: new Date().toISOString(),
+  });
 }

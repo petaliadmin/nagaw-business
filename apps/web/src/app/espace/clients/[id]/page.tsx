@@ -93,6 +93,7 @@ async function Customer({ params }: PageProps<'/espace/clients/[id]'>) {
           canManage && (
             <FoldCard title="Modifier le client" icon={Pencil}>
               <CustomerForm
+                twoPrices={organization.trade === 'quincaillerie'}
                 organizationId={organization.id}
                 currency={currency}
                 customer={c}

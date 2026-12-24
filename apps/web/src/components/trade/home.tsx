@@ -4,6 +4,8 @@ import {
   showsSection,
   type CustomerDto,
   type CustomerVisitsDto,
+  type DeliveryBoardDto,
+  type DocumentListItemDto,
   type MeDto,
   type OrderDto,
   type OrdersSummaryDto,
@@ -19,7 +21,7 @@ import { Account } from '@/components/shell/account';
 import { ShopSwitcher } from '@/components/shell/shop-switcher';
 import { Alert } from '@/components/ui/alert';
 import { apiAsUser } from '@/lib/api/server';
-import { todayIn } from '@/lib/format';
+import { formatCalendarDate, todayIn } from '@/lib/format';
 import { formatQuantity } from '@/lib/catalog/labels';
 import { currentAppointment, nowIn } from '@/lib/salon';
 import { TRADE_NAMES } from '@/lib/shop/trades';
@@ -36,6 +38,7 @@ import { TradePattern } from './trade-pattern';
 const ART: Partial<Record<ShopTrade, keyof typeof TRADE_ART>> = {
   couture: 'tailoring',
   beaute: 'beauty',
+  quincaillerie: 'hardware',
 };
 
 /** The shop front: its name, what it does, and the drawing of its trade. */
@@ -180,31 +183,48 @@ export async function TradeHome({
     apiAsUser<T>(accessToken, { path, organizationId: organization.id });
   const workshop = trade === 'couture';
   const salon = trade === 'beaute';
+  const hardware = trade === 'quincaillerie';
   const canReadOrders = roleHasPermission(role, 'orders.read');
   const today = todayIn(organization.timezone);
   const canOrder = roleHasPermission(role, 'orders.manage');
-  const [stock, debtors, orders, alerts, outfits, visits, recalls] =
-    await Promise.all([
-      sellsGoods(organization.offer)
-        ? api<StockSummaryDto>('/stock/summary')
-        : null,
-      canReadCustomers && showsSection(organization, 'credit')
-        ? api<CustomerDto[]>('/customers?owing=true')
-        : null,
-      organization.ordersEnabled && roleHasPermission(role, 'orders.read')
-        ? api<OrdersSummaryDto>('/orders/summary')
-        : null,
-      api<{ unread: number }>('/notifications/unread-count'),
-      workshop && canReadOrders ? api<OrderDto[]>('/orders?state=open') : null,
-      salon && canReadOrders
-        ? api<OrderDto[]>(`/orders?state=all&from=${today}&to=${today}`)
-        : null,
-      salon && canReadCustomers
-        ? api<CustomerVisitsDto[]>('/salon/recalls')
-        : null,
-    ]);
+  const [
+    stock,
+    debtors,
+    orders,
+    alerts,
+    outfits,
+    visits,
+    recalls,
+    quotes,
+    board,
+  ] = await Promise.all([
+    sellsGoods(organization.offer)
+      ? api<StockSummaryDto>('/stock/summary')
+      : null,
+    canReadCustomers && showsSection(organization, 'credit')
+      ? api<CustomerDto[]>('/customers?owing=true')
+      : null,
+    organization.ordersEnabled && roleHasPermission(role, 'orders.read')
+      ? api<OrdersSummaryDto>('/orders/summary')
+      : null,
+    api<{ unread: number }>('/notifications/unread-count'),
+    workshop && canReadOrders ? api<OrderDto[]>('/orders?state=open') : null,
+    salon && canReadOrders
+      ? api<OrderDto[]>(`/orders?state=all&from=${today}&to=${today}`)
+      : null,
+    salon && canReadCustomers
+      ? api<CustomerVisitsDto[]>('/salon/recalls')
+      : null,
+    hardware && roleHasPermission(role, 'documents.read')
+      ? api<DocumentListItemDto[]>('/quotes?limit=50')
+      : null,
+    hardware && canReadOrders ? api<DeliveryBoardDto>('/deliveries') : null,
+  ]);
   const appointments = visits?.ok
     ? visits.data.filter((o) => o.salonStep && o.salonStep !== 'paid')
+    : [];
+  const waiting = quotes?.ok
+    ? quotes.data.filter((q) => q.status === 'sent' && !q.expired)
     : [];
   const owing = (debtors?.ok ? debtors.data : [])
     .filter((person) => person.balance > 0)
@@ -232,6 +252,10 @@ export async function TradeHome({
     fittings: orders?.ok ? orders.data.fittingsNow : undefined,
     appointments: appointments.length,
     recalls: recalls?.ok ? recalls.data.length : undefined,
+    quotes: waiting.length,
+    deliveries: board?.ok
+      ? board.data.planned.length + board.data.toPlan.length
+      : undefined,
   });
   // The gold button of the trade, for those who may touch it.
   const action =
@@ -241,11 +265,17 @@ export async function TradeHome({
           icon: 'plus' as const,
           label: salon ? 'Prendre un rendez-vous' : 'Prendre une commande',
         }
-      : canSell && {
-          href: '/caisse',
-          icon: 'till' as const,
-          label: 'Vendre',
-        };
+      : hardware && roleHasPermission(role, 'quotes.manage')
+        ? {
+            href: '/espace/chantiers',
+            icon: 'calc' as const,
+            label: 'Calculer un chantier',
+          }
+        : canSell && {
+            href: '/caisse',
+            icon: 'till' as const,
+            label: 'Vendre',
+          };
 
   return (
     // One block: the frame of a page spaces its blocks.
@@ -301,6 +331,14 @@ export async function TradeHome({
               Rappels indisponibles : {recalls.message}
             </Alert>
           )}
+          {quotes && !quotes.ok && (
+            <Alert tone="error">Devis indisponibles : {quotes.message}</Alert>
+          )}
+          {board && !board.ok && (
+            <Alert tone="error">
+              Livraisons indisponibles : {board.message}
+            </Alert>
+          )}
           {salon ? (
             <SalonToday
               next={currentAppointment(
@@ -316,8 +354,26 @@ export async function TradeHome({
               currency={currency}
             />
           ) : (
-            missing.length + owing.length > 0 && (
+            missing.length + owing.length + waiting.length > 0 && (
               <ul aria-label="À faire aujourd’hui">
+                {waiting.slice(-1).map((quote) => (
+                  <RowLink
+                    key={quote.id}
+                    href={`/espace/factures/devis/${quote.id}`}
+                  >
+                    <TradeRow
+                      title={[quote.customerName, quote.subject]
+                        .filter(Boolean)
+                        .join(', ')}
+                      detail={`Devis du ${formatCalendarDate(quote.date)}`}
+                    >
+                      <span className="flex flex-col items-end gap-[3px]">
+                        {tradeMoney(quote.total, currency)}
+                        <TradeTag tone="warning">À relancer</TradeTag>
+                      </span>
+                    </TradeRow>
+                  </RowLink>
+                ))}
                 {missing.slice(0, 1).map((product) => (
                   <RowLink
                     key={product.id}

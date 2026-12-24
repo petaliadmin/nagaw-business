@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const UNCONFIGURED_PORT = 3100;
 const CONFIGURED_PORT = 3101;
-const FAKE_BACKEND_PORT = 54400;
+// Below 32768: Linux hands out the ports above to any connection.
+const FAKE_BACKEND_PORT = 3110;
 
 // Pre-installed browser in sandboxed environments; CI installs its own.
 const launchOptions = process.env.PLAYWRIGHT_CHROMIUM_PATH

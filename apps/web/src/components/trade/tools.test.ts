@@ -5,6 +5,7 @@ import {
   beauteTools,
   commerceTools,
   coutureTools,
+  hardwareTools,
   moreTools,
   toolFor,
   toolsOf,
@@ -119,5 +120,33 @@ describe('tools of Beauté (ADR-089)', () => {
 
   it('keeps the money away from a seller', () => {
     expect(labels(beauteTools('member', FULL_DISPLAY))).not.toContain('Argent');
+  });
+});
+
+describe('tools of Quincaillerie (ADR-090)', () => {
+  it('shows the owner the nine tools, the worksites first', () => {
+    expect(labels(hardwareTools('owner', FULL_DISPLAY))).toEqual([
+      'Chantiers',
+      'Devis',
+      'Livraisons',
+      'Caisse',
+      'Stock',
+      'Prix de gros',
+      'Clients',
+      'Crédit',
+      'Argent',
+    ]);
+  });
+
+  it('shows a reader no calculator, and no tool twice', () => {
+    expect(labels(hardwareTools('viewer', FULL_DISPLAY))).not.toContain(
+      'Chantiers',
+    );
+    const { main, more } = toolsOf('quincaillerie', 'owner', {
+      ...FULL_DISPLAY,
+      ordersEnabled: true,
+    });
+    const all = [...main, ...more].map((tool) => tool.href);
+    expect(new Set(all).size).toBe(all.length);
   });
 });

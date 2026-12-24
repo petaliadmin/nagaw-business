@@ -116,6 +116,7 @@ async function Customers({ searchParams }: PageProps<'/espace/clients'>) {
         {canManage && (
           <NewCustomerFab
             gold
+            twoPrices={organization.trade === 'quincaillerie'}
             organizationId={organization.id}
             currency={organization.defaultCurrency}
           />

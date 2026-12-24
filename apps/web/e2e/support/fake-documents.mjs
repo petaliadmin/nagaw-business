@@ -44,6 +44,27 @@ function nextNumber(orgId, kind, day) {
   return formatDocumentNumber(kind, year, n);
 }
 
+/** A quote already there, for a shop of the mock-ups. */
+export function addQuote(organizationId, { n, ...fields }) {
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  const quote = {
+    id: `dddddddd-0000-4000-8000-00000000080${n}`,
+    organizationId,
+    number: nextNumber(organizationId, 'quote', day),
+    issueDate: addDays(day, -1),
+    validUntil: addDays(day, 29),
+    discount: 0,
+    notes: '',
+    clientOperationId: randomUUID(),
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    ...fields,
+  };
+  state.quotes.push(quote);
+  return quote;
+}
+
 // A one-page PDF, enough for the browser to recognize it.
 const PDF = Buffer.from(
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
@@ -124,6 +145,7 @@ export async function handleDocuments(ctx) {
     };
   };
   const quoteDto = (q) => {
+    const order = salesState().orders.find((o) => o.quoteId === q.id);
     const invoice = state.invoices.find(
       (i) => i.quoteId === q.id && i.kind === 'invoice',
     );
@@ -138,6 +160,8 @@ export async function handleDocuments(ctx) {
       customer: customerDto(q.customerId),
       ...withTotals(q),
       notes: q.notes,
+      subject: q.subject ?? '',
+      order: order ? { id: order.id, number: order.number } : null,
       invoice: invoice ? { id: invoice.id, number: invoice.number } : null,
       createdAt: q.createdAt,
       updatedAt: q.updatedAt,
@@ -186,6 +210,8 @@ export async function handleDocuments(ctx) {
     id: dto.id,
     kind,
     number: dto.number,
+    subject: dto.subject ?? '',
+    orderId: dto.order?.id ?? null,
     customerName: dto.customer.name,
     status: dto.status,
     paymentState: kind === 'invoice' ? dto.paymentState : null,
@@ -318,6 +344,7 @@ export async function handleDocuments(ctx) {
       lines: data.lines,
       discount: data.discount,
       notes: data.notes,
+      subject: data.subject,
       clientOperationId: data.clientOperationId,
       createdAt: now,
       updatedAt: now,

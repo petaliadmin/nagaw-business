@@ -15,6 +15,7 @@ const product = (overrides: Partial<ProductDto> = {}): ProductDto => ({
   trackStock: true,
   lowStockThreshold: 2,
   durationMinutes: null,
+  wholesalePrice: null,
   stockQuantity: 5,
   stockLevel: 'ok',
   status: 'active',

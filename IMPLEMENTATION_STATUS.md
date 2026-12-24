@@ -1263,3 +1263,10 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Fait** (ADR-089) : accueil du salon, agenda du jour par coiffeuse, de la semaine et par personne, prise de rendez-vous en quatre étapes avec les heures prises grisées, fiche du rendez-vous de « Prévu » à « Payé », changement de prestations et d'heure, teinte, photos, part de la coiffeuse, prochain passage proposé sur WhatsApp ; Rappels, Fidélité, Équipe avec les parts par période, horaires ; durée sur la fiche d'une prestation.
 - **Tests** : unitaires (`salon` partagé et web, outils), intégration (`salon.integration-spec.ts` : droits, heure déjà prise, rejeu, parts, isolation entre boutiques), bout en bout (`trade-beaute.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Pas encore** : forfaits payés d'avance, rendez-vous pris par la cliente depuis la vitrine, jours de repos. Non essayé dans un vrai salon.
+
+## Nouvelle application par métier — 4. Quincaillerie
+
+- **Statut** : développé (branche `claude/metier-quincaillerie`, 2026-12-24), **à valider** par le propriétaire. **La migration `20261224130000_hardware.sql`, qui n'enlève aucune donnée, n'est pas appliquée à la base en ligne** : l'appliquer avant de déployer l'API.
+- **Fait** (ADR-090) : accueil, calcul d'un mur, d'une dalle, d'un carrelage ou d'un toit, dosages de la boutique, devis de chantier avec prix de gros, « Il accepte », livraisons en plusieurs camions avec signature, stock qui baisse à chaque livraison, avances et encaissement, arrêt à ce qui est livré ; tableau des livraisons, prix de gros ; unités m², m³ et tonne.
+- **Tests** : unitaires (`hardware` partagé et web, outils), intégration (`worksites.integration-spec.ts` : droits, rejeu, stock avant et après la vente, isolation entre boutiques), bout en bout (`trade-quincaillerie.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
+- **Pas encore** : dettes aux fournisseurs, prix par palier, prix de gros automatique à la caisse. Dosages proposés à faire vérifier par un maçon. Non essayé dans une vraie quincaillerie.

@@ -160,6 +160,7 @@ export class ProductsService {
         'p.kind',
         'p.open_price',
         'p.duration_minutes',
+        'p.wholesale_price',
         'p.system_role',
         'p.track_stock',
         'p.low_stock_threshold',
@@ -200,6 +201,7 @@ export class ProductsService {
       kind: row.kind,
       openPrice: row.open_price,
       durationMinutes: row.duration_minutes,
+      wholesalePrice: toNullableNumber(row.wholesale_price),
       systemRole: row.system_role,
       category:
         row.category_id && row.category_name && row.category_color
@@ -453,6 +455,7 @@ export class ProductsService {
             kind: input.kind,
             open_price: input.openPrice,
             duration_minutes: input.durationMinutes,
+            wholesale_price: input.wholesalePrice,
             track_stock: input.trackStock,
             low_stock_threshold: input.lowStockThreshold,
             client_operation_id: input.clientOperationId,
@@ -582,6 +585,7 @@ export class ProductsService {
           kind: before.kind,
           openPrice: before.openPrice,
           durationMinutes: before.durationMinutes,
+          wholesalePrice: before.wholesalePrice,
           trackStock: before.trackStock,
           lowStockThreshold: before.lowStockThreshold,
           status: before.status,
@@ -604,6 +608,7 @@ export class ProductsService {
             barcode: input.barcode,
             kind: input.kind,
             duration_minutes: input.durationMinutes,
+            wholesale_price: input.wholesalePrice,
             open_price: input.openPrice,
             // Becoming a service ends the count of its stock.
             track_stock: service ? false : input.trackStock,

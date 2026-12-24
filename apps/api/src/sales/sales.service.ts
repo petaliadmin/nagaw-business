@@ -455,6 +455,8 @@ export class SalesService {
      */
     order?: {
       deposits: number;
+      /** What must happen first, once we know it is not a replay. */
+      onStart?: (trx: Executor) => Promise<void>;
       onRecorded: (trx: Executor, saleId: string) => Promise<void>;
     },
   ): Promise<{ sale: SaleDto; replayed: boolean }> {
@@ -489,6 +491,8 @@ export class SalesService {
             ),
             replayed: true,
           };
+
+        await order?.onStart?.(trx);
 
         // Online, prices come from the catalogue, never from the device. A
         // sale made offline keeps the prices the customer paid; they are

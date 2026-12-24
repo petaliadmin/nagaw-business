@@ -1,5 +1,6 @@
 import {
   DEFAULT_DURATION,
+  deliveryProgress,
   isOpenOrder,
   minutesOf,
   overlaps,
@@ -41,6 +42,14 @@ import {
   type VisitProposal,
 } from '@/components/trade/salon/next-visit';
 import { setSalonStep } from '../salon-actions';
+import {
+  LoadForm,
+  PlainAction,
+  SheetAction,
+} from '@/components/trade/hardware/delivery-forms';
+import { PAGE_ACTION, PageAction } from '@/components/trade/parts';
+import { TradeIcon } from '@/components/trade/trade-icon';
+import { WorksiteOrderPage } from '@/components/trade/hardware/order-page';
 import { FoldCard } from '@/components/ui/fold-card';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -319,7 +328,12 @@ async function SalonOrder({
         </FoldCard>
       )}
       {canManage && next && (
-        <NextStep step={next.step} label={next.label} icon={next.icon} />
+        <NextStep
+          orderId={order.id}
+          step={next.step}
+          label={next.label}
+          icon={next.icon}
+        />
       )}
       {step === 'serving' &&
         canManage &&
@@ -332,6 +346,113 @@ async function SalonOrder({
           />
         )}
     </Appointment>
+  );
+}
+
+async function WorksiteOrder({
+  workspace: { organization, accessToken },
+  order,
+}: {
+  workspace: NonNullable<Awaited<ReturnType<typeof requireReadyWorkspace>>>;
+  order: OrderDto;
+}) {
+  const { role } = organization;
+  const today = todayIn(organization.timezone);
+  const open = isOpenOrder(order.status);
+  const canManage = roleHasPermission(role, 'orders.manage');
+  const canCancel = roleHasPermission(role, 'orders.cancel');
+  const deliveries = order.deliveries ?? [];
+  const progress = deliveryProgress(order.lines, deliveries);
+  const left = progress.filter((row) => row.left > 0);
+  const planned = deliveries.filter((d) => d.status === 'planned');
+  const started = deliveries.some((d) => d.status === 'delivered');
+  const past = order.customer
+    ? await apiAsUser<OrderDto[]>(accessToken, {
+        path: `/orders?state=closed&customerId=${order.customer.id}`,
+        organizationId: organization.id,
+      })
+    : null;
+  const load = (
+    <LoadForm
+      key={JSON.stringify(left)}
+      organizationId={organization.id}
+      orderId={order.id}
+      today={today}
+      firstDay={order.dueOn}
+      rows={left.map((row) => ({ ...row, most: row.left, loaded: row.left }))}
+    />
+  );
+  // All the goods are there, or there was nothing to carry.
+  const canPay =
+    open &&
+    canManage &&
+    roleHasPermission(role, 'sales.create') &&
+    (order.worksiteStep === 'delivered' || progress.length === 0);
+  return (
+    <WorksiteOrderPage
+      order={order}
+      currency={organization.defaultCurrency}
+      timeZone={organization.timezone}
+      today={today}
+      pastOrders={past?.ok ? past.data.length : null}
+      canInvoice={roleHasPermission(role, 'documents.manage')}
+    >
+      {open && canManage && left.length > 0 && planned.length > 0 && (
+        <FoldCard title="Prévoir une autre livraison">{load}</FoldCard>
+      )}
+      {open && canManage && order.remaining > 0 && (
+        <FoldCard title="Recevoir un acompte">
+          <DepositForm organizationId={organization.id} order={order} />
+        </FoldCard>
+      )}
+      {open && canCancel && started && order.worksiteStep !== 'delivered' && (
+        <FoldCard title="Arrêter à ce qui est livré">
+          <p className="mb-3">
+            Le client ne prend pas la suite : la commande ne garde que ce qui
+            est livré, et les livraisons prévues sont annulées.
+          </p>
+          <PlainAction
+            kind="stop"
+            organizationId={organization.id}
+            targetId={order.id}
+            label="Arrêter la commande là"
+          />
+        </FoldCard>
+      )}
+      {open && canCancel && !started && (
+        <FoldCard title="Annuler cette commande">
+          <CancelForm
+            organizationId={organization.id}
+            order={order}
+            currency={organization.defaultCurrency}
+          />
+        </FoldCard>
+      )}
+      {open && canManage && left.length > 0 && planned.length === 0 && (
+        <SheetAction label="Préparer la livraison" icon="truck">
+          {load}
+        </SheetAction>
+      )}
+      {open && planned[0] && (
+        <PageAction>
+          <Link
+            href={`/espace/livraisons/${planned[0].id}`}
+            className={PAGE_ACTION}
+          >
+            <TradeIcon name="truck" stroke={2.6} />
+            Voir la livraison {planned[0].number}
+          </Link>
+        </PageAction>
+      )}
+      {canPay && (
+        <TakePayment
+          organizationId={organization.id}
+          order={order}
+          currency={organization.defaultCurrency}
+          canCredit={roleHasPermission(role, 'customers.manage')}
+        />
+      )}
+    </WorksiteOrderPage>
   );
 }
 
@@ -466,6 +587,7 @@ async function Order({ params }: Props) {
         )}
         {canManage && nextStep && (
           <NextStep
+            orderId={order.id}
             step={nextStep}
             label={`Marquer « ${WORKSHOP_STEP_LABELS[nextStep]} »`}
           />
@@ -481,6 +603,10 @@ async function Order({ params }: Props) {
       </WorkshopOrder>
     );
   }
+
+  // A hardware shop: what is delivered, what is left (ADR-090).
+  if (organization.trade === 'quincaillerie' && order.quote)
+    return <WorksiteOrder workspace={workspace} order={order} />;
 
   // A salon: who, when, with whom, then the money shared (ADR-089).
   if (organization.trade === 'beaute' && !toConfirm)

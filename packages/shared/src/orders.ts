@@ -1,3 +1,4 @@
+import type { DeliveryDto, WorksiteStep } from './hardware.js';
 import { z } from 'zod';
 import { amountSchema, quantitySchema, type Unit } from './catalog.js';
 import {
@@ -314,6 +315,11 @@ export interface OrderDto {
   salonStep: SalonStep | null;
   durationMinutes: number | null;
   staff: { id: string; name: string } | null;
+  /** A worksite (ADR-090): its step, and the quote it comes from. */
+  worksiteStep: WorksiteStep | null;
+  quote: { id: string; number: string; subject: string } | null;
+  /** Oldest first; only on the order itself. */
+  deliveries?: DeliveryDto[];
   /** Who moved it and when, oldest first; only on the order itself. */
   history?: OrderEventDto[];
   photos?: OrderPhotoDto[];

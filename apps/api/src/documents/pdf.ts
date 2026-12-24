@@ -300,6 +300,9 @@ export async function renderDocumentPdf(
   if (doc.kind === 'quote') {
     dates.push(`Date : ${formatDay(doc.quote.issueDate)}`);
     dates.push(`Valable jusqu’au : ${formatDay(doc.quote.validUntil)}`);
+    // What the quote is for (ADR-090).
+    if (doc.quote.subject)
+      dates.push(...wrap(doc.quote.subject, regular, 9, CONTENT_WIDTH / 2));
   } else {
     const invoice = doc.invoice;
     if (invoice.issueDate) dates.push(`Date : ${formatDay(invoice.issueDate)}`);

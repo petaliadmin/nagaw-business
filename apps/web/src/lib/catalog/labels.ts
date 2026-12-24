@@ -1,5 +1,6 @@
 import {
   formatQuantity,
+  HARDWARE_UNITS,
   SERVICE_UNITS,
   UNITS,
   type CategoryColor,
@@ -71,9 +72,22 @@ export const UNIT_OPTIONS = (Object.keys(UNITS) as Unit[]).map(unitOption);
 
 export const SERVICE_UNIT_OPTIONS = SERVICE_UNITS.map(unitOption);
 
-export const GOODS_UNIT_OPTIONS = UNIT_OPTIONS.filter(
+export const ALL_GOODS_UNIT_OPTIONS = UNIT_OPTIONS.filter(
   (option) => !(SERVICE_UNITS as readonly Unit[]).includes(option.value),
 );
+
+const isHardwareUnit = (unit: Unit) =>
+  (HARDWARE_UNITS as readonly Unit[]).includes(unit);
+
+export const GOODS_UNIT_OPTIONS = ALL_GOODS_UNIT_OPTIONS.filter(
+  (option) => !isHardwareUnit(option.value),
+);
+
+/** m², m³ and tonnes, only for those who measure so, or already did. */
+export const goodsUnitOptions = (hardware: boolean, current?: Unit) =>
+  hardware || (current && isHardwareUnit(current))
+    ? ALL_GOODS_UNIT_OPTIONS
+    : GOODS_UNIT_OPTIONS;
 
 /** What a product's badge says: a service has no level of stock. */
 export function catalogBadge(

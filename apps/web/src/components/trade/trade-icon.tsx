@@ -28,6 +28,7 @@ const PATHS = {
   clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 8v4l3 2',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   plus: 'M12 5v14M5 12h14',
+  truck: 'M2 6h12v10H2zM14 10h4l4 3v3h-8zM6.5 18.5v.5M17.5 18.5v.5',
   move: 'M4 8h15l-4-4M20 16H5l4 4',
   tape: 'M3 8h18v8H3zM7 8v4M11 8v3M15 8v4M19 8v3',
   star: 'M12 4l2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z',
