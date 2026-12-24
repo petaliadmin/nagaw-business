@@ -1266,7 +1266,7 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 ## Nouvelle application par métier — 4. Quincaillerie
 
-- **Statut** : développé (branche `claude/metier-quincaillerie`, 2026-12-24), **à valider** par le propriétaire. **La migration `20261224130000_hardware.sql`, qui n'enlève aucune donnée, n'est pas appliquée à la base en ligne** : l'appliquer avant de déployer l'API.
+- **Statut** : fusionné dans `main` (PR #85) et **en essai** sur `nagaw-web.vercel.app` depuis le 2026-12-24, **à valider** par le propriétaire. La migration `20261224130000_hardware.sql` est appliquée à la base en ligne (aucune donnée enlevée). Production (`legacy`) inchangée.
 - **Fait** (ADR-090) : accueil, calcul d'un mur, d'une dalle, d'un carrelage ou d'un toit, dosages de la boutique, devis de chantier avec prix de gros, « Il accepte », livraisons en plusieurs camions avec signature, stock qui baisse à chaque livraison, avances et encaissement, arrêt à ce qui est livré ; tableau des livraisons, prix de gros ; unités m², m³ et tonne.
 - **Tests** : unitaires (`hardware` partagé et web, outils), intégration (`worksites.integration-spec.ts` : droits, rejeu, stock avant et après la vente, isolation entre boutiques), bout en bout (`trade-quincaillerie.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Pas encore** : dettes aux fournisseurs, prix par palier, prix de gros automatique à la caisse. Dosages proposés à faire vérifier par un maçon. Non essayé dans une vraie quincaillerie.
