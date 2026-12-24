@@ -34,6 +34,10 @@ export function TradePattern({
             d="M0 14l10 8 10-8 10 8 10-8v7l-10 8-10-8-10 8-10-8z"
           />
           <path
+            className="trade-bricks"
+            d="M0 3h18v14H0zM22 3h18v14H22zM0 23h7v14H0zM11 23h18v14H11zM33 23h7v14h-7z"
+          />
+          <path
             className="trade-stars"
             d="M20 6c1.5 9 5 12.5 14 14-9 1.5-12.5 5-14 14-1.5-9-5-12.5-14-14 9-1.5 12.5-5 14-14z"
           />

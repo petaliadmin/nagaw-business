@@ -17,6 +17,7 @@ import { updateTrade } from '../actions';
 const TRADE_DETAILS: Record<(typeof OPEN_TRADES)[number], string> = {
   commerce: 'Tous vos outils sur un écran, une caisse en images.',
   beaute: 'Agenda, équipe et parts, clientes à faire revenir.',
+  quincaillerie: 'Calcul de chantier, devis, livraisons, prix de gros.',
   couture: 'Commandes, mesures, essayages : l’atelier étape par étape.',
 };
 

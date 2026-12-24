@@ -15,10 +15,12 @@ export function NewCustomerFab({
   organizationId,
   currency,
   gold,
+  twoPrices,
 }: {
   organizationId: string;
   currency: string;
   gold?: boolean;
+  twoPrices?: boolean;
 }) {
   return (
     <NewContactFab
@@ -33,6 +35,7 @@ export function NewCustomerFab({
           currency={currency}
           initial={initial}
           stacked
+          twoPrices={twoPrices}
         />
       )}
     </NewContactFab>

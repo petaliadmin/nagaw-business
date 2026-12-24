@@ -76,5 +76,9 @@ export function productValues(formData: FormData, currency: string) {
     ...(formData.has('durationMinutes') && {
       durationMinutes: Number(formData.get('durationMinutes')) || null,
     }),
+    // Nor the wholesale price, asked by a hardware shop (ADR-090).
+    ...(formData.has('wholesalePrice') && {
+      wholesalePrice: optionalAmountField(formData, 'wholesalePrice', currency),
+    }),
   };
 }

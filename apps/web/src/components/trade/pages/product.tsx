@@ -74,6 +74,11 @@ export function ProductPage({
             {p.name}
           </h1>
           <p className="text-[1.125rem] font-bold">{price}</p>
+          {p.wholesalePrice !== null && (
+            <p className="font-semibold">
+              Prix de gros : {money(p.wholesalePrice)}
+            </p>
+          )}
           {(p.category || p.kind === 'service') && (
             <TradeTag tone="neutral">{p.category?.name ?? 'Service'}</TradeTag>
           )}

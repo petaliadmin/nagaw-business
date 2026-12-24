@@ -230,6 +230,7 @@ export function productDto(p) {
     status: p.status,
     openPrice: p.openPrice ?? false,
     durationMinutes: p.durationMinutes ?? null,
+    wholesalePrice: p.wholesalePrice ?? null,
     systemRole: p.systemRole ?? null,
     version: p.version,
     photoVersion: p.photo?.sha256.slice(0, 16) ?? null,
@@ -749,5 +750,45 @@ export function seedServices() {
         clientOperationId: oil.clientOperationId,
       },
     ],
+  };
+}
+
+/** The goods of the hardware shop of the mock-ups (ADR-090). */
+export function seedHardware() {
+  const [amount, water] = catalog.products;
+  const rows = [
+    // Name, unit, price, wholesale price, stock, alert.
+    ['Parpaings', 'piece', 400, 350, 800, 100],
+    ['Ciment 50 kg', 'sac', 4000, null, 14, 20],
+    ['Fer à béton 10', 'piece', 3500, 3200, 60, 10],
+    ['Peinture blanche 20 L', 'piece', 18_000, 16_500, 9, 3],
+  ];
+  const products = rows.map(
+    ([name, unit, salePrice, wholesalePrice, , lowStockThreshold], n) => ({
+      ...water,
+      id: `dddddddd-0000-4000-8000-00000000050${n}`,
+      name,
+      unit,
+      salePrice,
+      wholesalePrice,
+      lowStockThreshold,
+      categoryId: null,
+      purchasePrice: null,
+      taxRateId: null,
+      barcode: null,
+      clientOperationId: randomUUID(),
+    }),
+  );
+  catalog = {
+    ...catalog,
+    products: [amount, ...products],
+    movements: products.map((product, n) => ({
+      ...catalog.movements[0],
+      id: randomUUID(),
+      productId: product.id,
+      quantity: rows[n][4],
+      unitCost: null,
+      clientOperationId: product.clientOperationId,
+    })),
   };
 }

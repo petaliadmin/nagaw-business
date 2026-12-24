@@ -388,6 +388,7 @@ export async function addLocalCustomer(
           taxId: '',
           notes: '',
           creditLimit: null,
+          wholesale: false,
         },
       },
       createdAt: new Date().toISOString(),

@@ -13,10 +13,16 @@ import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button-link';
 import { Card } from '@/components/ui/card';
 import { PageFallback } from '@/components/ui/page-fallback';
+import { FoldCard } from '@/components/ui/fold-card';
+import {
+  AcceptQuoteForm,
+  SheetAction,
+} from '@/components/trade/hardware/delivery-forms';
+import { HardwareQuote } from '@/components/trade/hardware/quote-page';
 import { ShopLogo } from '@/components/ui/shop-logo';
 import { apiAsUser } from '@/lib/api/server';
 import { documentBadge } from '@/lib/documents/labels';
-import { formatCalendarDate } from '@/lib/format';
+import { formatCalendarDate, todayIn } from '@/lib/format';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 import {
   InvoiceFromQuoteForm,
@@ -54,6 +60,63 @@ async function Quote({ params }: PageProps<'/espace/factures/devis/[id]'>) {
     canChangeQuoteStatus(quote.status, status),
   );
   const pdfHref = `/espace/factures/devis/${quote.id}/pdf`;
+
+  // A hardware shop turns it into an order to deliver (ADR-090).
+  if (organization.trade === 'quincaillerie') {
+    const canOrder =
+      canQuote &&
+      roleHasPermission(organization.role, 'orders.manage') &&
+      !quote.order &&
+      !quote.invoice &&
+      quote.status !== 'refused';
+    const answers = next.filter((status) => status !== 'accepted');
+    return (
+      <HardwareQuote
+        quote={quote}
+        currency={organization.defaultCurrency}
+        badge={<Badge tone={badge.tone}>{badge.label}</Badge>}
+      >
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink
+            href={`/espace/factures/devis/${quote.id}/apercu`}
+            variant="secondary"
+          >
+            <Eye aria-hidden className="size-5" />
+            Voir le PDF
+          </ButtonLink>
+          <SharePdfButton href={pdfHref} fileName={quote.number} />
+          {canQuote && quote.status === 'draft' && (
+            <ButtonLink
+              href={`/espace/factures/devis/${quote.id}/modifier`}
+              variant="secondary"
+            >
+              <Pencil aria-hidden className="size-5" />
+              Modifier
+            </ButtonLink>
+          )}
+        </div>
+        {canQuote && !quote.order && answers.length > 0 && (
+          <FoldCard title="Envoyé, ou refusé ?">
+            <QuoteStatusForm
+              organizationId={organization.id}
+              quoteId={quote.id}
+              next={answers}
+            />
+          </FoldCard>
+        )}
+        {canOrder && (
+          <SheetAction label="Il accepte" title="Le client accepte" icon="ok">
+            <AcceptQuoteForm
+              organizationId={organization.id}
+              quoteId={quote.id}
+              today={todayIn(organization.timezone)}
+              address={quote.customer.address}
+            />
+          </SheetAction>
+        )}
+      </HardwareQuote>
+    );
+  }
 
   return (
     <>

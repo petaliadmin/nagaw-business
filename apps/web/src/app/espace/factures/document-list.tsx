@@ -123,7 +123,10 @@ export async function DocumentList({
                     <span className="flex min-w-0 flex-col">
                       <span className="font-bold">{documentTitle(doc)}</span>
                       <span className="text-ink-muted">
-                        {doc.customerName} · {formatCalendarDate(doc.date)}
+                        {[doc.customerName, doc.subject]
+                          .filter(Boolean)
+                          .join(', ')}{' '}
+                        · {formatCalendarDate(doc.date)}
                       </span>
                     </span>
                     <span className="flex flex-col items-end gap-1">

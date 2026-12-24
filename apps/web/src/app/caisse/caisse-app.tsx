@@ -859,6 +859,7 @@ export function CaisseApp() {
       taxId: '',
       notes: '',
       creditLimit: null,
+      wholesale: false,
       balance: 0,
       status: 'active' as const,
       createdAt: new Date().toISOString(),

@@ -2,6 +2,13 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-quincaillerie`
+
+- **L'application des quincailleries** (ADR-090) : dans Paramètres, « Mon application », choisissez « Quincaillerie ». Tapez les dimensions d'un mur, d'une dalle, d'un carrelage ou d'un toit : les quantités et le devis se font tout seuls, avec vos dosages.
+- **Du devis au camion** : le client accepte, on livre en plusieurs fois, le reste à livrer se voit ; le stock baisse à chaque livraison ; le client signe au doigt ; on encaisse à la fin.
+- **Prix de gros** pour les clients qui y ont droit ; unités m², m³ et tonne.
+- **Commandes** : le bouton d'étape ne peut plus viser la commande ouverte juste avant.
+
 ## Non publié — branche `claude/metier-beaute`
 
 - **L'application des salons** (ADR-089) : dans Paramètres, « Mon application », choisissez « Beauté ». L'agenda du jour montre chaque coiffeuse, ses rendez-vous et ses heures libres ; une même personne n'est jamais prise deux fois à la même heure.

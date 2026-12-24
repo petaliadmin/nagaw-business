@@ -213,6 +213,73 @@ export function beauteTools(
   return tools.filter((tool) => tool !== false);
 }
 
+/**
+ * The tools of Quincaillerie (ADR-090), in the order of its mock-up. The
+ * credit of the customers stands where it drew « Je dois ».
+ */
+export function hardwareTools(
+  role: Role,
+  shop: ShopDisplay,
+  counts: {
+    quotes?: number;
+    deliveries?: number;
+    stock?: number;
+    credit?: number;
+  } = {},
+): TradeTool[] {
+  const can = (permission: Parameters<typeof roleHasPermission>[1]) =>
+    roleHasPermission(role, permission);
+  const tools: (TradeTool | false)[] = [
+    can('quotes.manage') && {
+      href: '/espace/chantiers',
+      label: 'Chantiers',
+      icon: 'calc',
+    },
+    can('documents.read') && {
+      href: '/espace/factures/devis',
+      label: 'Devis',
+      icon: 'doc',
+      badge: counts.quotes,
+      badgeLabel: 'à relancer',
+    },
+    can('orders.read') && {
+      href: '/espace/livraisons',
+      label: 'Livraisons',
+      icon: 'truck',
+      badge: counts.deliveries,
+      badgeLabel: 'à faire',
+    },
+    can('sales.create') && { href: '/caisse', label: 'Caisse', icon: 'till' },
+    {
+      href: '/espace/produits',
+      label: 'Stock',
+      icon: 'box',
+      badge: counts.stock,
+      badgeLabel: 'à racheter',
+    },
+    { href: '/espace/prix-de-gros', label: 'Prix de gros', icon: 'star' },
+    showsSection(shop, 'customers') && {
+      href: '/espace/clients',
+      label: 'Clients',
+      icon: 'people',
+    },
+    can('customers.read') &&
+      showsSection(shop, 'credit') && {
+        href: '/espace/clients?doivent=1',
+        label: 'Crédit',
+        icon: 'book',
+        badge: counts.credit,
+        badgeLabel: 'à rappeler',
+      },
+    can('treasury.read') && {
+      href: '/espace/tresorerie',
+      label: 'Argent',
+      icon: 'cash',
+    },
+  ];
+  return tools.filter((tool) => tool !== false);
+}
+
 /** Every tool of a shop: those of every day, then the others. */
 export function toolsOf(
   trade: ShopTrade,
@@ -225,9 +292,11 @@ export function toolsOf(
     fittings?: number;
     appointments?: number;
     recalls?: number;
+    quotes?: number;
+    deliveries?: number;
   } = {},
 ): { main: TradeTool[]; more: TradeTool[] } {
-  if (trade !== 'couture' && trade !== 'beaute')
+  if (trade !== 'couture' && trade !== 'beaute' && trade !== 'quincaillerie')
     return {
       main: commerceTools(role, shop, counts),
       more: moreTools(role, shop),
@@ -235,7 +304,9 @@ export function toolsOf(
   const main =
     trade === 'beaute'
       ? beauteTools(role, shop, counts)
-      : coutureTools(role, shop, counts);
+      : trade === 'quincaillerie'
+        ? hardwareTools(role, shop, counts)
+        : coutureTools(role, shop, counts);
   // The team of the salon needs no account; those who have one are here.
   const renamed: Record<string, string> =
     trade === 'beaute' ? { '/espace/equipe': 'Accès' } : {};

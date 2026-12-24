@@ -1228,3 +1228,21 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - Horaires, semaines avant rappel et carte : réglés par le salon (`app.salon_settings`). Durée d'une prestation dans sa fiche (`products.duration_minutes`), teinte dans la ligne de commande.
 - **Conséquences** : appliquer `20261224120000_salon` (uniquement des ajouts) **avant** de déployer l'API. L'outil « Forfaits » de la maquette est remplacé par « Fidélité ».
 - **Reporté** : forfaits payés d'avance (de l'argent dû en prestations, donc une dette à comptabiliser), rendez-vous pris par la cliente depuis la vitrine, jours de repos de chacune, versement d'une part en un toucher (aujourd'hui, une dépense).
+
+## ADR-090 — Quincaillerie : un chantier va du devis au camion
+
+- **Statut** : **Proposée**, branche `claude/metier-quincaillerie` (demande du propriétaire du 2026-12-24, maquettes « Quincaillerie » et planche de composants).
+- **Contexte** : une quincaillerie vend des chantiers : on calcule des quantités, on fait un devis, on livre en plusieurs camions, on est payé à la fin ou en avances. Les devis (ADR-023) menaient seulement à une facture ; les commandes (ADR-072) sortaient tout le stock d'un coup, à la remise.
+- **Options** : (a) une table « chantier » avec ses lignes et ses paiements : le même argent et le même stock à deux endroits ; (b) **un chantier est un devis, puis une commande, livrée en plusieurs fois** ; (c) des ventes séparées par camion : plus de total ni de reste à livrer.
+- **Décision** : (b).
+  - **Étapes** Devis, Accepté, Livré, Payé : lues du devis et du statut de la commande. « Payé » vient de l'encaissement, jamais d'un toucher.
+  - **Un devis ne donne qu'une commande** (`orders.quote_id` unique). Il ne se facture alors plus directement (`QUOTE_ORDERED`) : la facture se fait depuis le ticket de la vente, une seule fois.
+  - **Livraisons** (`app.order_deliveries`) : le jour, le chargement, qui a reçu, la signature en traits (jamais une image). On ne charge pas plus que le reste, vérifié par l'API sous verrou de la commande.
+  - **Le stock sort à chaque livraison**, par un mouvement `adjustment` lié à la livraison. À l'encaissement, ce qui a été livré est repris puis la vente sort tout, dans la même transaction : le stock est juste avant, pendant et après, et annuler la vente rend tout.
+  - **Arrêter à ce qui est livré** (propriétaire, gérant) : la commande est ramenée aux quantités livrées. Refusé si les avances dépassent (`PAID_MORE`).
+  - **Calcul** (mur, dalle, carrelage, toit) : des dosages courants proposés, que la boutique remplace par les siens (`app.worksite_settings`). L'écran dit toujours de vérifier avec le maçon : c'est une aide au devis, pas un calcul de structure.
+  - **Prix de gros** : un second prix par produit et une case par client, mis tout seul sur le devis. À la caisse, le prix se change dans le panier.
+  - **Unités** m², m³ et tonne, proposées dans ce métier seulement.
+- **Conséquences** : appliquer `20261224130000_hardware` (colonnes et tables ajoutées, contrôles d'unité élargis) **avant** de déployer l'API. L'application en production (`legacy`) ne connaît pas les trois nouvelles unités : une boutique qui les utilise ne doit pas y revenir. L'outil « Je dois » de la maquette est remplacé par « Crédit ».
+- **Aussi corrigé** : les formulaires d'étape et de paiement des commandes portaient un identifiant fixe. Next.js garde la page quittée dans le document : le bouton or pouvait viser la commande vue juste avant. L'identifiant dépend maintenant de la commande.
+- **Reporté** : dettes aux fournisseurs, prix par palier de quantité, prix de gros automatique à la caisse, poids du camion.

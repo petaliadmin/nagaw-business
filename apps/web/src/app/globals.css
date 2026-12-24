@@ -341,14 +341,29 @@ body {
   --trade-dots: #b98ae0;
 }
 
-/* Each trade draws its own pattern: dots, a seam in zigzag, stars. */
+.metier[data-metier='quincaillerie'] {
+  --trade: #b9804e;
+  --trade-link: #7e4e1e;
+  --trade-tile: #f8f0e9;
+  --trade-card: #f6eee8;
+  --trade-dots: #d9a878;
+}
+
+/* Each trade draws its own pattern: dots, a seam in zigzag, stars, bricks. */
 .trade-zigzag,
 .trade-stars,
-.metier:is([data-metier='couture'], [data-metier='beaute']) .trade-dots {
+.trade-bricks,
+.metier:is(
+    [data-metier='couture'],
+    [data-metier='beaute'],
+    [data-metier='quincaillerie']
+  )
+  .trade-dots {
   display: none;
 }
 .metier[data-metier='couture'] .trade-zigzag,
-.metier[data-metier='beaute'] .trade-stars {
+.metier[data-metier='beaute'] .trade-stars,
+.metier[data-metier='quincaillerie'] .trade-bricks {
   display: inline;
 }
 

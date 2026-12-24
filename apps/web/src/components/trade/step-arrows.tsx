@@ -8,7 +8,9 @@ import { initialFormState } from '@/lib/auth/form-state';
 import { PAGE_ACTION, PageAction } from './parts';
 import { TradeIcon, type TradeIconName } from './trade-icon';
 
-const STEPS_FORM = 'etapes-metier';
+// One per order: Next.js keeps the page left behind in the document, and a
+// shared id would send the gold button to the other order.
+const stepsForm = (orderId: string) => `etapes-${orderId}`;
 
 const shape = (first: boolean) =>
   first
@@ -54,7 +56,7 @@ export function StepArrows({
         : 'bg-surface text-ink-muted';
   return (
     <ActionForm
-      id={STEPS_FORM}
+      id={setStep ? stepsForm(orderId) : undefined}
       action={action}
       pending={pending}
       className="flex flex-col gap-[10px]"
@@ -96,10 +98,12 @@ export function StepArrows({
 
 /** « Marquer « Prêt » »: the gold button, last on the page. */
 export function NextStep({
+  orderId,
   step,
   label,
   icon = 'ok',
 }: {
+  orderId: string;
   step: string;
   label: string;
   icon?: TradeIconName;
@@ -108,7 +112,7 @@ export function NextStep({
     <PageAction>
       <button
         type="submit"
-        form={STEPS_FORM}
+        form={stepsForm(orderId)}
         name="step"
         value={step}
         className={PAGE_ACTION}

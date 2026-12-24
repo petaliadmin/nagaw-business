@@ -7,7 +7,7 @@ import {
   type OrderDto,
   type PaymentMethod,
 } from '@nagaw/shared';
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 import { ActionForm } from '@/components/action-form';
 import { FormField } from '@/components/form-field';
 import { FormMessage } from '@/components/form-message';
@@ -85,6 +85,7 @@ export function DepositForm({
   organizationId: string;
   order: OrderDto;
 }) {
+  const id = useId();
   const [state, action, pending] = useActionState(
     receiveDeposit,
     initialFormState,
@@ -107,7 +108,7 @@ export function DepositForm({
       <FormMessage state={state} />
       <FormField
         key={operationId}
-        id="deposit-amount"
+        id={`${id}-montant`}
         label="Montant reçu"
         name="depositAmount"
         inputMode="numeric"
@@ -139,6 +140,7 @@ export function DeliverForm({
   canCredit: boolean;
   submitLabel?: string;
 }) {
+  const id = useId();
   const [state, action, pending] = useActionState(
     deliverOrder,
     initialFormState,
@@ -196,7 +198,7 @@ export function DeliverForm({
           {method === 'mobile_money' && <MoneyInFieldsProvider />}
           {method === 'cash' && (
             <FormField
-              id="cash-received"
+              id={`${id}-recu`}
               label="Le client vous donne (facultatif)"
               name="cashReceived"
               inputMode="numeric"
@@ -219,13 +221,14 @@ export function DeliverForm({
 
 /** The operator of a Mobile Money payment at the handover. */
 function MoneyInFieldsProvider() {
+  const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="deliver-provider" className="font-semibold">
+      <label htmlFor={id} className="font-semibold">
         Opérateur
       </label>
       <select
-        id="deliver-provider"
+        id={id}
         name="provider"
         defaultValue="wave"
         className="min-h-12 w-full rounded-2xl border-2 border-line-strong bg-canvas px-4 py-2 text-base"
@@ -249,6 +252,7 @@ export function CancelForm({
   order: OrderDto;
   currency: string;
 }) {
+  const id = useId();
   const [state, action, pending] = useActionState(
     cancelOrder,
     initialFormState,
@@ -262,7 +266,7 @@ export function CancelForm({
       <Hidden organizationId={organizationId} order={order} />
       <FormMessage state={state} />
       <FormField
-        id="cancel-reason"
+        id={id}
         label="Pourquoi ?"
         name="reason"
         maxLength={300}

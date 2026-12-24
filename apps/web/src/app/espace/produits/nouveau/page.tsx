@@ -122,6 +122,7 @@ async function NewProduct({
       <Card>
         <ProductForm
           timed={organization.trade === 'beaute'}
+          hardware={organization.trade === 'quincaillerie'}
           offer={organization.offer}
           countsStockByDefault={organization.countsStockByDefault}
           organizationId={organization.id}

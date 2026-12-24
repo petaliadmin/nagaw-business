@@ -3,7 +3,7 @@
 import { amountInputValue, type CustomerDto } from '@nagaw/shared';
 import { useActionState, useState } from 'react';
 import { ActionForm } from '@/components/action-form';
-import { FormField } from '@/components/form-field';
+import { FormField, SelectField } from '@/components/form-field';
 import { FormMessage } from '@/components/form-message';
 import { SubmitButton } from '@/components/submit-button';
 import { initialFormState, type FormState } from '@/lib/auth/form-state';
@@ -23,7 +23,10 @@ export function CustomerForm({
   customer,
   initial,
   stacked = false,
+  twoPrices = false,
 }: {
+  /** A hardware shop: some customers pay the wholesale price (ADR-090). */
+  twoPrices?: boolean;
   organizationId: string;
   currency: string;
   /** Absent on creation. */
@@ -115,6 +118,18 @@ export function CustomerForm({
           }
           error={errors.creditLimit}
         />
+        {twoPrices && (
+          <SelectField
+            label="Ses prix"
+            name="wholesale"
+            id={`${prefix}wholesale`}
+            defaultValue={customer?.wholesale ? '1' : ''}
+            options={[
+              { value: '', label: 'Prix normal' },
+              { value: '1', label: 'Prix de gros' },
+            ]}
+          />
+        )}
         <FormField
           label="Remarque (facultatif)"
           name="notes"

@@ -14,11 +14,16 @@ import {
 import {
   handleCatalog,
   seedServices,
+  seedHardware,
   resetCatalog,
   seedCommerce,
   seedFabrics,
 } from './fake-catalog.mjs';
-import { handleDocuments, resetDocuments } from './fake-documents.mjs';
+import {
+  addQuote,
+  handleDocuments,
+  resetDocuments,
+} from './fake-documents.mjs';
 import {
   handleNotifications,
   handlePush,
@@ -32,6 +37,7 @@ import {
   seedDebtor,
   seedWorkshop,
   seedSalon,
+  seedWorksites,
   publicOrder,
   salesState,
 } from './fake-sales.mjs';
@@ -549,6 +555,18 @@ const server = createServer(async (req, res) => {
     });
     seedServices();
     seedSalon();
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/quincaillerie') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Chez Modou',
+      trade: 'quincaillerie',
+      activity: 'Matériaux et outillage',
+      offer: 'products',
+      ordersEnabled: true,
+    });
+    seedHardware();
+    seedWorksites((fields) => addQuote(ACME, fields));
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {

@@ -81,6 +81,10 @@ export async function createCustomer(
     taxId: text(formData, 'taxId'),
     notes: text(formData, 'notes'),
     creditLimit: optionalAmountField(formData, 'creditLimit', shop.currency),
+    // Asked only where there are two prices (ADR-090).
+    ...(formData.has('wholesale') && {
+      wholesale: text(formData, 'wholesale') === '1',
+    }),
     clientOperationId: text(formData, 'clientOperationId'),
   });
   if (!parsed.ok) return parsed.state;
@@ -108,6 +112,10 @@ export async function updateCustomer(
     taxId: text(formData, 'taxId'),
     notes: text(formData, 'notes'),
     creditLimit: optionalAmountField(formData, 'creditLimit', shop.currency),
+    // Asked only where there are two prices (ADR-090).
+    ...(formData.has('wholesale') && {
+      wholesale: text(formData, 'wholesale') === '1',
+    }),
   });
   if (!parsed.ok) return parsed.state;
   const result = await apiAsUser<CustomerDto>(shop.token, {

@@ -47,6 +47,11 @@ export async function openBeaute(context: BrowserContext, baseURL: string) {
   ]);
 }
 
+/** Turns Awa's shop into the hardware shop of the mock-ups (ADR-090). */
+export async function openHardware() {
+  await fetch(`${BACKEND}/__test/quincaillerie`);
+}
+
 /** Turns Awa's shop into the general shop of the mock-ups (ADR-085). */
 export async function openCommerce() {
   await fetch(`${BACKEND}/__test/commerce`);
