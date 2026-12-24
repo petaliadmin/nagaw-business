@@ -46,14 +46,16 @@ export type ShopTrade = (typeof SHOP_TRADES)[number];
 export const OPEN_TRADES = [
   'commerce',
   'couture',
+  'beaute',
 ] as const satisfies readonly ShopTrade[];
 
 /**
- * A workshop works to order: its orders are always on (ADR-087); the other
+ * A workshop works to order, a salon by appointment: their orders are
+ * always on (ADR-087, ADR-089); the other
  * shops turn them on (ADR-072).
  */
 export const alwaysTakesOrders = (trade: ShopTrade | null): boolean =>
-  trade === 'couture';
+  trade === 'couture' || trade === 'beaute';
 
 /** What a shop sells: its screens follow (ADR-047). */
 export const SHOP_OFFERS = ['products', 'services', 'both'] as const;

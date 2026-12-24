@@ -1,10 +1,23 @@
 import {
+  DEFAULT_DURATION,
   isOpenOrder,
+  minutesOf,
+  overlaps,
+  SALON_STEP_LABELS,
+  SALON_STEPS,
   ORDER_STATUS_LABELS,
   roleHasPermission,
+  type AppointmentShareDto,
   type CustomerDto,
+  type CustomerVisitsDto,
+  type ProductDto,
+  type SalonSettingsDto,
+  type SalonStep,
+  type StaffDto,
   type MeasurementDto,
   type OrderDto,
+  WORKSHOP_STEP_LABELS,
+  WORKSHOP_STEPS,
 } from '@nagaw/shared';
 import { MessageCircle } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -15,7 +28,19 @@ import { FittingForm, HandOver } from '@/components/trade/couture/order-forms';
 import { OrderPhotos } from '@/components/trade/couture/order-photos';
 import { siteUrl } from '@/lib/env';
 import { WorkshopOrder } from '@/components/trade/couture/order-page';
-import { NextStep, StepArrows } from '@/components/trade/couture/step-arrows';
+import { NextStep, StepArrows } from '@/components/trade/step-arrows';
+import { setWorkshopStep } from '../workshop-actions';
+import {
+  ChangeLinesForm,
+  MoveForm,
+  TakePayment,
+} from '@/components/trade/salon/appointment-forms';
+import { Appointment } from '@/components/trade/salon/appointment-page';
+import {
+  NextVisit,
+  type VisitProposal,
+} from '@/components/trade/salon/next-visit';
+import { setSalonStep } from '../salon-actions';
 import { FoldCard } from '@/components/ui/fold-card';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +55,13 @@ import {
   orderPerson,
   orderText,
 } from '@/lib/orders';
+import {
+  addDays,
+  appointmentMessage,
+  comeBackMessage,
+  nowIn,
+  salonOffer,
+} from '@/lib/salon';
 import { PAYMENT_LABELS, PROVIDER_LABELS } from '@/lib/sales/labels';
 import { whatsappLink } from '@/lib/sales/ticket';
 import { shopMoney } from '@/components/trade/shop-money';
@@ -62,6 +94,244 @@ function Row({
       <dt>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
+  );
+}
+
+const STEP_ACTIONS: Partial<
+  Record<SalonStep, { step: SalonStep; label: string; icon: 'ok' | 'scissors' }>
+> = {
+  planned: { step: 'arrived', label: 'Elle est arrivée', icon: 'ok' },
+  arrived: { step: 'serving', label: 'Commencer', icon: 'scissors' },
+};
+
+async function SalonOrder({
+  workspace: { organization, accessToken },
+  order,
+}: {
+  workspace: NonNullable<Awaited<ReturnType<typeof requireReadyWorkspace>>>;
+  order: OrderDto;
+}) {
+  const { role } = organization;
+  const currency = organization.defaultCurrency;
+  const today = todayIn(organization.timezone);
+  const step = order.salonStep;
+  const open = isOpenOrder(order.status);
+  const paid = step === 'paid';
+  const canManage = roleHasPermission(role, 'orders.manage');
+  const canReadCustomers = roleHasPermission(role, 'customers.read');
+  const api = <T,>(path: string) =>
+    apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+  const [settings, staff, visits, share, services, goods] = await Promise.all([
+    api<SalonSettingsDto>('/salon/settings'),
+    api<StaffDto[]>('/salon/staff'),
+    order.customer && canReadCustomers
+      ? api<CustomerVisitsDto>(`/salon/customers/${order.customer.id}`)
+      : null,
+    paid && roleHasPermission(role, 'treasury.read')
+      ? api<{ share: AppointmentShareDto | null }>(
+          `/salon/appointments/${order.id}/share`,
+        )
+      : null,
+    open && canManage
+      ? api<ProductDto[]>('/products?kind=service&limit=100')
+      : null,
+    open && canManage
+      ? api<ProductDto[]>('/products?kind=product&limit=100')
+      : null,
+  ]);
+  if (!settings.ok || !staff.ok)
+    return (
+      <Alert tone="error">
+        Rendez-vous indisponible :{' '}
+        {!settings.ok ? settings.message : !staff.ok && staff.message}
+      </Alert>
+    );
+  const known = visits?.ok ? visits.data : null;
+  const person = orderPerson(order);
+  const team = staff.data.filter((p) => p.status === 'active');
+
+  // The next visit, proposed at the pace of this customer.
+  let proposals: VisitProposal[] = [];
+  if (paid && known && person.phone) {
+    const inTeam = team.some((p) => p.id === order.staff?.id);
+    proposals = await Promise.all(
+      [known.returnWeeks, known.returnWeeks + 1].map(async (weeks) => {
+        const on = addDays(
+          order.dueOn < today ? today : order.dueOn,
+          weeks * 7,
+        );
+        const that =
+          inTeam && order.dueTime
+            ? await api<OrderDto[]>(`/orders?state=all&from=${on}&to=${on}`)
+            : null;
+        const slot = {
+          start: minutesOf(order.dueTime ?? '00:00'),
+          minutes: order.durationMinutes ?? DEFAULT_DURATION,
+        };
+        return {
+          weeks,
+          on,
+          time: order.dueTime,
+          free: that?.ok
+            ? !that.data.some(
+                (other) =>
+                  other.salonStep !== null &&
+                  other.staff?.id === order.staff!.id &&
+                  other.dueTime !== null &&
+                  overlaps(slot, {
+                    start: minutesOf(other.dueTime),
+                    minutes: other.durationMinutes ?? DEFAULT_DURATION,
+                  }),
+              )
+            : null,
+          whatsapp: whatsappLink(
+            comeBackMessage(person.name, organization.name, {
+              on,
+              time: order.dueTime,
+              staff: inTeam ? order.staff!.name : null,
+            }),
+            person.phone,
+            organization.phoneCountryCode,
+          ),
+          book: canManage
+            ? `/espace/commandes/nouvelle?${new URLSearchParams({
+                client: known.customer.id,
+                jour: on,
+                ...(order.dueTime && { heure: order.dueTime }),
+                ...(inTeam && { coiffeuse: order.staff!.id }),
+              })}`
+            : null,
+        };
+      }),
+    );
+  }
+  const next = step && STEP_ACTIONS[step];
+  const money = shopMoney(organization);
+  return (
+    <Appointment
+      order={order}
+      visits={known}
+      share={share?.ok ? share.data.share : null}
+      settings={settings.data}
+      currency={currency}
+      timeZone={organization.timezone}
+      steps={
+        step &&
+        !paid && (
+          <StepArrows
+            organizationId={organization.id}
+            orderId={order.id}
+            label="Étapes du rendez-vous"
+            steps={SALON_STEPS.map((value) => ({
+              value,
+              label: SALON_STEP_LABELS[value],
+              fixed: value === 'paid',
+            }))}
+            current={step}
+            action={canManage ? setSalonStep : null}
+          />
+        )
+      }
+      nextVisit={
+        proposals.length > 0 && (
+          <NextVisit
+            firstName={person.name.split(' ')[0]!}
+            staffName={order.staff?.name ?? null}
+            proposals={proposals}
+          />
+        )
+      }
+    >
+      {[visits, share, services, goods].map(
+        (result, index) =>
+          result &&
+          !result.ok && (
+            <Alert key={index} tone="error">
+              Une partie de la page manque : {result.message}
+            </Alert>
+          ),
+      )}
+      {step === 'planned' && person.phone && (
+        <a
+          href={whatsappLink(
+            appointmentMessage(order, organization.name, money),
+            person.phone,
+            organization.phoneCountryCode,
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${buttonClasses('secondary')} self-start`}
+        >
+          <MessageCircle aria-hidden className="size-5" />
+          Envoyer le rendez-vous sur WhatsApp
+        </a>
+      )}
+      {open && canManage && services?.ok && goods?.ok && (
+        <FoldCard title="Changer les prestations">
+          <ChangeLinesForm
+            // Saved, or changed from another phone: the form follows.
+            key={JSON.stringify(order.lines)}
+            organizationId={organization.id}
+            order={order}
+            currency={currency}
+            offers={[...services.data, ...goods.data].map(salonOffer)}
+          />
+        </FoldCard>
+      )}
+      {open && canManage && (
+        <FoldCard title="Déplacer le rendez-vous">
+          <MoveForm
+            key={`${order.dueOn} ${order.dueTime} ${order.durationMinutes} ${order.staff?.id}`}
+            organizationId={organization.id}
+            order={order}
+            today={today}
+            now={nowIn(organization.timezone)}
+            staff={team.map(({ id, name }) => ({ id, name }))}
+            settings={settings.data}
+          />
+        </FoldCard>
+      )}
+      <div id="photos" className="scroll-mt-[90px]">
+        <FoldCard
+          title={`Photos (${order.photos?.length ?? 0})`}
+          defaultOpen={(order.photos?.length ?? 0) > 0}
+        >
+          <OrderPhotos
+            organizationId={organization.id}
+            order={order}
+            canEdit={canManage}
+            hint="La coiffure choisie, puis le résultat : vous les retrouvez à la prochaine visite."
+          />
+        </FoldCard>
+      </div>
+      {open && canManage && order.remaining > 0 && (
+        <FoldCard title="Recevoir une avance">
+          <DepositForm organizationId={organization.id} order={order} />
+        </FoldCard>
+      )}
+      {open && roleHasPermission(role, 'orders.cancel') && (
+        <FoldCard title="Annuler ce rendez-vous">
+          <CancelForm
+            organizationId={organization.id}
+            order={order}
+            currency={currency}
+          />
+        </FoldCard>
+      )}
+      {canManage && next && (
+        <NextStep step={next.step} label={next.label} icon={next.icon} />
+      )}
+      {step === 'serving' &&
+        canManage &&
+        roleHasPermission(role, 'sales.create') && (
+          <TakePayment
+            organizationId={organization.id}
+            order={order}
+            currency={currency}
+            canCredit={roleHasPermission(role, 'customers.manage')}
+          />
+        )}
+    </Appointment>
   );
 }
 
@@ -120,6 +390,8 @@ async function Order({ params }: Props) {
         ? api<OrderDto[]>(`/orders?state=closed&customerId=${customerId}`)
         : null,
     ]);
+    const nextStep =
+      order.step && WORKSHOP_STEPS[WORKSHOP_STEPS.indexOf(order.step) + 1];
     const sewnWith =
       measurements?.ok &&
       measurements.data.find((m) => m.id === order.measurementId);
@@ -146,9 +418,14 @@ async function Order({ params }: Props) {
           order.step && (
             <StepArrows
               organizationId={organization.id}
-              order={order}
-              step={order.step}
-              canMove={canManage}
+              orderId={order.id}
+              label="Étapes de l’atelier"
+              steps={WORKSHOP_STEPS.map((value) => ({
+                value,
+                label: WORKSHOP_STEP_LABELS[value],
+              }))}
+              current={order.step}
+              action={canManage ? setWorkshopStep : null}
             />
           )
         }
@@ -187,7 +464,12 @@ async function Order({ params }: Props) {
             />
           </FoldCard>
         )}
-        {canManage && order.step && <NextStep step={order.step} />}
+        {canManage && nextStep && (
+          <NextStep
+            step={nextStep}
+            label={`Marquer « ${WORKSHOP_STEP_LABELS[nextStep]} »`}
+          />
+        )}
         {open && canDeliver && order.step === 'ready' && (
           <HandOver
             organizationId={organization.id}
@@ -199,6 +481,10 @@ async function Order({ params }: Props) {
       </WorkshopOrder>
     );
   }
+
+  // A salon: who, when, with whom, then the money shared (ADR-089).
+  if (organization.trade === 'beaute' && !toConfirm)
+    return <SalonOrder workspace={workspace} order={order} />;
 
   return (
     <>

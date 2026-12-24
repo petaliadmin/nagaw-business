@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { durationSchema } from './salon.js';
 import { MAX_AMOUNT } from './money.js';
 import { pageFields } from './pagination.js';
 
@@ -287,6 +288,8 @@ const productFields = {
   kind: z.enum(PRODUCT_KINDS, { error: 'Nature inconnue' }),
   /** Price typed at each sale (ADR-069); `salePrice` is a suggestion. */
   openPrice: z.boolean(),
+  /** How long a service takes, in minutes (ADR-089). */
+  durationMinutes: durationSchema.nullable(),
 };
 
 const SERVICE_WITHOUT_STOCK = 'Un service n’a pas de stock';
@@ -296,6 +299,7 @@ export const createProductSchema = z
     ...productFields,
     kind: productFields.kind.default('product'),
     openPrice: productFields.openPrice.default(false),
+    durationMinutes: productFields.durationMinutes.default(null),
     /** Stock on hand when the product is added; recorded as a movement. */
     initialStock: quantitySchema
       .positive('Le stock de départ doit être positif')
@@ -329,6 +333,7 @@ export const updateProductSchema = z
     lowStockThreshold: productFields.lowStockThreshold.optional(),
     kind: productFields.kind.optional(),
     openPrice: productFields.openPrice.optional(),
+    durationMinutes: productFields.durationMinutes.optional(),
     status: archivableStatus.optional(),
     /** Version read before editing: a stale version is a conflict (ADR-020). */
     version: z.number().int().min(1),
@@ -371,6 +376,7 @@ export interface ProductDto {
   kind: ProductKind;
   /** Price typed at each sale (ADR-069). */
   openPrice: boolean;
+  durationMinutes: number | null;
   /**
    * `open_sale`: the shop's « Vente au montant », behind « Taper un
    * montant » in the caisse; never shown in the catalogue (ADR-069).

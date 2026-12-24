@@ -24,7 +24,17 @@ import {
   paymentProblem,
   roleHasPermission,
   updateCustomerSchema,
+  appointmentSchema,
+  orderLinesSchema,
+  salonStepSchema,
 } from '@nagaw/shared';
+import {
+  appointmentTaken,
+  handleSalon,
+  resetSalon,
+  salonOrderDto,
+  salonState,
+} from './fake-salon.mjs';
 import { catalogState, paged, readRaw } from './fake-catalog.mjs';
 import { shopSettings } from './fake-notifications.mjs';
 
@@ -72,6 +82,7 @@ function seed() {
 
 let state = seed();
 export function resetSales() {
+  resetSalon();
   state = seed();
 }
 export const salesState = () => state;
@@ -430,6 +441,19 @@ export async function handleSales(ctx) {
       })),
     );
   }
+  if (path.startsWith('/api/v1/salon/'))
+    return handleSalon(ctx, {
+      sales: state.sales.filter(mine),
+      customers: state.customers.filter(mine),
+      orders: state.orders.filter(mine),
+      manager,
+      today: today(timeZone),
+      dayOf: (iso) => dayOf(iso, timeZone),
+      reply,
+      fail,
+      invalid,
+      deny,
+    });
   // Customer orders (ADR-072), as the real API does, simply.
   const orderOf = (id) => state.orders.find((o) => mine(o) && o.id === id);
   const measurementDto = (m) => ({
@@ -514,19 +538,70 @@ export async function handleSales(ctx) {
       measurementId: o.measurementId ?? null,
       history: o.history ?? [],
       photos: (o.photos ?? []).map(({ id, addedAt }) => ({ id, addedAt })),
+      ...salonOrderDto(o, ctx.organization?.trade),
       trackingToken: o.id.replace(/-/g, '').padEnd(40, '0'),
     };
+  };
+  const linesOf = (input) => {
+    const catalog = catalogState();
+    const lines = [];
+    for (const [index, line] of input.entries()) {
+      if (!line.productId) {
+        lines.push({
+          productId: null,
+          label: line.label,
+          unit: 'piece',
+          quantity: line.quantity,
+          unitPrice: Math.round(line.agreedTotal / line.quantity),
+          lineTotal: line.agreedTotal,
+          note: line.note,
+          fabric: line.fabric,
+          shade: line.shade,
+          service: true,
+        });
+        continue;
+      }
+      const product = catalog.products.find(
+        (p) => mine(p) && p.id === line.productId && !p.systemRole,
+      );
+      if (!product)
+        return {
+          problem: {
+            path: ['lines', index, 'productId'],
+            message: 'Produit inconnu.',
+          },
+        };
+      lines.push({
+        productId: product.id,
+        label: product.name,
+        unit: product.unit,
+        quantity: line.quantity,
+        unitPrice: product.salePrice,
+        lineTotal:
+          line.agreedTotal ?? Math.round(product.salePrice * line.quantity),
+        note: line.note,
+        fabric: line.fabric,
+        shade: line.shade,
+        service: product.kind === 'service',
+      });
+    }
+    return { lines };
   };
   const orderOpen = (o) => !['delivered', 'cancelled'].includes(o.status);
   if (path === '/api/v1/orders' && req.method === 'GET') {
     const closed = url.searchParams.get('state') === 'closed';
+    const all = url.searchParams.get('state') === 'all';
+    const from = url.searchParams.get('from');
+    const to = url.searchParams.get('to');
     return reply(
       200,
       state.orders
         .filter(
           (o) =>
             mine(o) &&
-            orderOpen(o) !== closed &&
+            (all || orderOpen(o) !== closed) &&
+            (!from || o.dueOn >= from) &&
+            (!to || o.dueOn <= to) &&
             (!url.searchParams.get('customerId') ||
               o.customerId === url.searchParams.get('customerId')),
         )
@@ -563,41 +638,14 @@ export async function handleSales(ctx) {
       (o) => mine(o) && o.clientOperationId === input.clientOperationId,
     );
     if (replay) return reply(200, orderDto(replay));
-    const catalog = catalogState();
-    const lines = [];
-    for (const [index, line] of input.lines.entries()) {
-      if (!line.productId) {
-        lines.push({
-          productId: null,
-          label: line.label,
-          unit: 'piece',
-          quantity: line.quantity,
-          unitPrice: Math.round(line.agreedTotal / line.quantity),
-          lineTotal: line.agreedTotal,
-          note: line.note,
-          fabric: line.fabric,
-        });
-        continue;
-      }
-      const product = catalog.products.find(
-        (p) => mine(p) && p.id === line.productId && !p.systemRole,
+    const { lines, problem } = linesOf(input.lines);
+    if (problem) return invalid([problem]);
+    if (appointmentTaken(state.orders, input, null))
+      return fail(
+        409,
+        'SLOT_TAKEN',
+        'Cette personne est déjà prise à cette heure.',
       );
-      if (!product)
-        return invalid([
-          { path: ['lines', index, 'productId'], message: 'Produit inconnu.' },
-        ]);
-      lines.push({
-        productId: product.id,
-        label: product.name,
-        unit: product.unit,
-        quantity: line.quantity,
-        unitPrice: product.salePrice,
-        lineTotal:
-          line.agreedTotal ?? Math.round(product.salePrice * line.quantity),
-        note: line.note,
-        fabric: line.fabric,
-      });
-    }
     const itemsTotal = lines.reduce((t, l) => t + l.lineTotal, 0);
     if (input.deposit && input.deposit.amount > itemsTotal + input.deliveryFee)
       return invalid([
@@ -626,6 +674,8 @@ export async function handleSales(ctx) {
       note: input.note,
       fitting: input.fitting,
       measurementId: input.measurementId,
+      durationMinutes: input.durationMinutes,
+      staffId: input.staffId,
       history: [],
       payments: input.deposit
         ? [
@@ -660,7 +710,7 @@ export async function handleSales(ctx) {
     return true;
   }
   const orderMatch =
-    /^\/api\/v1\/orders\/([^/]+)(?:\/(payments|status|step|fitting|photos|deliver|cancel))?$/.exec(
+    /^\/api\/v1\/orders\/([^/]+)(?:\/(payments|status|step|salon-step|appointment|lines|fitting|photos|deliver|cancel))?$/.exec(
       path,
     );
   if (orderMatch && path !== '/api/v1/orders/summary') {
@@ -692,6 +742,35 @@ export async function handleSales(ctx) {
         { measures: 'received', ready: 'ready' }[to] ?? 'in_preparation';
       o.workshopStep = o.status === 'in_preparation' ? to : null;
       o.history = [...(o.history ?? []), { step: to, at: now, by: user.email }];
+      return reply(200, orderDto(o));
+    }
+    if (step === 'salon-step') {
+      const parsed = salonStepSchema.safeParse(body);
+      if (!parsed.success) return invalid(parsed.error.issues);
+      const to = parsed.data.step;
+      o.status = to === 'serving' ? 'in_preparation' : 'received';
+      o.arrivedAt = to === 'planned' ? null : (o.arrivedAt ?? now);
+      return reply(200, orderDto(o));
+    }
+    if (step === 'appointment') {
+      const parsed = appointmentSchema.safeParse(body);
+      if (!parsed.success) return invalid(parsed.error.issues);
+      if (appointmentTaken(state.orders, parsed.data, o.id))
+        return fail(
+          409,
+          'SLOT_TAKEN',
+          'Cette personne est déjà prise à cette heure.',
+        );
+      Object.assign(o, parsed.data);
+      return reply(200, orderDto(o));
+    }
+    if (step === 'lines') {
+      const parsed = orderLinesSchema.safeParse(body);
+      if (!parsed.success) return invalid(parsed.error.issues);
+      const { lines, problem } = linesOf(parsed.data.lines);
+      if (problem) return invalid([problem]);
+      o.lines = lines;
+      o.itemsTotal = lines.reduce((t, l) => t + l.lineTotal, 0);
       return reply(200, orderDto(o));
     }
     if (step === 'photos') {
@@ -847,6 +926,9 @@ export async function handleSales(ctx) {
           occurredAt: now,
         });
     }
+    o.commissionBasisPoints =
+      salonState().staff.find((p) => p.id === o.staffId)
+        ?.commissionBasisPoints ?? null;
     o.status = 'delivered';
     o.saleId = sale.id;
     o.deliveredAt = now;
@@ -1513,4 +1595,120 @@ export async function handleSales(ctx) {
     }
   }
   return false;
+}
+
+/** The day of the mock-ups of Beauté, and older visits (ADR-089). */
+export function seedSalon() {
+  const now = Date.now();
+  const day = (shift) =>
+    new Date(now + shift * 86_400_000).toISOString().slice(0, 10);
+  const [awa, bineta] = salonState().staff;
+  const services = catalogState().products;
+  // Name, visits already made, weeks between two, weeks since the last.
+  const people = [
+    ['Khady Diouf', 8, 5, 5],
+    ['Fatou Gueye', 2, 4, 4],
+    ['Mariama Ba', 1, 0, 3],
+    ['Ndèye Sow', 10, 3, 3],
+    ['Rama Fall', 0, 0, 0],
+    ['Aïda Niang', 4, 4, 9],
+    ['Coumba Faye', 1, 0, 7],
+    ['Sokhna Mbaye', 5, 3, 6],
+  ];
+  state.customers = people.map(([name], n) => ({
+    id: `eeeeeeee-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`,
+    organizationId: ACME,
+    name,
+    phone: name === 'Coumba Faye' ? '' : `77 333 44 0${n}`,
+    email: '',
+    address: '',
+    taxId: '',
+    notes: '',
+    creditLimit: null,
+    status: 'active',
+    createdAt: new Date(now).toISOString(),
+    updatedAt: new Date(now).toISOString(),
+    createdBy: AWA,
+  }));
+  for (const [n, [, visits, every, since]] of people.entries())
+    for (let v = 0; v < visits; v += 1)
+      state.sales.push({
+        id: `ffffffff-0000-4000-8000-0000000${String(n * 100 + v).padStart(5, '3')}`,
+        organizationId: ACME,
+        saleNumber: 100 + n * 20 + v,
+        status: 'completed',
+        sellerId: AWA,
+        customerId: state.customers[n].id,
+        lines: [],
+        payments: [{ method: 'cash', amount: 5000 }],
+        subtotal: 5000,
+        discount: 0,
+        total: 5000,
+        taxTotal: 0,
+        occurredAt: new Date(
+          now - (since + v * every) * 7 * 86_400_000,
+        ).toISOString(),
+      });
+  const line = (name, shade = null) => {
+    const product = services.find((p) => p.name === name);
+    return {
+      productId: product.id,
+      label: product.name,
+      unit: product.unit,
+      quantity: 1,
+      unitPrice: product.salePrice,
+      lineTotal: product.salePrice,
+      note: '',
+      fabric: null,
+      shade,
+      service: product.kind === 'service',
+    };
+  };
+  const rows = [
+    [0, 0, '11:00', 180, awa, ['Tresses', 'Soin hydratant'], 'in_preparation'],
+    [1, 0, '09:00', 90, awa, ['Défrisage'], 'received'],
+    [2, 0, '09:30', 60, bineta, ['Manucure'], 'received'],
+    [3, 0, '11:30', 120, bineta, ['Coloration'], 'received'],
+    [4, 0, '14:00', 60, bineta, ['Coupe'], 'received'],
+    [1, 1, '10:00', 60, awa, ['Soin hydratant'], 'received'],
+    [4, 1, '15:00', 120, bineta, ['Coloration'], 'received'],
+    // Honey, three weeks ago.
+    [3, -21, '10:00', 120, bineta, ['Coloration'], 'delivered', 'honey'],
+  ];
+  for (const [n, row] of rows.entries()) {
+    const [who, shift, dueTime, durationMinutes, person, names, status, shade] =
+      row;
+    const lines = names.map((name) => line(name, shade));
+    state.orderNumber = (state.orderNumber ?? 0) + 1;
+    state.orders.push({
+      id: `dddddddd-0000-4000-8000-00000000040${n}`,
+      organizationId: ACME,
+      number: `C-2026-${String(state.orderNumber).padStart(4, '0')}`,
+      status,
+      arrivedAt:
+        status === 'in_preparation' ? new Date(now).toISOString() : null,
+      customerId: state.customers[who].id,
+      lines,
+      itemsTotal: lines.reduce((t, l) => t + l.lineTotal, 0),
+      deliveryFee: 0,
+      dueOn: day(shift),
+      dueTime,
+      durationMinutes,
+      staffId: person.id,
+      fulfilment: 'pickup',
+      deliveryAddress: '',
+      deliveryLandmark: '',
+      deliveryPhone: '',
+      note: n === 0 ? 'Cuir chevelu sensible. Elle préfère peu serré.' : '',
+      history: [],
+      payments: [],
+      source: 'counter',
+      requester: null,
+      saleId: null,
+      deliveredAt: null,
+      cancellation: null,
+      clientOperationId: randomUUID(),
+      createdAt: new Date(now).toISOString(),
+    });
+  }
 }

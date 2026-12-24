@@ -13,6 +13,7 @@ import {
 } from 'jose';
 import {
   handleCatalog,
+  seedServices,
   resetCatalog,
   seedCommerce,
   seedFabrics,
@@ -30,6 +31,7 @@ import {
   resetSales,
   seedDebtor,
   seedWorkshop,
+  seedSalon,
   publicOrder,
   salesState,
 } from './fake-sales.mjs';
@@ -535,6 +537,18 @@ const server = createServer(async (req, res) => {
     });
     seedFabrics();
     seedWorkshop();
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/beaute') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Salon Bineta',
+      trade: 'beaute',
+      activity: 'Coiffure et beauté',
+      offer: 'both',
+      ordersEnabled: true,
+    });
+    seedServices();
+    seedSalon();
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {

@@ -3,6 +3,7 @@ import {
   type CategoryDto,
   type ProductDto,
   type ShopOffer,
+  type ShopTrade,
 } from '@nagaw/shared';
 import Link from 'next/link';
 import { ScanNewProductButton } from '@/components/catalog/scan-new-product';
@@ -25,17 +26,45 @@ import { ProductArt } from '../product-art';
 import { TradeSearch } from '../search-field';
 import { TradeIcon } from '../trade-icon';
 
+/** What a trade calls its goods and its services. */
+const WORDS: Partial<
+  Record<
+    ShopTrade,
+    {
+      products: string;
+      services: string;
+      product: string;
+      service: string;
+      serviceTag: string;
+    }
+  >
+> = {
+  couture: {
+    products: 'Tissus',
+    services: 'Modèles',
+    product: 'tissu',
+    service: 'modèle',
+    serviceTag: 'Modèle',
+  },
+  beaute: {
+    products: 'Produits',
+    services: 'Prestations',
+    product: 'produit',
+    service: 'service',
+    serviceTag: 'Prestation',
+  },
+};
+
 function Left({
   product,
-  workshop,
+  model,
 }: {
   product: ProductDto;
-  workshop: boolean;
+  /** What a service is called in this trade. */
+  model: string;
 }) {
   if (product.kind === 'service')
-    return (
-      <TradeTag tone="neutral">{workshop ? 'Modèle' : 'Service'}</TradeTag>
-    );
+    return <TradeTag tone="neutral">{model}</TradeTag>;
   if (!product.trackStock) return null;
   if (product.stockLevel === 'out')
     return <TradeTag tone="danger">Épuisé</TradeTag>;
@@ -49,7 +78,7 @@ function Left({
 
 /** « Stock » of a trade (ADR-085): what there is, seen before it is read. */
 export function StockPage({
-  workshop = false,
+  trade,
   offer,
   currency,
   canManage,
@@ -61,8 +90,7 @@ export function StockPage({
   filters,
   hrefWith,
 }: {
-  /** Fabrics and models, in the words of a workshop (ADR-087). */
-  workshop?: boolean;
+  trade: ShopTrade;
   offer: ShopOffer;
   currency: string;
   canManage: boolean;
@@ -78,10 +106,10 @@ export function StockPage({
   const chosen = (key: string) => filters.get(key) ?? '';
   const goods = sellsGoods(offer);
   // « un produit ou un service » does not hold on a phone.
-  const shortNoun = workshop
-    ? goods && chosen('type') !== 'service'
-      ? 'tissu'
-      : 'modèle'
+  const words = WORDS[trade];
+  const services = !goods || chosen('type') === 'service';
+  const shortNoun = words
+    ? words[services ? 'service' : 'product']
     : offer === 'both'
       ? 'produit'
       : CATALOG_NOUNS[offer];
@@ -99,10 +127,8 @@ export function StockPage({
   return (
     <div className="flex flex-col gap-[14px]">
       <TradePageTitle>
-        {workshop
-          ? goods && chosen('type') !== 'service'
-            ? 'Tissus'
-            : 'Modèles'
+        {words
+          ? words[services ? 'services' : 'products']
           : goods
             ? 'Stock'
             : 'Services'}
@@ -129,7 +155,7 @@ export function StockPage({
         {goods && chip('stock', 'low', 'À racheter')}
         {goods && chip('stock', 'out', 'Épuisés')}
         {offer === 'both' &&
-          chip('type', 'service', workshop ? 'Modèles' : 'Services')}
+          chip('type', 'service', words?.services ?? 'Services')}
         {categories.map((category) =>
           chip('categorie', category.id, category.name),
         )}
@@ -171,7 +197,10 @@ export function StockPage({
                       : tradeMoney(product.salePrice, currency)
                   }
                 >
-                  <Left product={product} workshop={workshop} />
+                  <Left
+                    product={product}
+                    model={words ? words.serviceTag : 'Service'}
+                  />
                 </TradeRow>
               </Link>
             </li>

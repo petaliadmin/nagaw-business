@@ -72,5 +72,9 @@ export function productValues(formData: FormData, currency: string) {
     barcode: text(formData, 'barcode'),
     trackStock: kind === 'product' && formData.get('trackStock') === 'on',
     lowStockThreshold: optionalQuantityField(formData, 'lowStockThreshold'),
+    // Only the form of a salon asks it (ADR-089): absent, it stays as it is.
+    ...(formData.has('durationMinutes') && {
+      durationMinutes: Number(formData.get('durationMinutes')) || null,
+    }),
   };
 }

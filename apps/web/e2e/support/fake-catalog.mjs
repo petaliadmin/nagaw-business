@@ -229,6 +229,7 @@ export function productDto(p) {
     stockLevel: stockLevel(stock),
     status: p.status,
     openPrice: p.openPrice ?? false,
+    durationMinutes: p.durationMinutes ?? null,
     systemRole: p.systemRole ?? null,
     version: p.version,
     photoVersion: p.photo?.sha256.slice(0, 16) ?? null,
@@ -703,5 +704,50 @@ export function seedFabrics() {
       unitCost: null,
       clientOperationId: product.clientOperationId,
     })),
+  };
+}
+
+/** The services and the shelf of the salon of the mock-ups (ADR-089). */
+export function seedServices() {
+  const [amount, water] = catalog.products;
+  const rows = [
+    ['Tresses', 15_000, 120],
+    ['Soin hydratant', 5000, 60],
+    ['Défrisage', 8000, 90],
+    ['Manucure', 5000, 60],
+    ['Coloration', 15_000, 120],
+    ['Coupe', 3000, 60],
+    ['Huile de coco 250 ml', 3000, null],
+  ];
+  const products = rows.map(([name, salePrice, durationMinutes], n) => ({
+    ...water,
+    id: `dddddddd-0000-4000-8000-00000000030${n}`,
+    name,
+    kind: durationMinutes ? 'service' : 'product',
+    unit: durationMinutes ? 'prestation' : 'bouteille',
+    trackStock: !durationMinutes,
+    lowStockThreshold: durationMinutes ? null : 3,
+    salePrice,
+    durationMinutes,
+    categoryId: null,
+    purchasePrice: null,
+    taxRateId: null,
+    barcode: null,
+    clientOperationId: randomUUID(),
+  }));
+  const oil = products.at(-1);
+  catalog = {
+    ...catalog,
+    products: [amount, ...products],
+    movements: [
+      {
+        ...catalog.movements[0],
+        id: randomUUID(),
+        productId: oil.id,
+        quantity: 12,
+        unitCost: null,
+        clientOperationId: oil.clientOperationId,
+      },
+    ],
   };
 }

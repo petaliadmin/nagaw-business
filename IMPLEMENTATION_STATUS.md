@@ -1256,3 +1256,10 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Tests** : unitaires (`workshop` partagé et web, outils), intégration (`workshop.integration-spec.ts` : droits, rejeu, isolation entre boutiques), bout en bout (`trade-couture.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Complété** (ADR-088, branche `claude/couture-complete`) : tissu de l'atelier sorti du stock à la coupe, photos de la commande, page de suivi du client, impression des commandes. **La migration `20261224110000_order_photos.sql` n'est pas appliquée à la base en ligne.**
 - **Pas encore** : couturier attribué à une tenue.
+
+## Nouvelle application par métier — 3. Beauté
+
+- **Statut** : développé (branche `claude/metier-beaute`, 2026-12-24), **à valider** par le propriétaire. **La migration `20261224120000_salon.sql`, uniquement additive, n'est pas appliquée à la base en ligne** : l'appliquer avant de déployer l'API.
+- **Fait** (ADR-089) : accueil du salon, agenda du jour par coiffeuse, de la semaine et par personne, prise de rendez-vous en quatre étapes avec les heures prises grisées, fiche du rendez-vous de « Prévu » à « Payé », changement de prestations et d'heure, teinte, photos, part de la coiffeuse, prochain passage proposé sur WhatsApp ; Rappels, Fidélité, Équipe avec les parts par période, horaires ; durée sur la fiche d'une prestation.
+- **Tests** : unitaires (`salon` partagé et web, outils), intégration (`salon.integration-spec.ts` : droits, heure déjà prise, rejeu, parts, isolation entre boutiques), bout en bout (`trade-beaute.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
+- **Pas encore** : forfaits payés d'avance, rendez-vous pris par la cliente depuis la vitrine, jours de repos. Non essayé dans un vrai salon.

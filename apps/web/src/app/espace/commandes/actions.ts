@@ -43,6 +43,7 @@ async function shopOf(formData: FormData) {
     token: workspace.accessToken,
     organizationId: workspace.organization.id,
     currency: workspace.organization.defaultCurrency,
+    trade: workspace.organization.trade,
   };
 }
 
@@ -227,6 +228,8 @@ export async function deliverOrder(
     body: parsed.data,
   });
   if (!result.ok) return apiErrorState(result);
+  // A salon shares the money and proposes the next visit (ADR-089).
+  if (shop.trade === 'beaute') redirect(`/espace/commandes/${result.data.id}`);
   // The ticket of the sale, to hand over or send.
   redirect(`/espace/ventes/${result.data.saleId}`);
 }

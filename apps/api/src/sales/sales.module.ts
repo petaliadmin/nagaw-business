@@ -8,6 +8,8 @@ import { OrderPhotosService } from './order-photos.service.js';
 import { PublicOrdersController } from './public-orders.controller.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
+import { SalonController } from './salon.controller.js';
+import { SalonService } from './salon.service.js';
 import { SalesController } from './sales.controller.js';
 import { SalesService } from './sales.service.js';
 import { SyncController } from './sync.controller.js';
@@ -21,6 +23,7 @@ import { SyncService } from './sync.service.js';
     OrdersController,
     MeasurementsController,
     PublicOrdersController,
+    SalonController,
   ],
   providers: [
     SalesService,
@@ -30,6 +33,7 @@ import { SyncService } from './sync.service.js';
     OrdersService,
     MeasurementsService,
     OrderPhotosService,
+    SalonService,
   ],
   // The administration cancels sales and archives customers (ADR-074).
   exports: [SalesService, CustomersService],

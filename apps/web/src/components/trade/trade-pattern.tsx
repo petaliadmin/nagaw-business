@@ -33,6 +33,10 @@ export function TradePattern({
             className="trade-zigzag"
             d="M0 14l10 8 10-8 10 8 10-8v7l-10 8-10-8-10 8-10-8z"
           />
+          <path
+            className="trade-stars"
+            d="M20 6c1.5 9 5 12.5 14 14-9 1.5-12.5 5-14 14-1.5-9-5-12.5-14-14 9-1.5 12.5-5 14-14z"
+          />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id})`} />

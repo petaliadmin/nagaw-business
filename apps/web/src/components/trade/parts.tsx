@@ -87,14 +87,28 @@ export function ChipRow({
 const FLOATING =
   'fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas px-[16px] pt-[12px] pb-[calc(16px+env(safe-area-inset-bottom))] md:inset-x-auto md:right-8 md:bottom-8 md:border-0 md:bg-transparent md:p-0 print:hidden';
 
+/** What the gold button covers at the end of a page. */
+export function ActionRoom() {
+  return (
+    <div aria-hidden className="h-[72px] shrink-0 md:h-[48px] print:hidden" />
+  );
+}
+
 /**
  * The gold button of a page: under the thumb on a phone, in the corner on a
  * computer. It keeps its own room under the last block of the page.
  */
-export function PageAction({ children }: { children: ReactNode }) {
+export function PageAction({
+  children,
+  room = true,
+}: {
+  children: ReactNode;
+  /** False when the button is not the last block: `ActionRoom` closes it. */
+  room?: boolean;
+}) {
   return (
     <>
-      <div aria-hidden className="h-[72px] shrink-0 md:h-[48px] print:hidden" />
+      {room && <ActionRoom />}
       <div className={FLOATING}>{children}</div>
     </>
   );

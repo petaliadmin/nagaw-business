@@ -17,10 +17,13 @@ export function OrderPhotos({
   organizationId,
   order,
   canEdit,
+  hint = 'Le modèle choisi, le tissu, un détail : tout le monde à l’atelier coud la même tenue.',
 }: {
   organizationId: string;
   order: OrderDto;
   canEdit: boolean;
+  /** Why take one, while there is none. */
+  hint?: string;
 }) {
   const [added, add, adding] = useActionState(addOrderPhoto, initialFormState);
   const [removed, remove, removing] = useActionState(
@@ -39,10 +42,7 @@ export function OrderPhotos({
   return (
     <div className="flex flex-col gap-[14px]">
       {photos.length === 0 ? (
-        <p className="text-ink-muted">
-          Le modèle choisi, le tissu, un détail : tout le monde à l’atelier coud
-          la même tenue.
-        </p>
+        <p className="text-ink-muted">{hint}</p>
       ) : (
         <ul
           aria-label="Photos de la commande"
