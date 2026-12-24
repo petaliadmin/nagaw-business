@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 
-const BACKEND = 'http://localhost:54400';
+const BACKEND = 'http://localhost:3110';
 
 export type FakeUser = 'awa' | 'moussa' | 'binta' | 'broken';
 

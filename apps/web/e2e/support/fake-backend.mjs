@@ -47,7 +47,7 @@ import {
   shopsSummary,
 } from './fake-treasury.mjs';
 
-const PORT = Number(process.env.FAKE_BACKEND_PORT ?? 54400);
+const PORT = Number(process.env.FAKE_BACKEND_PORT ?? 3110);
 const ORIGIN = `http://localhost:${PORT}`;
 const ISSUER = `${ORIGIN}/auth/v1`;
 const kid = randomUUID();

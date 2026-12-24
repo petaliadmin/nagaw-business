@@ -12,7 +12,7 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from '@playwright/test';
 
-const BACKEND = 'http://localhost:54400';
+const BACKEND = 'http://localhost:3110';
 const APP = 'http://localhost:3101';
 const SHOP = '11111111-1111-4111-8111-111111111111';
 const OUT = new URL('../public/screens/', import.meta.url);
