@@ -125,10 +125,15 @@ export function ImeiSearch({
   };
   return (
     <form
+      // Sent before the page is ready, the browser opens the same address.
+      action={action}
+      method="get"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        open(value);
+        // What is on screen: typed while the page loaded, it is not in the
+        // state yet.
+        open(String(new FormData(event.currentTarget).get('imei') ?? ''));
       }}
       className="flex flex-col gap-[14px]"
     >
