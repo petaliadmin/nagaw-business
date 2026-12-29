@@ -12,6 +12,7 @@ import {
   type SalonStep,
   type Shade,
 } from './salon.js';
+import type { MealDto } from './restaurant.js';
 import { repairInputSchema, type RepairDto } from './telephony.js';
 import {
   fabricSchema,
@@ -325,6 +326,8 @@ export interface OrderDto {
   quote: { id: string; number: string; subject: string } | null;
   /** A repair (ADR-091): the device, its step, the price agreed. */
   repair: RepairDto | null;
+  /** A meal (ADR-092): the table, what the kitchen has. */
+  meal: MealDto | null;
   /** Oldest first; only on the order itself. */
   deliveries?: DeliveryDto[];
   /** Who moved it and when, oldest first; only on the order itself. */

@@ -1264,3 +1264,19 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - **Tarifs** : aucun prix n'est proposé ; la boutique donne les siens (`app.telephony_settings`).
 - **Conséquences** : appliquer `20261229140000_telephony` (cinq tables, rien de changé aux tables existantes) **avant** de déployer l'API. Une vente peut n'avoir aucun paiement quand son total est nul. Qui a le lien d'une réparation peut accepter son prix : c'est noté « par son lien », ce n'est pas une signature.
 - **Reporté** : vérifier un IMEI volé auprès d'un registre, prix de reprise déduit de la vente, IMEI sur le ticket, plusieurs articles avec le téléphone dans une même vente, garantie des réparations, numéros R-0087.
+
+## ADR-092 — Restaurant : un repas est une commande, la cuisine reçoit des bons
+
+- **Statut** : **Proposée**, branche `claude/metier-restaurant` (demande du propriétaire du 2026-12-29, maquettes « Restaurant » et planche de composants).
+- **Contexte** : à table, les clients ne donnent pas leur nom, commandent en plusieurs fois et paient à la fin, souvent chacun sa part. La cuisine doit savoir quoi faire et depuis quand. Les commandes (ADR-072) demandent un client et des articles connus d'avance.
+- **Options** : (a) des repas à part, avec leur propre argent : deux caisses à tenir d'accord ; (b) **un repas est une commande**, avec sa table et ses bons de cuisine ; (c) la caisse seule, avec la table en note : ni cuisine, ni plan de salle.
+- **Décision** : (b).
+  - **Repas** (`orders.service`, `app.order_meals`) : à table, à emporter ou livré. Le client n'est obligatoire que pour une livraison. Une table n'a qu'un repas à la fois, garanti par la base ; elle se libère au paiement ou à l'annulation. La table est prise à l'envoi du premier bon, pas avant.
+  - **Bons de cuisine** (`app.kitchen_tickets`) : chaque envoi est un bon, En cuisine, Prêt puis Servi. Les lignes de la commande sont la somme de ses bons. Un plat retiré reste sur le bon, barré, avec qui et quand ; une fois prêt, seuls le propriétaire et les gérants le retirent. Un repas payé d'avance reste en cuisine jusqu'à « Servi ».
+  - **Minuteur** : le temps du plat le plus long du bon, figé à l'envoi. Vert, or quand il reste peu, rouge en retard. 20 et 5 minutes au départ, réglables par la boutique (`app.restaurant_settings`) et par plat.
+  - **Carte** (`app.dishes`) : un plat est un produit du catalogue, avec son temps, sa dose de piment, ce qui va à côté. « Fini » et les parts prévues ne valent que pour le jour. Le serveur compte les parts sous verrou : la dernière ne se vend pas deux fois.
+  - **Recette et coût** : les ingrédients sont des produits, comptés dans l'unité de leur stock. Le coût suit le prix d'achat du jour, comparé à celui du jour où la recette a été écrite. À la vente, d'une table ou de la caisse, les ingrédients suivis sortent du stock et le coût du plat devient celui de sa recette ; annuler la vente les remet.
+  - **Addition partagée** : chaque part est une avance de la commande, arrondie à 25 F au-dessus ; la dernière paie le reste et clôt le repas.
+  - **Plusieurs téléphones** : la salle, la cuisine et le repas ouvert se relisent toutes les 20 secondes, seulement quand l'écran est regardé.
+- **Conséquences** : appliquer `20261229190000_restaurant` **avant** de déployer l'API : cinq tables, une colonne vide et une contrainte assouplie sur `app.orders`. L'API en production n'écrit rien de tout cela, mais elle ne saurait pas encaisser un repas sans client : une boutique Restaurant s'utilise avec la nouvelle version. Les étapes communes et le changement d'articles sont refusés sur un repas.
+- **Reporté** : réservation, partage plat par plat, impression en cuisine, alerte sonore, pourboire, envoi hors connexion.

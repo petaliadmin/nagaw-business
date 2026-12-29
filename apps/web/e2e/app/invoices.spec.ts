@@ -232,7 +232,8 @@ test('a document is read in the page, with its download at hand', async ({
     .first()
     .click();
   await page.getByRole('link', { name: 'Voir le PDF' }).click();
-  await expect(page).toHaveURL(/apercu$/);
+  // The reader of PDF is heavy: the page may take a while on a busy machine.
+  await expect(page).toHaveURL(/apercu$/, { timeout: 15_000 });
   const sheet = page.getByRole('img', { name: /page 1 sur 1$/ });
   await expect(sheet).toBeVisible();
   const before = (await sheet.boundingBox())!.width;

@@ -2,6 +2,14 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-restaurant`
+
+- **L'application des restaurants** (ADR-092) : dans Paramètres, « Mon application », choisissez « Restaurant ». Le plan de salle montre les tables libres, celles à servir et celles qui veulent payer.
+- **De la table à la cuisine** : touchez les chaises, les plats, la dose de piment ; la cuisine reçoit le bon, avec le temps qui passe.
+- **Addition partagée** : chacun paie sa part, la table se libère à la dernière.
+- **Menu du jour et coût des plats** : les parts qui restent, la recette, ce que chaque plat rapporte ; les ingrédients sortent du stock à la vente.
+- **Téléphonie** : un IMEI tapé pendant le chargement de la page n'est plus oublié.
+
 ## Non publié — branche `claude/metier-telephonie`
 
 - **L'application des boutiques de téléphones** (ADR-091) : dans Paramètres, « Mon application », choisissez « Téléphonie ». Scannez l'IMEI, choisissez la garantie, encaissez en une ou plusieurs fois.

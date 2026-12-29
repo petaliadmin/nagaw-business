@@ -1,6 +1,7 @@
 import {
   roleHasPermission,
   type CustomerDto,
+  type DishDto,
   type MeasuredCustomerDto,
   type CustomerVisitsDto,
   type ProductDto,
@@ -13,8 +14,12 @@ import {
   type TelephonySettingsDto,
 } from '@nagaw/shared';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { TakeOutfitOrder } from '@/components/trade/couture/take-order';
+import { EmptyCard } from '@/components/trade/restaurant/empty-card';
+import { OrderCard } from '@/components/trade/restaurant/order-card';
+import { SERVICE_VIEWS, serviceView } from '@/lib/restaurant';
 import { TradePageTitle } from '@/components/trade/page-title';
 import { TakeRepair } from '@/components/trade/phones/repair-forms';
 import { TakeAppointment } from '@/components/trade/salon/take-appointment';
@@ -102,6 +107,50 @@ async function NewOrder({
           }))}
         customerId={people.data.find((c) => c.id === client)?.id}
       />
+    );
+  }
+  // A restaurant takes a meal away or delivers it (ADR-092); a table is
+  // taken from the room.
+  if (organization.trade === 'restaurant') {
+    const api = <T,>(path: string) =>
+      apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+    const view = serviceView((await searchParams).vue);
+    if (view === 'salle') redirect('/espace/salle');
+    const [people, menu] = await Promise.all([
+      api<CustomerDto[]>('/customers'),
+      api<DishDto[]>('/restaurant/menu'),
+    ]);
+    if (!people.ok || !menu.ok)
+      return (
+        <Alert tone="error">
+          Formulaire indisponible :{' '}
+          {!people.ok ? people.message : !menu.ok && menu.message}
+        </Alert>
+      );
+    const dishes = menu.data.filter((dish) => dish.onMenu);
+    return (
+      <>
+        <TradePageTitle>
+          {view === 'livraison' ? 'Livraison' : 'À emporter'}
+        </TradePageTitle>
+        {dishes.length === 0 ? (
+          <EmptyCard
+            canEdit={roleHasPermission(organization.role, 'catalog.manage')}
+          />
+        ) : (
+          <OrderCard
+            organizationId={organization.id}
+            currency={organization.defaultCurrency}
+            dishes={dishes}
+            service={SERVICE_VIEWS[view]}
+            customers={people.data.map(({ id, name, phone }) => ({
+              id,
+              name,
+              phone,
+            }))}
+          />
+        )}
+      </>
     );
   }
   // A phone shop takes a phone to repair (ADR-091).

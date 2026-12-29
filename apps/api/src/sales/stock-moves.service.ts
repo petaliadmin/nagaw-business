@@ -8,7 +8,8 @@ const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 /**
  * Goods that leave or come back before the sale of an order: a fabric cut
- * (ADR-088), a delivery (ADR-090). Only products whose stock is counted.
+ * (ADR-088), a delivery (ADR-090); or with a sale, the ingredients of
+ * a dish (ADR-092). Only products whose stock is counted.
  */
 @Injectable()
 export class StockMovesService {
@@ -22,6 +23,8 @@ export class StockMovesService {
     moves: readonly { productId: string; quantity: number }[],
     reason: string,
     deliveryId: string | null = null,
+    /** With a sale, they come back if it is cancelled (ADR-092). */
+    saleId: string | null = null,
   ): Promise<void> {
     if (moves.length === 0) return;
     const products = await trx
@@ -53,9 +56,10 @@ export class StockMovesService {
         .values({
           organization_id: organizationId,
           product_id: product.id,
-          kind: 'adjustment',
+          kind: saleId ? 'sale' : 'adjustment',
           quantity,
-          reason,
+          reason: saleId ? null : reason,
+          sale_id: saleId,
           delivery_id: deliveryId,
           client_operation_id: randomUUID(),
           created_by: userId,

@@ -57,6 +57,11 @@ export async function openPhones() {
   await fetch(`${BACKEND}/__test/telephonie`);
 }
 
+/** Turns Awa's shop into the restaurant of the mock-ups (ADR-092). */
+export async function openRestaurant() {
+  await fetch(`${BACKEND}/__test/restaurant`);
+}
+
 /** Turns Awa's shop into the general shop of the mock-ups (ADR-085). */
 export async function openCommerce() {
   await fetch(`${BACKEND}/__test/commerce`);

@@ -1277,3 +1277,10 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Fait** (ADR-091) : accueil ; vente par IMEI avec garantie et paiement en plusieurs fois ; passeport avec QR et page publique ; reprise d'un téléphone vendu ; contrôle en 12 points ; dépôt, diagnostic au toucher, étapes, photos, accord du client par son lien, réparation sous garantie, encaissement ; pièces attendues ; garanties ; tarifs de la boutique.
 - **Tests** : unitaires (`telephony` partagé et web, outils), intégration (`telephony.integration-spec.ts` : droits, rejeu, vente simultanée, passeport sans donnée du client, isolation entre boutiques), bout en bout (`trade-telephonie.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Pas encore** : registre des téléphones volés, prix de reprise déduit de la vente, IMEI sur le ticket. Lecture d'un IMEI par la caméra non essayée sur un vrai téléphone. Non essayé dans une vraie boutique.
+
+## Nouvelle application par métier — 6. Restaurant
+
+- **Statut** : écrit et testé sur la branche `claude/metier-restaurant`, **à valider** par le propriétaire. La migration `20261229190000_restaurant.sql` n'est **pas appliquée** à la base en ligne ; le site d'essai n'a pas encore cette version. Production (`legacy`) inchangée.
+- **Fait** (ADR-092) : accueil ; plan de salle, tables et temps réglables ; couverts, prise de commande avec dose de piment, accompagnement et mot pour la cuisine ; à emporter et livraison ; mur de la cuisine avec minuteur ; plats retirés ; changement de table ; addition partagée ; menu du jour avec parts restantes ; recettes, coût et marge des plats ; ingrédients sortis du stock à la vente.
+- **Vérifié** : 9 scénarios d'intégration sur une vraie base (deux serveurs sur la même table, dernière part, isolation entre boutiques), parcours complets sur téléphone et ordinateur, accessibilité, écran de 320 px.
+- **Pas encore** : réservation, partage plat par plat, impression en cuisine, alerte sonore. Non essayé dans un vrai restaurant, ni avec plusieurs téléphones en même temps sur un réseau lent.

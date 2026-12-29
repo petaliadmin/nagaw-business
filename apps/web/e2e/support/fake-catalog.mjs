@@ -775,6 +775,26 @@ export function seedPhoneGoods() {
   ]);
 }
 
+/** The card and the ingredients of the restaurant (ADR-092). */
+export function seedRestaurantGoods() {
+  seedGoods([
+    ['Thiéboudienne', 'piece', 2500, null, 0, null],
+    ['Yassa poulet', 'piece', 3000, null, 0, null],
+    ['Mafé', 'piece', 2500, null, 0, null],
+    ['Bissap', 'piece', 500, null, 0, null],
+    ['Riz brisé', 'kg', 600, null, 2.4, 5],
+    ['Poisson', 'kg', 5000, null, 12, 3],
+    ['Dibi agneau', 'piece', 4000, null, 0, null],
+    ['Jus de bouye', 'piece', 700, null, 0, null],
+  ]);
+  const [, ...goods] = catalog.products;
+  const costs = { 'Riz brisé': 500, Poisson: 3800 };
+  for (const product of goods) {
+    product.purchasePrice = costs[product.name] ?? null;
+    product.trackStock = product.unit === 'kg';
+  }
+}
+
 function seedGoods(rows) {
   const [amount, water] = catalog.products;
   const products = rows.map(

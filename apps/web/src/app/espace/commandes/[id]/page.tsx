@@ -10,6 +10,7 @@ import {
   roleHasPermission,
   type AppointmentShareDto,
   type CustomerDto,
+  type FloorDto,
   type CustomerVisitsDto,
   type ProductDto,
   type SalonSettingsDto,
@@ -60,6 +61,16 @@ import {
   RepairLinesForm,
   RepairSheetForm,
 } from '@/components/trade/phones/repair-forms';
+import { KeepFresh } from '@/components/trade/restaurant/clock';
+import {
+  GoldTouch,
+  LeaveButton,
+  MoveMealForm,
+  OneTouch,
+  SplitBill,
+} from '@/components/trade/restaurant/meal-forms';
+import { MealPage } from '@/components/trade/restaurant/meal-page';
+import { changeMeal, setTicketStep } from '../../salle/actions';
 import { RepairPage } from '@/components/trade/phones/repair-page';
 import { repairPart } from '@/lib/telephony';
 import { setRepairStep } from '../../telephones/actions';
@@ -655,6 +666,140 @@ async function RepairOrder({
   );
 }
 
+/** One meal of a restaurant (ADR-092). */
+async function MealOrder({
+  workspace: { organization, accessToken },
+  order,
+}: {
+  workspace: NonNullable<Awaited<ReturnType<typeof requireReadyWorkspace>>>;
+  order: OrderDto;
+}) {
+  const { role, defaultCurrency: currency, id: organizationId } = organization;
+  const meal = order.meal!;
+  const floor = await apiAsUser<FloorDto>(accessToken, {
+    path: '/restaurant/floor',
+    organizationId,
+  });
+  if (!floor.ok)
+    return <Alert tone="error">Repas indisponible : {floor.message}</Alert>;
+  const open = isOpenOrder(order.status);
+  const canChange = open && roleHasPermission(role, 'orders.manage');
+  const canCancel = roleHasPermission(role, 'orders.cancel');
+  const canPay = canChange && roleHasPermission(role, 'sales.create');
+  const ready = meal.tickets.find((ticket) => ticket.step === 'ready');
+  const cooking = meal.tickets.some((ticket) => ticket.step === 'cooking');
+  const delivery = meal.service === 'delivery';
+  const leaves = delivery && order.status === 'ready' && !cooking && canChange;
+  // Hot plates first, then the money; while it cooks, they may order more.
+  const serves = canChange && !delivery && meal.service === 'table' && ready;
+  const pays = !leaves && !serves && canPay && (!cooking || meal.billAskedAt);
+  const more = `/espace/commandes/${order.id}/plats`;
+  return (
+    <MealPage
+      order={order}
+      settings={floor.data.settings}
+      organizationId={organizationId}
+      currency={currency}
+      timeZone={organization.timezone}
+      now={new Date().toISOString()}
+      canChange={canChange}
+      canUndoCooked={canCancel}
+    >
+      {open && <KeepFresh />}
+      {canChange && (
+        <div className="flex flex-wrap gap-[10px]">
+          {(serves || leaves || pays) && (
+            <Link href={more} className={buttonClasses('secondary')}>
+              Ajouter des plats
+            </Link>
+          )}
+          {meal.service === 'table' && (
+            <OneTouch
+              action={changeMeal}
+              organizationId={organizationId}
+              fields={{
+                orderId: order.id,
+                billAsked: meal.billAskedAt ? '0' : '1',
+              }}
+              className={buttonClasses('secondary')}
+            >
+              {meal.billAskedAt
+                ? 'Ils ne paient pas encore'
+                : 'Ils veulent payer'}
+            </OneTouch>
+          )}
+        </div>
+      )}
+      {canPay && order.remaining > 0 && !delivery && (
+        <FoldCard title="Partager l’addition">
+          <SplitBill
+            organizationId={organizationId}
+            order={order}
+            currency={currency}
+          />
+        </FoldCard>
+      )}
+      {canChange && meal.service === 'table' && (
+        <FoldCard title="Changer de table">
+          <MoveMealForm
+            // Moved from another phone: the form shows it.
+            key={`${meal.table?.id} ${meal.guests}`}
+            organizationId={organizationId}
+            order={order}
+            tables={floor.data.tables
+              .filter((table) => !table.meal)
+              .map(({ id, name }) => ({
+                id,
+                name: /^\d/.test(name) ? `Table ${name}` : name,
+              }))}
+          />
+        </FoldCard>
+      )}
+      {open && canCancel && (
+        <FoldCard title="Annuler ce repas">
+          <CancelForm
+            organizationId={organizationId}
+            order={order}
+            currency={currency}
+          />
+        </FoldCard>
+      )}
+      {serves && (
+        <GoldTouch
+          key={ready.id}
+          action={setTicketStep}
+          organizationId={organizationId}
+          fields={{ ticketId: ready.id, step: 'served' }}
+          icon="ok"
+          label={`${meal.name} : c’est servi`}
+        />
+      )}
+      {leaves && (
+        <LeaveButton organizationId={organizationId} orderId={order.id} />
+      )}
+      {pays && (
+        <TakePayment
+          organizationId={organizationId}
+          order={order}
+          currency={currency}
+          canCredit={
+            order.customer !== null &&
+            roleHasPermission(role, 'customers.manage')
+          }
+        />
+      )}
+      {canChange && !serves && !leaves && !pays && (
+        <PageAction>
+          <Link href={more} className={PAGE_ACTION}>
+            <TradeIcon name="plus" stroke={2.6} />
+            Ajouter des plats
+          </Link>
+        </PageAction>
+      )}
+    </MealPage>
+  );
+}
+
 async function Order({ params }: Props) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
@@ -810,6 +955,10 @@ async function Order({ params }: Props) {
   // A phone to repair: its price, its steps, its owner (ADR-091).
   if (organization.trade === 'telephonie' && order.repair)
     return <RepairOrder workspace={workspace} order={order} />;
+
+  // A meal: what the kitchen has, what they owe (ADR-092).
+  if (organization.trade === 'restaurant' && order.meal)
+    return <MealOrder workspace={workspace} order={order} />;
 
   // A salon: who, when, with whom, then the money shared (ADR-089).
   if (organization.trade === 'beaute' && !toConfirm)

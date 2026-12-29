@@ -24,6 +24,7 @@ export * from './orders.js';
 export * from './workshop.js';
 export * from './salon.js';
 export * from './hardware.js';
+export * from './restaurant.js';
 export * from './telephony.js';
 export * from './storefront.js';
 export * from './login-ads.js';

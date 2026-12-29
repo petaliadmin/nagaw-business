@@ -17,6 +17,7 @@ import {
   type OrdersView,
 } from '@/components/trade/couture/orders-page';
 import { SalonAgenda, type AgendaView } from '@/components/trade/salon/agenda';
+import { MealsList } from '@/components/trade/restaurant/meals-list';
 import { RepairsList } from '@/components/trade/phones/repairs-list';
 import { shopMoney } from '@/components/trade/shop-money';
 import { Alert } from '@/components/ui/alert';
@@ -162,6 +163,16 @@ async function Orders({ searchParams }: Props) {
       />
     );
   }
+  // A restaurant: every meal, at a table or not (ADR-092).
+  if (organization.trade === 'restaurant' && orders.ok)
+    return (
+      <MealsList
+        orders={orders.data}
+        done={done}
+        money={shopMoney(organization)}
+        canTake={canTake}
+      />
+    );
   // A phone shop reads its bench (ADR-091).
   if (organization.trade === 'telephonie' && orders.ok)
     return (

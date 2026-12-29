@@ -8,6 +8,7 @@ import {
   formatAmount,
   paymentProblem,
   reductionBasisPoints,
+  recipeCost,
   roleHasPermission,
   UNITS,
   type CancelSaleInput,
@@ -41,6 +42,7 @@ import {
   type StockChange,
 } from '../notifications/alerts.service.js';
 import { balances } from './customers.service.js';
+import { StockMovesService } from './stock-moves.service.js';
 
 /** A sale recorded on a device, possibly offline (ADR-020, ADR-025). */
 export interface DeviceSale {
@@ -81,6 +83,7 @@ export class SalesService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly alerts: AlertsService,
+    private readonly stock: StockMovesService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -524,6 +527,15 @@ export class SalesService {
           .where('p.id', 'in', ids)
           .execute();
         const byId = new Map(products.map((p) => [p.id, p]));
+        const recipes = await this.recipes(trx, tenant.organizationId, ids);
+        // Cost of one stock unit: the recipe of a dish (ADR-092), else the
+        // purchase price.
+        const costOf = (product: {
+          id: string;
+          purchase_price: string | null;
+        }) =>
+          recipes.get(product.id)?.cost ??
+          toNullableNumber(product.purchase_price);
         // Selling units (ADR-038): « sac de 50 kg » takes 50 kg of stock.
         const unitIds = [
           ...new Set(input.lines.flatMap((l) => l.productUnitId ?? [])),
@@ -655,10 +667,7 @@ export class SalesService {
               pricedQuantity: line.quantity,
               unitPrice: typed,
               catalogPrice: typed,
-              unitCost:
-                product.purchase_price === null
-                  ? null
-                  : toNumber(product.purchase_price),
+              unitCost: costOf(product),
             };
           }
           return {
@@ -673,10 +682,7 @@ export class SalesService {
             unitPrice: device ? device.unitPrices[index]! : pricing.unitPrice,
             catalogPrice: pricing.unitPrice,
             // Cost of one stock unit, × base_quantity for the margin.
-            unitCost:
-              product.purchase_price === null
-                ? null
-                : toNumber(product.purchase_price),
+            unitCost: costOf(product),
           };
         });
         // A negotiated amount is the seller's choice, not a difference to
@@ -910,6 +916,22 @@ export class SalesService {
               })),
             )
             .execute();
+        // What went into the dishes leaves too, and comes back with them if
+        // the sale is cancelled (ADR-092).
+        await this.stock.move(
+          trx,
+          tenant.organizationId,
+          user.userId,
+          lines.flatMap(({ product, baseQuantity }) =>
+            (recipes.get(product.id)?.lines ?? []).map((ingredient) => ({
+              productId: ingredient.productId,
+              quantity: -ingredient.quantity * baseQuantity,
+            })),
+          ),
+          '',
+          null,
+          id,
+        );
         await order?.onRecorded(trx, id);
         await this.audit.record(trx, {
           organizationId: tenant.organizationId,
@@ -1001,6 +1023,58 @@ export class SalesService {
   }
 
   /** Customer of the same shop; on credit, within its credit limit. */
+  /** The recipes of these products, at today's purchase prices (ADR-092). */
+  private async recipes(
+    trx: Executor,
+    organizationId: string,
+    productIds: string[],
+  ): Promise<
+    Map<
+      string,
+      {
+        lines: { productId: string; quantity: number }[];
+        cost: number | null;
+      }
+    >
+  > {
+    const dishes = await trx
+      .selectFrom('app.dishes')
+      .select(['product_id', 'recipe'])
+      .where('organization_id', '=', organizationId)
+      .where('product_id', 'in', productIds)
+      .where(sql<boolean>`recipe <> '[]'::jsonb`)
+      .execute();
+    if (dishes.length === 0) return new Map();
+    const prices = new Map(
+      (
+        await trx
+          .selectFrom('app.products')
+          .select(['id', 'purchase_price'])
+          .where('organization_id', '=', organizationId)
+          .where('id', 'in', [
+            ...new Set(
+              dishes.flatMap((d) => d.recipe.map((line) => line.productId)),
+            ),
+          ])
+          .execute()
+      ).map((p) => [p.id, toNullableNumber(p.purchase_price)]),
+    );
+    return new Map(
+      dishes.map((dish) => [
+        dish.product_id,
+        {
+          lines: dish.recipe,
+          cost: recipeCost(
+            dish.recipe.map((line) => ({
+              quantity: line.quantity,
+              unitCost: prices.get(line.productId) ?? null,
+            })),
+          ),
+        },
+      ]),
+    );
+  }
+
   private async assertCustomer(
     executor: Executor,
     organizationId: string,

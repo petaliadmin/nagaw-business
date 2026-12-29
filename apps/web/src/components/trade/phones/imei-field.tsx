@@ -3,7 +3,7 @@
 import { formatImei, imeiDigits, isValidImei } from '@nagaw/shared';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { CONTROL } from '@/components/form-field';
 import { TRADE_ACTION } from '../parts';
 import { TradeIcon } from '../trade-icon';
@@ -34,6 +34,13 @@ export function ImeiField({
   onRead?: (imei: string) => void;
   error?: string;
 }) {
+  const field = useRef<HTMLInputElement>(null);
+  // Typed while the page was loading: nobody listened yet.
+  const catchUp = useEffectEvent(() => {
+    const typed = field.current?.value ?? '';
+    if (typed !== value) onChange(typed);
+  });
+  useEffect(() => catchUp(), []);
   const id = useId();
   const [scanning, setScanning] = useState(false);
   const digits = imeiDigits(value);
@@ -51,6 +58,7 @@ export function ImeiField({
       </p>
       <div className="flex gap-[8px]">
         <input
+          ref={field}
           id={id}
           name={name}
           inputMode="numeric"
