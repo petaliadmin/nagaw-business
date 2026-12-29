@@ -214,6 +214,7 @@ test('the card: a dish is over, another is added and costed', async ({
   page,
 }) => {
   await page.goto('/espace/carte');
+  await expect(page.getByRole('button', { name: /^Mafé/ })).toBeVisible();
   await expectAccessible(page, 'menu du jour');
   await page.getByRole('button', { name: /^Mafé/ }).click();
   await page

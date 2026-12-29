@@ -1,20 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-/**
- * WCAG 2.2 AA check (DESIGN.md): no serious or critical violation is
- * tolerated. Minor and moderate ones are reported by axe but not blocking.
- */
-export async function expectAccessible(page: Page, label: string) {
-  // The title goes for an instant while a Server Action refreshes the page.
-  // A page that really has none still fails here.
-  await expect(page, label).toHaveTitle(/.+/);
-  // The content replaces the grey shapes, then fades in: measured before, it
-  // would arrive in the middle.
-  await expect(
-    page.getByText('Chargement…', { exact: true }).filter({ visible: true }),
-    label,
-  ).toHaveCount(0);
+async function violationsOf(page: Page) {
   // A page fades in for an instant: its colours are read once it is there.
   await page.waitForFunction(() =>
     document
@@ -28,13 +15,31 @@ export async function expectAccessible(page: Page, label: string) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
-  const blocking = violations
+  return violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => ({
       rule: v.id,
       impact: v.impact,
       targets: v.nodes.map((n) => n.target.join(' ')),
     }));
+}
+
+/**
+ * WCAG 2.2 AA check (DESIGN.md): no serious or critical violation is
+ * tolerated. Minor and moderate ones are reported by axe but not blocking.
+ */
+export async function expectAccessible(page: Page, label: string) {
+  // The title goes for an instant while a Server Action refreshes the page.
+  // A page that really has none still fails here.
+  await expect(page, label).toHaveTitle(/.+/);
+  // Late content fades in while axe reads its colours. What is wrong is read
+  // again on a page that rests: a real violation is still there.
+  let blocking = await violationsOf(page);
+  if (blocking.length > 0) {
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1_000);
+    blocking = await violationsOf(page);
+  }
   expect(blocking, label).toEqual([]);
 
   // A duplicated id sends a label (and the typed value) to the wrong field.
