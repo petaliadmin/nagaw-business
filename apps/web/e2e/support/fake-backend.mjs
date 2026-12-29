@@ -15,6 +15,7 @@ import {
   handleCatalog,
   seedServices,
   seedHardware,
+  seedPhoneGoods,
   resetCatalog,
   seedCommerce,
   seedFabrics,
@@ -41,6 +42,7 @@ import {
   publicOrder,
   salesState,
 } from './fake-sales.mjs';
+import { publicTelephony, seedPhones } from './fake-telephony.mjs';
 import {
   handleTreasury,
   resetTreasury,
@@ -569,6 +571,18 @@ const server = createServer(async (req, res) => {
     seedWorksites((fields) => addQuote(ACME, fields));
     return send(res, 200, { ok: true });
   }
+  if (path === '/__test/telephonie') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Chez Touba Mobile',
+      trade: 'telephonie',
+      activity: 'Vente et réparation',
+      offer: 'products',
+      ordersEnabled: true,
+    });
+    seedPhoneGoods();
+    seedPhones(salesState(), USERS.awa.id);
+    return send(res, 200, { ok: true });
+  }
   if (path === '/__test/large-sale') {
     addLargeSale(
       ACME,
@@ -616,6 +630,19 @@ const server = createServer(async (req, res) => {
     return order
       ? send(res, 200, order)
       : apiError(res, 404, 'ORDER_NOT_FOUND', 'Commande introuvable.');
+  }
+  // A repair followed by its customer, a passport (ADR-091).
+  const phones = publicTelephony(path, salesState(), state.organizations[ACME]);
+  if (phones) {
+    if (phones.status === 404)
+      return apiError(res, 404, 'NOT_FOUND', 'Introuvable. Vérifiez le lien.');
+    const problem = phones.accept?.(await readJson(req));
+    if (problem) return apiError(res, 409, 'PRICE_CHANGED', problem);
+    return send(
+      res,
+      200,
+      typeof phones.body === 'function' ? phones.body() : phones.body,
+    );
   }
   if (path === '/api/v1/public/login-ads' && req.method === 'GET')
     return send(res, 200, {

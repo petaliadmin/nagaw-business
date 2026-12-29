@@ -13,6 +13,7 @@ import {
   type ProductDto,
   type ShopTrade,
   type StockSummaryDto,
+  type TelephonyTodayDto,
 } from '@nagaw/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -26,6 +27,7 @@ import { formatQuantity } from '@/lib/catalog/labels';
 import { currentAppointment, nowIn } from '@/lib/salon';
 import { TRADE_NAMES } from '@/lib/shop/trades';
 import { WorkshopToday } from './couture/today';
+import { PhonesToday } from './phones/today';
 import { SalonToday } from './salon/today';
 import { Launcher } from './launcher';
 import { tradeMoney } from './money';
@@ -39,6 +41,7 @@ const ART: Partial<Record<ShopTrade, keyof typeof TRADE_ART>> = {
   couture: 'tailoring',
   beaute: 'beauty',
   quincaillerie: 'hardware',
+  telephonie: 'phones',
 };
 
 /** The shop front: its name, what it does, and the drawing of its trade. */
@@ -184,6 +187,7 @@ export async function TradeHome({
   const workshop = trade === 'couture';
   const salon = trade === 'beaute';
   const hardware = trade === 'quincaillerie';
+  const phones = trade === 'telephonie';
   const canReadOrders = roleHasPermission(role, 'orders.read');
   const today = todayIn(organization.timezone);
   const canOrder = roleHasPermission(role, 'orders.manage');
@@ -197,6 +201,7 @@ export async function TradeHome({
     recalls,
     quotes,
     board,
+    bench,
   ] = await Promise.all([
     sellsGoods(organization.offer)
       ? api<StockSummaryDto>('/stock/summary')
@@ -219,6 +224,7 @@ export async function TradeHome({
       ? api<DocumentListItemDto[]>('/quotes?limit=50')
       : null,
     hardware && canReadOrders ? api<DeliveryBoardDto>('/deliveries') : null,
+    phones && canReadOrders ? api<TelephonyTodayDto>('/telephony/today') : null,
   ]);
   const appointments = visits?.ok
     ? visits.data.filter((o) => o.salonStep && o.salonStep !== 'paid')
@@ -256,14 +262,22 @@ export async function TradeHome({
     deliveries: board?.ok
       ? board.data.planned.length + board.data.toPlan.length
       : undefined,
+    repairs: bench?.ok ? bench.data.openRepairs : undefined,
+    parts: bench?.ok
+      ? bench.data.parts.filter((part) => part.needed > part.stock).length
+      : undefined,
   });
   // The gold button of the trade, for those who may touch it.
   const action =
-    workshop || salon
+    workshop || salon || phones
       ? canOrder && {
           href: '/espace/commandes/nouvelle',
-          icon: 'plus' as const,
-          label: salon ? 'Prendre un rendez-vous' : 'Prendre une commande',
+          icon: phones ? ('wrench' as const) : ('plus' as const),
+          label: phones
+            ? 'Déposer un téléphone'
+            : salon
+              ? 'Prendre un rendez-vous'
+              : 'Prendre une commande',
         }
       : hardware && roleHasPermission(role, 'quotes.manage')
         ? {
@@ -339,7 +353,14 @@ export async function TradeHome({
               Livraisons indisponibles : {board.message}
             </Alert>
           )}
-          {salon ? (
+          {bench && !bench.ok && (
+            <Alert tone="error">
+              Réparations indisponibles : {bench.message}
+            </Alert>
+          )}
+          {phones ? (
+            bench?.ok && <PhonesToday today={bench.data} currency={currency} />
+          ) : salon ? (
             <SalonToday
               next={currentAppointment(
                 appointments,

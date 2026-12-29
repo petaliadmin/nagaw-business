@@ -2,6 +2,13 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-telephonie`
+
+- **L'application des boutiques de téléphones** (ADR-091) : dans Paramètres, « Mon application », choisissez « Téléphonie ». Scannez l'IMEI, choisissez la garantie, encaissez en une ou plusieurs fois.
+- **Un passeport par téléphone** : un QR montre la garantie et l'histoire de l'appareil, jamais le nom du client.
+- **Réparations** : touchez ce qui est cassé, le prix se construit ; le client l'accepte par son lien ; il suit la réparation jusqu'à « Prêt ».
+- Pièces à commander, garanties en cours, contrôle en 12 points.
+
 ## Non publié — branche `claude/metier-quincaillerie`
 
 - **L'application des quincailleries** (ADR-090) : dans Paramètres, « Mon application », choisissez « Quincaillerie ». Tapez les dimensions d'un mur, d'une dalle, d'un carrelage ou d'un toit : les quantités et le devis se font tout seuls, avec vos dosages.

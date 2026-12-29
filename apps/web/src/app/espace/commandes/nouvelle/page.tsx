@@ -6,10 +6,17 @@ import {
   type ProductDto,
   type SalonSettingsDto,
   type StaffDto,
+  formatImei,
+  imeiDigits,
+  isValidImei,
+  type ImeiLookupDto,
+  type TelephonySettingsDto,
 } from '@nagaw/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { TakeOutfitOrder } from '@/components/trade/couture/take-order';
+import { TradePageTitle } from '@/components/trade/page-title';
+import { TakeRepair } from '@/components/trade/phones/repair-forms';
 import { TakeAppointment } from '@/components/trade/salon/take-appointment';
 import { Alert } from '@/components/ui/alert';
 import { PageFallback } from '@/components/ui/page-fallback';
@@ -17,6 +24,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { apiAsUser } from '@/lib/api/server';
 import { todayIn } from '@/lib/format';
 import { nowIn, salonOffer } from '@/lib/salon';
+import { repairPart } from '@/lib/telephony';
 import { requireReadyWorkspace } from '@/lib/workspace/load';
 import { OrderForm } from '../order-form';
 
@@ -94,6 +102,51 @@ async function NewOrder({
           }))}
         customerId={people.data.find((c) => c.id === client)?.id}
       />
+    );
+  }
+  // A phone shop takes a phone to repair (ADR-091).
+  if (organization.trade === 'telephonie') {
+    const api = <T,>(path: string) =>
+      apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+    const raw = await searchParams;
+    const typed = imeiDigits(typeof raw.imei === 'string' ? raw.imei : '');
+    const imei = isValidImei(typed) ? typed : '';
+    const [people, settings, goods, found] = await Promise.all([
+      api<CustomerDto[]>('/customers'),
+      api<TelephonySettingsDto>('/telephony/settings'),
+      api<ProductDto[]>('/products?kind=product&limit=100'),
+      imei ? api<ImeiLookupDto>(`/handsets/imei/${imei}`) : null,
+    ]);
+    if (!people.ok || !settings.ok || !goods.ok || (found && !found.ok))
+      return (
+        <Alert tone="error">
+          Formulaire indisponible :{' '}
+          {[people, settings, goods, found]
+            .flatMap((result) => (!result || result.ok ? [] : [result.message]))
+            .join(' ')}
+        </Alert>
+      );
+    return (
+      <>
+        <TradePageTitle>Déposer un téléphone</TradePageTitle>
+        <TakeRepair
+          organizationId={organization.id}
+          currency={organization.defaultCurrency}
+          today={todayIn(organization.timezone)}
+          customers={people.data.map(({ id, name, phone }) => ({
+            id,
+            name,
+            phone,
+          }))}
+          customerId={people.data.find((c) => c.id === raw.client)?.id}
+          imei={imei && formatImei(imei)}
+          device={
+            found?.ok ? found.data.handset?.product.name.slice(0, 80) : ''
+          }
+          settings={settings.data}
+          parts={goods.data.map(repairPart)}
+        />
+      </>
     );
   }
   // A salon notes an hour, with someone (ADR-089).

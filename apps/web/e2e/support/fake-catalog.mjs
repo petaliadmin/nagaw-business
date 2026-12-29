@@ -755,14 +755,28 @@ export function seedServices() {
 
 /** The goods of the hardware shop of the mock-ups (ADR-090). */
 export function seedHardware() {
-  const [amount, water] = catalog.products;
-  const rows = [
+  seedGoods([
     // Name, unit, price, wholesale price, stock, alert.
     ['Parpaings', 'piece', 400, 350, 800, 100],
     ['Ciment 50 kg', 'sac', 4000, null, 14, 20],
     ['Fer à béton 10', 'piece', 3500, 3200, 60, 10],
     ['Peinture blanche 20 L', 'piece', 18_000, 16_500, 9, 3],
-  ];
+  ]);
+}
+
+/** Phones, parts and accessories of the phone shop (ADR-091). */
+export function seedPhoneGoods() {
+  seedGoods([
+    ['Téléphone 128 Go, bleu', 'piece', 95_000, null, 4, 1],
+    ['Téléphone 64 Go, noir', 'piece', 55_000, null, 2, 1],
+    ['Écran 64 Go', 'piece', 25_000, null, 3, 1],
+    ['Batterie 64 Go', 'piece', 15_000, null, 0, 2],
+    ['Coque transparente', 'piece', 3000, null, 30, 5],
+  ]);
+}
+
+function seedGoods(rows) {
+  const [amount, water] = catalog.products;
   const products = rows.map(
     ([name, unit, salePrice, wholesalePrice, , lowStockThreshold], n) => ({
       ...water,

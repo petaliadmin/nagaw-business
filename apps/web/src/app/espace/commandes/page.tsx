@@ -2,6 +2,7 @@ import {
   formatAmount,
   ORDER_STATUS_LABELS,
   roleHasPermission,
+  REPAIR_STEPS,
   WORKSHOP_STEPS,
   type OrderDto,
   type SalonSettingsDto,
@@ -16,6 +17,7 @@ import {
   type OrdersView,
 } from '@/components/trade/couture/orders-page';
 import { SalonAgenda, type AgendaView } from '@/components/trade/salon/agenda';
+import { RepairsList } from '@/components/trade/phones/repairs-list';
 import { shopMoney } from '@/components/trade/shop-money';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -160,6 +162,22 @@ async function Orders({ searchParams }: Props) {
       />
     );
   }
+  // A phone shop reads its bench (ADR-091).
+  if (organization.trade === 'telephonie' && orders.ok)
+    return (
+      <RepairsList
+        orders={orders.data}
+        done={done}
+        step={
+          done
+            ? null
+            : (REPAIR_STEPS.find((step) => step === raw.etape) ?? null)
+        }
+        today={today}
+        money={shopMoney(organization)}
+        canTake={canTake}
+      />
+    );
   const groups = orders.ok
     ? done
       ? [{ title: 'Remises et annulées', rows: orders.data }]

@@ -42,6 +42,12 @@ import {
   worksiteBeforeSale,
   worksiteOrderDto,
 } from './fake-worksites.mjs';
+import {
+  handleTelephony,
+  repairLine,
+  repairOrderDto,
+  resetTelephony,
+} from './fake-telephony.mjs';
 import { catalogState, paged, readRaw } from './fake-catalog.mjs';
 import { shopSettings } from './fake-notifications.mjs';
 
@@ -91,6 +97,7 @@ let state = seed();
 export function resetSales() {
   resetSalon();
   resetWorksites();
+  resetTelephony();
   state = seed();
 }
 export const salesState = () => state;
@@ -549,6 +556,7 @@ export async function handleSales(ctx) {
       photos: (o.photos ?? []).map(({ id, addedAt }) => ({ id, addedAt })),
       ...salonOrderDto(o, ctx.organization?.trade),
       ...worksiteOrderDto(o, documentsState().quotes),
+      ...repairOrderDto(o),
       trackingToken: o.id.replace(/-/g, '').padEnd(40, '0'),
     };
   };
@@ -683,6 +691,7 @@ export async function handleSales(ctx) {
     if (replay) return reply(200, orderDto(replay));
     const { lines, problem } = linesOf(input.lines);
     if (problem) return invalid([problem]);
+    if (input.repair && lines.length === 0) lines.push(repairLine());
     if (appointmentTaken(state.orders, input, null))
       return fail(
         409,
@@ -715,6 +724,7 @@ export async function handleSales(ctx) {
       deliveryLandmark: input.deliveryLandmark,
       deliveryPhone: input.deliveryPhone,
       note: input.note,
+      ...(input.repair && { repair: input.repair }),
       fitting: input.fitting,
       measurementId: input.measurementId,
       durationMinutes: input.durationMinutes,
@@ -870,6 +880,8 @@ export async function handleSales(ctx) {
     // The handover: an ordinary sale, the deposits first.
     const parsed = deliverOrderSchema.safeParse(body);
     if (!parsed.success) return invalid(parsed.error.issues);
+    if (o.lines.some((line) => line.priceToSet))
+      return fail(409, 'PRICE_MISSING', 'Donnez d’abord le prix.');
     if (!worksiteBeforeSale(o, user.id))
       return fail(409, 'NOT_ALL_DELIVERED', 'Il reste des articles à livrer.');
     const dto = orderDto(o);
@@ -1223,6 +1235,22 @@ export async function handleSales(ctx) {
           },
         });
 
+  const phones = await handleTelephony(ctx, {
+    orders: state.orders,
+    sales: state.sales,
+    customers: state.customers,
+    name: ctx.organization?.name ?? '',
+    balance,
+    orderDto,
+    record,
+    answer,
+    manager,
+    reply,
+    fail,
+    invalid,
+    deny,
+  });
+  if (phones !== null) return phones;
   if (path === '/api/v1/sales' && req.method === 'POST') {
     if (role === 'viewer') return deny();
     const parsed = createSaleSchema.safeParse(await ctx.readJson(req));

@@ -349,21 +349,32 @@ body {
   --trade-dots: #d9a878;
 }
 
-/* Each trade draws its own pattern: dots, a seam in zigzag, stars, bricks. */
+.metier[data-metier='telephonie'] {
+  --trade: #3197cf;
+  --trade-link: #0b5a86;
+  --trade-tile: #e4f1f9;
+  --trade-card: #dcedf6;
+  --trade-dots: #3197cf;
+}
+
+/* Each trade draws its own pattern: dots, a seam, stars, bricks, bars. */
 .trade-zigzag,
 .trade-stars,
 .trade-bricks,
+.trade-bars,
 .metier:is(
     [data-metier='couture'],
     [data-metier='beaute'],
-    [data-metier='quincaillerie']
+    [data-metier='quincaillerie'],
+    [data-metier='telephonie']
   )
   .trade-dots {
   display: none;
 }
 .metier[data-metier='couture'] .trade-zigzag,
 .metier[data-metier='beaute'] .trade-stars,
-.metier[data-metier='quincaillerie'] .trade-bricks {
+.metier[data-metier='quincaillerie'] .trade-bricks,
+.metier[data-metier='telephonie'] .trade-bars {
   display: inline;
 }
 
