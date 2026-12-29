@@ -48,16 +48,19 @@ export const OPEN_TRADES = [
   'couture',
   'beaute',
   'quincaillerie',
+  'telephonie',
 ] as const satisfies readonly ShopTrade[];
 
 /**
- * A workshop works to order, a salon by appointment, a hardware
- * shop delivers worksites: their orders are always on (ADR-087, ADR-089,
- * ADR-090); the other
- * shops turn them on (ADR-072).
+ * A workshop works to order, a salon by appointment, a hardware shop
+ * delivers worksites, a phone shop repairs: their orders are always on
+ * (ADR-087, 089, 090, 091); the other shops turn them on (ADR-072).
  */
 export const alwaysTakesOrders = (trade: ShopTrade | null): boolean =>
-  trade === 'couture' || trade === 'beaute' || trade === 'quincaillerie';
+  trade === 'couture' ||
+  trade === 'beaute' ||
+  trade === 'quincaillerie' ||
+  trade === 'telephonie';
 
 /** What a shop sells: its screens follow (ADR-047). */
 export const SHOP_OFFERS = ['products', 'services', 'both'] as const;

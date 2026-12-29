@@ -1085,6 +1085,8 @@ async function Overview({ searchParams }: PageProps<'/espace'>) {
       {roleHasPermission(role, 'organization.update') && (
         <Link
           href="/espace/parametres?partie=application"
+          // Opened once: not fetched ahead (weight budget, Phase 17).
+          prefetch={false}
           className="flex min-h-14 items-center gap-3 rounded-3xl bg-surface px-4 py-3 font-bold"
         >
           <span className="flex-1">

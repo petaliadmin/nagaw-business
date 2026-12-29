@@ -455,6 +455,8 @@ export class SalesService {
      */
     order?: {
       deposits: number;
+      /** A repair under the guarantee is worth nothing (ADR-091). */
+      free?: boolean;
       /** What must happen first, once we know it is not a replay. */
       onStart?: (trx: Executor) => Promise<void>;
       onRecorded: (trx: Executor, saleId: string) => Promise<void>;
@@ -637,7 +639,7 @@ export class SalesService {
                 : device
                   ? device.unitPrices[index]!
                   : null;
-            if (typed === null || typed <= 0)
+            if (typed === null || typed < 0 || (typed === 0 && !order?.free))
               throw invalid(
                 `lines.${index}.agreedTotal`,
                 `Tapez le prix de « ${line.label ?? product.name} ».`,
@@ -874,20 +876,22 @@ export class SalesService {
             ),
           )
           .execute();
-        await trx
-          .insertInto('app.sale_payments')
-          .values(
-            input.payments.map((payment, index) => ({
-              organization_id: tenant.organizationId,
-              sale_id: id,
-              method: payment.method,
-              provider: payment.provider,
-              reference: payment.reference,
-              amount: payment.amount,
-              from_order: index < (order?.deposits ?? 0),
-            })),
-          )
-          .execute();
+        // Nothing to pay: a repair under the guarantee (ADR-091).
+        if (input.payments.length > 0)
+          await trx
+            .insertInto('app.sale_payments')
+            .values(
+              input.payments.map((payment, index) => ({
+                organization_id: tenant.organizationId,
+                sale_id: id,
+                method: payment.method,
+                provider: payment.provider,
+                reference: payment.reference,
+                amount: payment.amount,
+                from_order: index < (order?.deposits ?? 0),
+              })),
+            )
+            .execute();
         // The goods leave the stock, even below zero: the sale already
         // happened at the counter; the product then shows « Épuisé ».
         const tracked = lines.filter(({ product }) => product.track_stock);

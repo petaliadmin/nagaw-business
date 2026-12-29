@@ -66,7 +66,7 @@ export function StepArrows({
       {state.status === 'error' && <FormMessage state={state} />}
       <ol
         aria-label={label}
-        className="grid grid-cols-4 gap-[3px] text-[0.875rem] font-bold"
+        className="grid grid-cols-[repeat(4,auto)] gap-[3px] text-[0.875rem] font-bold whitespace-nowrap"
       >
         {steps.map((step, index) => (
           <li key={step.value}>

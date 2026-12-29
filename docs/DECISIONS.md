@@ -1246,3 +1246,21 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
 - **Conséquences** : appliquer `20261224130000_hardware` (colonnes et tables ajoutées, contrôles d'unité élargis) **avant** de déployer l'API. L'application en production (`legacy`) ne connaît pas les trois nouvelles unités : une boutique qui les utilise ne doit pas y revenir. L'outil « Je dois » de la maquette est remplacé par « Crédit ».
 - **Aussi corrigé** : les formulaires d'étape et de paiement des commandes portaient un identifiant fixe. Next.js garde la page quittée dans le document : le bouton or pouvait viser la commande vue juste avant. L'identifiant dépend maintenant de la commande.
 - **Reporté** : dettes aux fournisseurs, prix par palier de quantité, prix de gros automatique à la caisse, poids du camion.
+
+## ADR-091 — Téléphonie : chaque téléphone par son IMEI, chaque réparation est une commande
+
+- **Statut** : **Proposée**, branche `claude/metier-telephonie` (demande du propriétaire du 2026-12-29, maquettes « Téléphonie » et planche de composants).
+- **Contexte** : une boutique de téléphones vend des appareils tous différents (numéro, état, garantie), répare ceux de ses clients et fait souvent payer en plusieurs fois. Le catalogue ne connaît que des quantités ; les commandes (ADR-072) ne connaissent pas l'appareil confié.
+- **Options** : (a) un produit par téléphone : un catalogue illisible et un stock toujours à 1 ; (b) **une fiche par IMEI, reliée à un produit** qui garde le prix et le stock ; (c) l'IMEI dans une note de la vente : ni recherche, ni garantie. Pour les réparations : une table à part avec son argent, ou **une commande avec son appareil**.
+- **Décision** : (b), et une réparation est une commande.
+  - **Téléphones** (`app.handsets`) : IMEI de 15 chiffres, clé vérifiée, un seul par boutique. La provenance reste privée. Ajouter un téléphone demande s'il est déjà compté dans le stock.
+  - **Vente** : une vente ordinaire d'un produit, qui dit aussi quel téléphone part (`app.handset_sales`), sa garantie et ses versements. Le téléphone est verrouillé : deux comptoirs ne vendent pas le même. Annuler la vente le remet en boutique. Un téléphone déjà vendu se **reprend** : sa garantie s'arrête, son histoire continue.
+  - **Plusieurs fois** : des mensualités rondes, le reste le premier jour. Le crédit est porté par la boutique et suit les règles du crédit client (plafond, remboursements) ; aucun financement par un tiers. Un versement est en retard quand le client doit plus que ses versements à venir.
+  - **Réparation** (`app.order_repairs`) : Reçu, Diagnostic, Réparation, Prêt. Sans prix connu, la commande attend le diagnostic et ne peut ni s'accepter ni se rendre.
+  - **Accord sur le prix** : noté au comptoir, ou donné par le client sur sa page. Il vaut pour ce montant seulement ; un autre prix le redemande.
+  - **Sous garantie** : les lignes passent à zéro (propriétaire, gérant), les pièces sortent quand même du stock.
+  - **Code du téléphone** : refusé dans les notes quand il se reconnaît (« code 4521 »), et rappelé à l'écran.
+  - **Passeport** : une page publique derrière un QR, trouvée par 160 bits dont seul le hachage est gardé. Elle montre le modèle, la fin de l'IMEI, la garantie et l'histoire ; jamais le client, le prix, la provenance ni l'IMEI entier. Le QR est dessiné par l'application (`uqr`), aucun service extérieur ne voit le lien.
+  - **Tarifs** : aucun prix n'est proposé ; la boutique donne les siens (`app.telephony_settings`).
+- **Conséquences** : appliquer `20261229140000_telephony` (cinq tables, rien de changé aux tables existantes) **avant** de déployer l'API. Une vente peut n'avoir aucun paiement quand son total est nul. Qui a le lien d'une réparation peut accepter son prix : c'est noté « par son lien », ce n'est pas une signature.
+- **Reporté** : vérifier un IMEI volé auprès d'un registre, prix de reprise déduit de la vente, IMEI sur le ticket, plusieurs articles avec le téléphone dans une même vente, garantie des réparations, numéros R-0087.

@@ -280,6 +280,48 @@ export function hardwareTools(
   return tools.filter((tool) => tool !== false);
 }
 
+/** The tools of Téléphonie (ADR-091), in the order of its mock-up. */
+export function phoneTools(
+  role: Role,
+  shop: ShopDisplay,
+  counts: { repairs?: number; parts?: number } = {},
+): TradeTool[] {
+  const can = (permission: Parameters<typeof roleHasPermission>[1]) =>
+    roleHasPermission(role, permission);
+  const tools: (TradeTool | false)[] = [
+    can('sales.create') && { href: '/caisse', label: 'Caisse', icon: 'till' },
+    can('orders.read') && {
+      href: '/espace/commandes',
+      label: 'Réparations',
+      icon: 'wrench',
+      badge: counts.repairs,
+      badgeLabel: 'en cours',
+    },
+    { href: '/espace/passeports', label: 'Passeports', icon: 'qr' },
+    { href: '/espace/telephones', label: 'Téléphones', icon: 'phone' },
+    { href: '/espace/produits', label: 'Accessoires', icon: 'box' },
+    { href: '/espace/garanties', label: 'Garanties', icon: 'shield' },
+    can('orders.read') && {
+      href: '/espace/pieces',
+      label: 'Pièces',
+      icon: 'cart',
+      badge: counts.parts,
+      badgeLabel: 'à commander',
+    },
+    showsSection(shop, 'customers') && {
+      href: '/espace/clients',
+      label: 'Clients',
+      icon: 'people',
+    },
+    can('treasury.read') && {
+      href: '/espace/tresorerie',
+      label: 'Argent',
+      icon: 'cash',
+    },
+  ];
+  return tools.filter((tool) => tool !== false);
+}
+
 /** Every tool of a shop: those of every day, then the others. */
 export function toolsOf(
   trade: ShopTrade,
@@ -294,9 +336,16 @@ export function toolsOf(
     recalls?: number;
     quotes?: number;
     deliveries?: number;
+    repairs?: number;
+    parts?: number;
   } = {},
 ): { main: TradeTool[]; more: TradeTool[] } {
-  if (trade !== 'couture' && trade !== 'beaute' && trade !== 'quincaillerie')
+  if (
+    trade !== 'couture' &&
+    trade !== 'beaute' &&
+    trade !== 'quincaillerie' &&
+    trade !== 'telephonie'
+  )
     return {
       main: commerceTools(role, shop, counts),
       more: moreTools(role, shop),
@@ -306,7 +355,9 @@ export function toolsOf(
       ? beauteTools(role, shop, counts)
       : trade === 'quincaillerie'
         ? hardwareTools(role, shop, counts)
-        : coutureTools(role, shop, counts);
+        : trade === 'telephonie'
+          ? phoneTools(role, shop, counts)
+          : coutureTools(role, shop, counts);
   // The team of the salon needs no account; those who have one are here.
   const renamed: Record<string, string> =
     trade === 'beaute' ? { '/espace/equipe': 'Accès' } : {};
@@ -366,6 +417,7 @@ export function moreTools(role: Role, shop: ShopDisplay): TradeTool[] {
 const BAR_TOOLS = [
   '/espace/commandes',
   '/espace/mesures',
+  '/espace/telephones',
   '/caisse',
   '/espace/ventes',
   '/espace/produits',

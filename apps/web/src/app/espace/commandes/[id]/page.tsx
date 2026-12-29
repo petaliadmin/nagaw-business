@@ -19,6 +19,12 @@ import {
   type OrderDto,
   WORKSHOP_STEP_LABELS,
   WORKSHOP_STEPS,
+  isPriced,
+  REPAIR_STEP_LABELS,
+  REPAIR_STEPS,
+  type ImeiLookupDto,
+  type RepairStep,
+  type TelephonySettingsDto,
 } from '@nagaw/shared';
 import { MessageCircle } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -49,6 +55,14 @@ import {
 } from '@/components/trade/hardware/delivery-forms';
 import { PAGE_ACTION, PageAction } from '@/components/trade/parts';
 import { TradeIcon } from '@/components/trade/trade-icon';
+import {
+  RepairAnswer,
+  RepairLinesForm,
+  RepairSheetForm,
+} from '@/components/trade/phones/repair-forms';
+import { RepairPage } from '@/components/trade/phones/repair-page';
+import { repairPart } from '@/lib/telephony';
+import { setRepairStep } from '../../telephones/actions';
 import { WorksiteOrderPage } from '@/components/trade/hardware/order-page';
 import { FoldCard } from '@/components/ui/fold-card';
 import { Alert } from '@/components/ui/alert';
@@ -456,6 +470,191 @@ async function WorksiteOrder({
   );
 }
 
+const REPAIR_NEXT: Partial<Record<RepairStep, [RepairStep, string]>> = {
+  received: ['diagnosis', 'Commencer le diagnostic'],
+  diagnosis: ['repair', 'Commencer la réparation'],
+  repair: ['ready', 'Marquer « Prêt »'],
+};
+
+async function RepairOrder({
+  workspace: { organization, accessToken },
+  order,
+}: {
+  workspace: NonNullable<Awaited<ReturnType<typeof requireReadyWorkspace>>>;
+  order: OrderDto;
+}) {
+  const { role } = organization;
+  const repair = order.repair!;
+  const currency = organization.defaultCurrency;
+  const today = todayIn(organization.timezone);
+  const open = isOpenOrder(order.status);
+  const canManage = roleHasPermission(role, 'orders.manage');
+  const canCancel = roleHasPermission(role, 'orders.cancel');
+  const priced = isPriced(order);
+  const api = <T,>(path: string) =>
+    apiAsUser<T>(accessToken, { path, organizationId: organization.id });
+  const [settings, goods, found] = await Promise.all([
+    open && canManage ? api<TelephonySettingsDto>('/telephony/settings') : null,
+    open && canManage
+      ? api<ProductDto[]>('/products?kind=product&limit=100')
+      : null,
+    repair.imei ? api<ImeiLookupDto>(`/handsets/imei/${repair.imei}`) : null,
+  ]);
+  const handset = found?.ok ? found.data.handset : null;
+  const guaranteed = Boolean(
+    handset?.sale?.warrantyUntil && handset.sale.warrantyUntil >= today,
+  );
+  const next = repair.step && REPAIR_NEXT[repair.step];
+  return (
+    <RepairPage
+      order={order}
+      shopName={organization.name}
+      currency={currency}
+      timeZone={organization.timezone}
+      countryCode={organization.phoneCountryCode}
+      today={today}
+      trackingUrl={
+        order.trackingToken
+          ? `${siteUrl()}/reparation/${order.trackingToken}`
+          : null
+      }
+      handset={handset?.sale ? { id: handset.id, guaranteed } : null}
+      steps={
+        repair.step && (
+          <StepArrows
+            organizationId={organization.id}
+            orderId={order.id}
+            label="Étapes de la réparation"
+            steps={REPAIR_STEPS.map((value) => ({
+              value,
+              label: REPAIR_STEP_LABELS[value],
+            }))}
+            current={repair.step}
+            action={canManage ? setRepairStep : null}
+          />
+        )
+      }
+    >
+      {[settings, goods, found].map(
+        (result, index) =>
+          result &&
+          !result.ok && (
+            <Alert key={index} tone="error">
+              Une partie de la page manque : {result.message}
+            </Alert>
+          ),
+      )}
+      {open && canManage && priced && !repair.accepted && order.total > 0 && (
+        <RepairAnswer
+          organizationId={organization.id}
+          order={order}
+          kind="accept"
+          label="Il est d’accord avec ce prix"
+        />
+      )}
+      {open && canManage && settings?.ok && goods?.ok && (
+        <FoldCard
+          title={priced ? 'Changer le prix' : 'Donner le prix'}
+          defaultOpen={!priced && repair.step !== 'received'}
+        >
+          <RepairLinesForm
+            // Saved, or changed from another phone: the form follows.
+            key={JSON.stringify(order.lines)}
+            organizationId={organization.id}
+            order={order}
+            settings={settings.data}
+            parts={goods.data.map(repairPart)}
+            currency={currency}
+          />
+        </FoldCard>
+      )}
+      <div id="photos" className="scroll-mt-[90px]">
+        <FoldCard
+          title={`Photos (${order.photos?.length ?? 0})`}
+          defaultOpen={(order.photos?.length ?? 0) > 0}
+        >
+          <OrderPhotos
+            organizationId={organization.id}
+            order={order}
+            canEdit={canManage}
+            hint="L’état du téléphone à l’arrivée : rayures, coins, écran. Personne ne discute après."
+          />
+        </FoldCard>
+      </div>
+      {open && canManage && (
+        <div id="fiche" className="scroll-mt-[90px]">
+          <FoldCard title="Fiche du téléphone">
+            <RepairSheetForm
+              key={JSON.stringify(repair)}
+              organizationId={organization.id}
+              order={order}
+            />
+          </FoldCard>
+        </div>
+      )}
+      {open && canManage && order.remaining > 0 && (
+        <FoldCard title="Recevoir un acompte">
+          <DepositForm organizationId={organization.id} order={order} />
+        </FoldCard>
+      )}
+      {open &&
+        canCancel &&
+        (repair.underWarranty ? (
+          <FoldCard title="Sous garantie">
+            <RepairAnswer
+              organizationId={organization.id}
+              order={order}
+              kind="paid"
+              label="Rendre cette réparation payante"
+            />
+          </FoldCard>
+        ) : (
+          order.paid === 0 && (
+            <FoldCard title="Réparer sous garantie" defaultOpen={guaranteed}>
+              <p className="mb-3">
+                Le client ne paie rien. Les pièces du stock sortent quand même.
+              </p>
+              <RepairAnswer
+                organizationId={organization.id}
+                order={order}
+                kind="free"
+                label="C’est sous garantie"
+              />
+            </FoldCard>
+          )
+        ))}
+      {open && canCancel && (
+        <FoldCard title="Rendre sans réparer">
+          <CancelForm
+            organizationId={organization.id}
+            order={order}
+            currency={currency}
+          />
+        </FoldCard>
+      )}
+      {canManage && next && (
+        <NextStep
+          orderId={order.id}
+          step={next[0]}
+          label={next[1]}
+          icon={next[0] === 'ready' ? 'ok' : 'wrench'}
+        />
+      )}
+      {repair.step === 'ready' &&
+        priced &&
+        canManage &&
+        roleHasPermission(role, 'sales.create') && (
+          <TakePayment
+            organizationId={organization.id}
+            order={order}
+            currency={currency}
+            canCredit={roleHasPermission(role, 'customers.manage')}
+          />
+        )}
+    </RepairPage>
+  );
+}
+
 async function Order({ params }: Props) {
   const workspace = await requireReadyWorkspace();
   if (!workspace) return null;
@@ -607,6 +806,10 @@ async function Order({ params }: Props) {
   // A hardware shop: what is delivered, what is left (ADR-090).
   if (organization.trade === 'quincaillerie' && order.quote)
     return <WorksiteOrder workspace={workspace} order={order} />;
+
+  // A phone to repair: its price, its steps, its owner (ADR-091).
+  if (organization.trade === 'telephonie' && order.repair)
+    return <RepairOrder workspace={workspace} order={order} />;
 
   // A salon: who, when, with whom, then the money shared (ADR-089).
   if (organization.trade === 'beaute' && !toConfirm)

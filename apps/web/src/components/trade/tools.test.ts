@@ -6,6 +6,7 @@ import {
   commerceTools,
   coutureTools,
   hardwareTools,
+  phoneTools,
   moreTools,
   toolFor,
   toolsOf,
@@ -143,6 +144,31 @@ describe('tools of Quincaillerie (ADR-090)', () => {
       'Chantiers',
     );
     const { main, more } = toolsOf('quincaillerie', 'owner', {
+      ...FULL_DISPLAY,
+      ordersEnabled: true,
+    });
+    const all = [...main, ...more].map((tool) => tool.href);
+    expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe('tools of Téléphonie (ADR-091)', () => {
+  it('shows the owner the nine tools, in the order of the mock-up', () => {
+    expect(labels(phoneTools('owner', FULL_DISPLAY))).toEqual([
+      'Caisse',
+      'Réparations',
+      'Passeports',
+      'Téléphones',
+      'Accessoires',
+      'Garanties',
+      'Pièces',
+      'Clients',
+      'Argent',
+    ]);
+  });
+
+  it('shows no tool twice', () => {
+    const { main, more } = toolsOf('telephonie', 'owner', {
       ...FULL_DISPLAY,
       ordersEnabled: true,
     });

@@ -24,6 +24,11 @@ import type {
   Shade,
   Signature,
   WorksiteSettingsDto,
+  CheckPoint,
+  HandsetCondition,
+  InstallmentDto,
+  RepairAccessory,
+  RepairFault,
   WorkshopStep,
 } from '@nagaw/shared';
 import type { ColumnType, Generated } from 'kysely';
@@ -587,6 +592,81 @@ export interface WorksiteSettingsTable {
   updated_at: Timestamp;
 }
 
+/** One phone of the shop, by its IMEI (ADR-091). */
+export interface HandsetsTable {
+  id: Generated<string>;
+  organization_id: string;
+  product_id: string;
+  imei: string;
+  condition: HandsetCondition;
+  origin: Generated<string>;
+  removed_at: NullableTimestamp;
+  passport_token_hash: string;
+  client_operation_id: string;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface HandsetSalesTable {
+  id: Generated<string>;
+  organization_id: string;
+  handset_id: string;
+  sale_id: string;
+  sold_on: CalendarDate;
+  warranty_months: number;
+  warranty_until: ColumnType<Date | null, string | null, string | null>;
+  installments: Json<InstallmentDto[]>;
+  ended_at: NullableTimestamp;
+  created_at: Timestamp;
+}
+
+/** Append-only (ADR-091). */
+export interface HandsetEventsTable {
+  id: Generated<string>;
+  organization_id: string;
+  handset_id: string;
+  kind: 'check' | 'work';
+  points: ColumnType<CheckPoint[] | null, string | null, never>;
+  label: Generated<string>;
+  client_operation_id: string;
+  created_by: string;
+  created_at: ColumnType<Date, never, never>;
+}
+
+export interface OrderRepairsTable {
+  organization_id: string;
+  order_id: string;
+  device: string;
+  imei: string | null;
+  problem: Generated<string>;
+  accessories: Json<RepairAccessory[]>;
+  backup: boolean | null;
+  technician: Generated<string>;
+  step: 'diagnosis' | 'repair' | null;
+  under_warranty: Generated<boolean>;
+  accepted_total: ColumnType<
+    string | null,
+    number | null | undefined,
+    number | null
+  >;
+  accepted_at: NullableTimestamp;
+  accepted_by: 'link' | 'shop' | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface TelephonySettingsTable {
+  organization_id: string;
+  fault_prices: Json<Partial<Record<RepairFault, number>>>;
+  labour: ColumnType<string | null, number | null, number | null>;
+  warranty_months: Generated<number>;
+  max_installments: Generated<number>;
+  updated_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
 export interface SalonSettingsTable {
   organization_id: string;
   opens_at: Generated<string>;
@@ -1088,6 +1168,11 @@ export interface Database {
   'app.salon_settings': SalonSettingsTable;
   'app.order_deliveries': OrderDeliveriesTable;
   'app.worksite_settings': WorksiteSettingsTable;
+  'app.handsets': HandsetsTable;
+  'app.handset_sales': HandsetSalesTable;
+  'app.handset_events': HandsetEventsTable;
+  'app.order_repairs': OrderRepairsTable;
+  'app.telephony_settings': TelephonySettingsTable;
   'app.storefront_slugs': StorefrontSlugsTable;
   'app.storefront_daily_stats': StorefrontDailyStatsTable;
   'app.storefront_order_limits': StorefrontOrderLimitsTable;

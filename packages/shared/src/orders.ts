@@ -12,6 +12,7 @@ import {
   type SalonStep,
   type Shade,
 } from './salon.js';
+import { repairInputSchema, type RepairDto } from './telephony.js';
 import {
   fabricSchema,
   fittingSchema,
@@ -153,10 +154,10 @@ export const createOrderSchema = z
   .object({
     clientOperationId: uuid,
     customerId: uuid,
-    lines: z
-      .array(orderLineSchema)
-      .min(1, 'Ajoutez au moins un article')
-      .max(100, '100 articles au plus'),
+    /** Empty only for a repair whose price waits for the diagnosis. */
+    lines: z.array(orderLineSchema).max(100, '100 articles au plus'),
+    /** The device of a repair (ADR-091). */
+    repair: repairInputSchema.nullable().default(null),
     dueOn: isoDate,
     /** For a cake at 16:00, an appointment. */
     dueTime: z
@@ -184,6 +185,10 @@ export const createOrderSchema = z
       .default(null),
   })
   .strict()
+  .refine((o) => o.repair !== null || o.lines.length > 0, {
+    path: ['lines'],
+    message: 'Ajoutez au moins un article',
+  })
   .refine((o) => o.fulfilment === 'delivery' || o.deliveryFee === 0, {
     path: ['deliveryFee'],
     message: 'Pas de frais pour un retrait',
@@ -318,6 +323,8 @@ export interface OrderDto {
   /** A worksite (ADR-090): its step, and the quote it comes from. */
   worksiteStep: WorksiteStep | null;
   quote: { id: string; number: string; subject: string } | null;
+  /** A repair (ADR-091): the device, its step, the price agreed. */
+  repair: RepairDto | null;
   /** Oldest first; only on the order itself. */
   deliveries?: DeliveryDto[];
   /** Who moved it and when, oldest first; only on the order itself. */

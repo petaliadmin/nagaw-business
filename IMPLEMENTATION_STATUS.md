@@ -1270,3 +1270,10 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Fait** (ADR-090) : accueil, calcul d'un mur, d'une dalle, d'un carrelage ou d'un toit, dosages de la boutique, devis de chantier avec prix de gros, « Il accepte », livraisons en plusieurs camions avec signature, stock qui baisse à chaque livraison, avances et encaissement, arrêt à ce qui est livré ; tableau des livraisons, prix de gros ; unités m², m³ et tonne.
 - **Tests** : unitaires (`hardware` partagé et web, outils), intégration (`worksites.integration-spec.ts` : droits, rejeu, stock avant et après la vente, isolation entre boutiques), bout en bout (`trade-quincaillerie.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Pas encore** : dettes aux fournisseurs, prix par palier, prix de gros automatique à la caisse. Dosages proposés à faire vérifier par un maçon. Non essayé dans une vraie quincaillerie.
+
+## Nouvelle application par métier — 5. Téléphonie
+
+- **Statut** : développé (branche `claude/metier-telephonie`, 2026-12-29), **à valider** par le propriétaire. **La migration `20261229140000_telephony.sql`, qui n'ajoute que des tables, n'est pas appliquée à la base en ligne** : l'appliquer avant de déployer l'API.
+- **Fait** (ADR-091) : accueil ; vente par IMEI avec garantie et paiement en plusieurs fois ; passeport avec QR et page publique ; reprise d'un téléphone vendu ; contrôle en 12 points ; dépôt, diagnostic au toucher, étapes, photos, accord du client par son lien, réparation sous garantie, encaissement ; pièces attendues ; garanties ; tarifs de la boutique.
+- **Tests** : unitaires (`telephony` partagé et web, outils), intégration (`telephony.integration-spec.ts` : droits, rejeu, vente simultanée, passeport sans donnée du client, isolation entre boutiques), bout en bout (`trade-telephonie.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
+- **Pas encore** : registre des téléphones volés, prix de reprise déduit de la vente, IMEI sur le ticket. Lecture d'un IMEI par la caméra non essayée sur un vrai téléphone. Non essayé dans une vraie boutique.
