@@ -5,11 +5,14 @@ import { DevicesService } from './devices.service.js';
 import { HandsetsService } from './handsets.service.js';
 import { MeasurementsController } from './measurements.controller.js';
 import { MeasurementsService } from './measurements.service.js';
+import { MealsService } from './meals.service.js';
 import { OrderPhotosService } from './order-photos.service.js';
 import { PublicOrdersController } from './public-orders.controller.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
 import { RepairsService } from './repairs.service.js';
+import { RestaurantController } from './restaurant.controller.js';
+import { RestaurantService } from './restaurant.service.js';
 import { SalonController } from './salon.controller.js';
 import { SalonService } from './salon.service.js';
 import { SalesController } from './sales.controller.js';
@@ -36,6 +39,7 @@ import { WorksitesService } from './worksites.service.js';
     WorksitesController,
     TelephonyController,
     PublicTelephonyController,
+    RestaurantController,
   ],
   providers: [
     SalesService,
@@ -50,6 +54,8 @@ import { WorksitesService } from './worksites.service.js';
     WorksitesService,
     HandsetsService,
     RepairsService,
+    MealsService,
+    RestaurantService,
   ],
   // The administration cancels sales and archives customers (ADR-074).
   exports: [SalesService, CustomersService],

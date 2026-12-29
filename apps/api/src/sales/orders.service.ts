@@ -27,6 +27,7 @@ import {
   type CreateSaleInput,
   type DeliverOrderInput,
   type OrderDepositInput,
+  type MealDto,
   type OrderDto,
   type OrderLineInput,
   type OrderLinesInput,
@@ -68,6 +69,7 @@ import type {
 import { takeSequenceNumber } from '../database/sequences.js';
 import { CustomersService } from './customers.service.js';
 import { SalesService } from './sales.service.js';
+import { MealsService } from './meals.service.js';
 import { StockMovesService } from './stock-moves.service.js';
 import { WorksitesService } from './worksites.service.js';
 
@@ -83,6 +85,8 @@ const notToConfirm = () =>
     'ORDER_NOT_TO_CONFIRM',
     'Cette commande n’attend plus de confirmation.',
   );
+const byTheKitchen = () =>
+  conflict('MEAL_BY_KITCHEN', 'Un repas change depuis la salle ou la cuisine.');
 const closed = () =>
   conflict(
     'ORDER_CLOSED',
@@ -140,6 +144,7 @@ export class OrdersService {
     private readonly customers: CustomersService,
     private readonly stock: StockMovesService,
     private readonly worksites: WorksitesService,
+    private readonly meals: MealsService,
   ) {}
 
   private async shop(executor: Executor, organizationId: string) {
@@ -231,6 +236,7 @@ export class OrdersService {
     row: OrderRow,
     payments: Selectable<OrderPaymentsTable>[],
     day: string,
+    meal: MealDto | null = null,
   ): OrderDto {
     const paymentDtos = payments.map((p) => ({
       id: p.id,
@@ -290,6 +296,7 @@ export class OrdersService {
       }),
       durationMinutes: row.duration_minutes,
       worksiteStep: worksiteStepOf(row.status),
+      meal,
       repair: row.repair_device
         ? {
             device: row.repair_device,
@@ -348,11 +355,17 @@ export class OrdersService {
       .where('o.id', '=', id)
       .executeTakeFirst();
     if (!row) throw orderNotFound();
-    const [shop, payments] = await Promise.all([
+    const [shop, payments, meals] = await Promise.all([
       this.shop(executor, organizationId),
       this.payments(executor, organizationId, [id]),
+      this.meals.ofOrders(executor, organizationId, [row]),
     ]);
-    return this.toDto(row, payments.get(id) ?? [], today(shop.timezone));
+    return this.toDto(
+      row,
+      payments.get(id) ?? [],
+      today(shop.timezone),
+      meals.get(id),
+    );
   }
 
   /** The order, locked for a change in this transaction. */
@@ -369,6 +382,7 @@ export class OrdersService {
         'lines',
         'arrived_at',
         'staff_id',
+        'service',
       ])
       .where('organization_id', '=', organizationId)
       .where('id', '=', id)
@@ -486,8 +500,11 @@ export class OrdersService {
       organizationId,
       rows.map((r) => r.id),
     );
+    const meals = await this.meals.ofOrders(db, organizationId, rows);
     const day = today(shop.timezone);
-    return rows.map((row) => this.toDto(row, payments.get(row.id) ?? [], day));
+    return rows.map((row) =>
+      this.toDto(row, payments.get(row.id) ?? [], day, meals.get(row.id)),
+    );
   }
 
   async summary(organizationId: string): Promise<OrdersSummaryDto> {
@@ -900,6 +917,9 @@ export class OrdersService {
           'Une commande à retirer ne part pas en livraison.',
         );
       if (input.status === order.status) return;
+      // The kitchen says when a meal is ready (ADR-092).
+      if (order.service && input.status !== 'out_for_delivery')
+        throw byTheKitchen();
       await trx
         .updateTable('app.orders')
         // The common steps know nothing of the workshop's (ADR-087).
@@ -1193,6 +1213,7 @@ export class OrdersService {
           'FABRIC_CUT',
           'Le tissu est déjà coupé : revenez à « Mesures » pour changer la tenue.',
         );
+      if (order.service) throw byTheKitchen();
       await this.worksites.beforeNewLines(trx, organizationId, id);
       const current = await this.find(trx, organizationId, id);
       const built = await this.buildLines(trx, organizationId, input.lines);
@@ -1302,8 +1323,6 @@ export class OrdersService {
         'PRICE_MISSING',
         'Donnez d’abord le prix de la réparation.',
       );
-    // Accepted orders always have their customer (ADR-075).
-    const customer = order.customer!;
     const db = this.database.db;
     const system = async (role: 'open_sale' | 'delivery_fee') => {
       const found = await db
@@ -1372,7 +1391,8 @@ export class OrdersService {
     const sale: CreateSaleInput = {
       // The order's own id: a handover sent twice records one sale.
       clientOperationId: order.id,
-      customerId: customer.id,
+      // Only a meal may have no customer (ADR-092).
+      customerId: order.customer?.id ?? null,
       lines: [
         ...order.lines.map((line) => {
           // « Vente au montant » counts in whole numbers: 1,5 m³ of sand
@@ -1448,6 +1468,8 @@ export class OrdersService {
           .where('organization_id', '=', organizationId)
           .where('id', '=', id)
           .execute();
+        if (locked.service)
+          await this.meals.close(trx, organizationId, id, 'paid');
         await this.audit.record(trx, {
           organizationId,
           actorType: 'user',
@@ -1510,6 +1532,8 @@ export class OrdersService {
         .where('organization_id', '=', organizationId)
         .where('id', '=', id)
         .execute();
+      if (order.service)
+        await this.meals.close(trx, organizationId, id, 'cancelled');
       await this.audit.record(trx, {
         organizationId,
         actorType: 'user',

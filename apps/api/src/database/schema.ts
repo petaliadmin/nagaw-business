@@ -27,7 +27,10 @@ import type {
   CheckPoint,
   HandsetCondition,
   InstallmentDto,
+  MealService,
   RepairAccessory,
+  SpiceLevel,
+  TableShape,
   RepairFault,
   WorkshopStep,
 } from '@nagaw/shared';
@@ -512,6 +515,8 @@ export interface OrdersTable {
   /** Null for an order sent from the storefront. */
   created_by: string | null;
   source: Generated<'counter' | 'storefront'>;
+  /** A meal (ADR-092): at a table, taken away, delivered. */
+  service: MealService | null;
   requester_name: Generated<string>;
   requester_phone: Generated<string>;
   tracking_token_hash: string | null;
@@ -652,6 +657,88 @@ export interface OrderRepairsTable {
   >;
   accepted_at: NullableTimestamp;
   accepted_by: 'link' | 'shop' | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface DiningTablesTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  seats: Generated<number>;
+  shape: Generated<TableShape>;
+  position: Generated<number>;
+  archived_at: NullableTimestamp;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface StoredRecipeLine {
+  productId: string;
+  quantity: number;
+  /** Purchase price the day the recipe was written. */
+  unitCost: number | null;
+}
+
+/** What a product of the card adds (ADR-092). */
+export interface DishesTable {
+  organization_id: string;
+  product_id: string;
+  on_menu: Generated<boolean>;
+  minutes: number | null;
+  spicy: Generated<boolean>;
+  sides: Json<string[]>;
+  recipe: Json<StoredRecipeLine[]>;
+  /** The day of `portions` and `finished`; read it as text. */
+  menu_day: ColumnType<Date | null, string | null | undefined, string | null>;
+  portions: number | null;
+  finished: Generated<boolean>;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface OrderMealsTable {
+  organization_id: string;
+  order_id: string;
+  table_id: string | null;
+  guests: number | null;
+  bill_asked_at: NullableTimestamp;
+  released_at: NullableTimestamp;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface StoredTicketLine extends StoredOrderLine {
+  productId: string;
+  spice: SpiceLevel | null;
+  side: string;
+  /** Taken off: kept, no longer cooked nor paid. */
+  removed?: { by: string; at: string };
+}
+
+export interface KitchenTicketsTable {
+  id: Generated<string>;
+  organization_id: string;
+  order_id: string;
+  position: number;
+  lines: Json<StoredTicketLine[]>;
+  minutes: number;
+  sent_at: Timestamp;
+  ready_at: NullableTimestamp;
+  served_at: NullableTimestamp;
+  voided_at: NullableTimestamp;
+  client_operation_id: string;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface RestaurantSettingsTable {
+  organization_id: string;
+  dish_minutes: number;
+  warn_minutes: number;
+  updated_by: string;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -1173,6 +1260,11 @@ export interface Database {
   'app.handset_events': HandsetEventsTable;
   'app.order_repairs': OrderRepairsTable;
   'app.telephony_settings': TelephonySettingsTable;
+  'app.dining_tables': DiningTablesTable;
+  'app.dishes': DishesTable;
+  'app.order_meals': OrderMealsTable;
+  'app.kitchen_tickets': KitchenTicketsTable;
+  'app.restaurant_settings': RestaurantSettingsTable;
   'app.storefront_slugs': StorefrontSlugsTable;
   'app.storefront_daily_stats': StorefrontDailyStatsTable;
   'app.storefront_order_limits': StorefrontOrderLimitsTable;
