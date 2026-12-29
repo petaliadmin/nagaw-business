@@ -39,6 +39,10 @@ import {
   type SetFittingInput,
   UNITS,
   worksiteStepOf,
+  isPriced,
+  REPAIR_TO_PRICE,
+  repairStepOf,
+  type RepairAccessory,
   workshopStepOf,
   type WorkshopStepInput,
 } from '@nagaw/shared';
@@ -109,6 +113,17 @@ type OrderRow = Selectable<OrdersTable> & {
   staff_name: string | null;
   quote_number: string | null;
   quote_subject: string | null;
+  repair_device: string | null;
+  repair_imei: string | null;
+  repair_problem: string | null;
+  repair_accessories: RepairAccessory[] | null;
+  repair_backup: boolean | null;
+  repair_technician: string | null;
+  repair_step: 'diagnosis' | 'repair' | null;
+  repair_warranty: boolean | null;
+  repair_accepted_total: string | null;
+  repair_accepted_at: Date | null;
+  repair_accepted_by: 'link' | 'shop' | null;
 };
 
 /**
@@ -162,8 +177,24 @@ export class OrdersService {
             .onRef('q.organization_id', '=', 'o.organization_id')
             .onRef('q.id', '=', 'o.quote_id'),
         )
+        .leftJoin('app.order_repairs as r', (join) =>
+          join
+            .onRef('r.organization_id', '=', 'o.organization_id')
+            .onRef('r.order_id', '=', 'o.id'),
+        )
         .selectAll('o')
         .select([
+          'r.device as repair_device',
+          'r.imei as repair_imei',
+          'r.problem as repair_problem',
+          'r.accessories as repair_accessories',
+          'r.backup as repair_backup',
+          'r.technician as repair_technician',
+          'r.step as repair_step',
+          'r.under_warranty as repair_warranty',
+          'r.accepted_total as repair_accepted_total',
+          'r.accepted_at as repair_accepted_at',
+          'r.accepted_by as repair_accepted_by',
           sql<string>`o.due_on::text`.as('due_day'),
           sql<string | null>`o.fitting_on::text`.as('fitting_day'),
           'c.name as customer_name',
@@ -259,6 +290,29 @@ export class OrdersService {
       }),
       durationMinutes: row.duration_minutes,
       worksiteStep: worksiteStepOf(row.status),
+      repair: row.repair_device
+        ? {
+            device: row.repair_device,
+            imei: row.repair_imei,
+            problem: row.repair_problem ?? '',
+            accessories: row.repair_accessories ?? [],
+            backup: row.repair_backup,
+            technician: row.repair_technician ?? '',
+            step: repairStepOf(row.status, row.repair_step),
+            underWarranty: row.repair_warranty ?? false,
+            // A yes is to one price: another total asks again (ADR-091).
+            accepted:
+              row.repair_accepted_at &&
+              row.repair_accepted_by &&
+              isPriced(row) &&
+              toNumber(row.repair_accepted_total) === totals.total
+                ? {
+                    at: row.repair_accepted_at.toISOString(),
+                    by: row.repair_accepted_by,
+                  }
+                : null,
+          }
+        : null,
       quote:
         row.quote_id && row.quote_number
           ? {
@@ -643,12 +697,27 @@ export class OrdersService {
         });
       }
       const lines = await this.buildLines(trx, organizationId, input.lines);
+      // A repair left before its diagnosis: its price comes later.
+      if (input.repair && lines.length === 0)
+        lines.push({
+          productId: null,
+          label: REPAIR_TO_PRICE,
+          unit: 'prestation',
+          quantity: 1,
+          unitPrice: 0,
+          lineTotal: 0,
+          note: '',
+          priceToSet: true,
+          service: true,
+        });
       const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
       const total = itemsTotal + input.deliveryFee;
       if (input.deposit && input.deposit.amount > total)
         throw invalid(
           'deposit.amount',
-          `L’avance ne peut pas dépasser le total (${formatAmount(total, shop.default_currency)}).`,
+          total === 0
+            ? 'Donnez d’abord le prix, puis recevez l’avance.'
+            : `L’avance ne peut pas dépasser le total (${formatAmount(total, shop.default_currency)}).`,
         );
 
       const day = today(shop.timezone);
@@ -665,9 +734,9 @@ export class OrdersService {
         .insertInto('app.orders')
         .values({
           id,
-          // Only an outfit has a page to follow (ADR-088).
+          // An outfit or a repair has a page to follow (ADR-088, ADR-091).
           tracking_token_hash:
-            shop.trade === 'couture'
+            shop.trade === 'couture' || input.repair
               ? sha256(trackingToken(input.clientOperationId, id))
               : null,
           organization_id: organizationId,
@@ -692,6 +761,20 @@ export class OrdersService {
           created_by: user.userId,
         })
         .execute();
+      if (input.repair)
+        await trx
+          .insertInto('app.order_repairs')
+          .values({
+            organization_id: organizationId,
+            order_id: id,
+            device: input.repair.device,
+            imei: input.repair.imei,
+            problem: input.repair.problem,
+            accessories: JSON.stringify(input.repair.accessories),
+            backup: input.repair.backup,
+            technician: input.repair.technician,
+          })
+          .execute();
       if (input.deposit)
         await trx
           .insertInto('app.order_payments')
@@ -1111,9 +1194,17 @@ export class OrdersService {
           'Le tissu est déjà coupé : revenez à « Mesures » pour changer la tenue.',
         );
       await this.worksites.beforeNewLines(trx, organizationId, id);
-      const lines = await this.buildLines(trx, organizationId, input.lines);
-      const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
       const current = await this.find(trx, organizationId, id);
+      const built = await this.buildLines(trx, organizationId, input.lines);
+      // Under the guarantee, what is added is free too (ADR-091).
+      const lines = current.repair?.underWarranty
+        ? built.map((line) => ({
+            ...line,
+            unitPrice: Math.round(line.lineTotal / line.quantity),
+            lineTotal: 0,
+          }))
+        : built;
+      const itemsTotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
       if (itemsTotal + current.deliveryFee < current.paid) {
         const shop = await this.shop(trx, organizationId);
         throw invalid(
@@ -1206,6 +1297,11 @@ export class OrdersService {
       if (order.status === 'delivered') return order;
       throw closed();
     }
+    if (!isPriced(order))
+      throw conflict(
+        'PRICE_MISSING',
+        'Donnez d’abord le prix de la réparation.',
+      );
     // Accepted orders always have their customer (ADR-075).
     const customer = order.customer!;
     const db = this.database.db;
@@ -1315,6 +1411,7 @@ export class OrdersService {
     };
     await this.sales.create(tenant, user, sale, requestId, undefined, {
       deposits: paidBefore.length,
+      free: order.repair?.underWarranty,
       onStart: (trx) =>
         this.worksites.beforeSale(trx, organizationId, user, id),
       onRecorded: async (trx, saleId) => {

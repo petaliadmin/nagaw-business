@@ -55,6 +55,11 @@ const NOT_SHOP_SCOPED: Record<string, 'public' | 'user' | 'admin'> = {
   // The customer's own page of an order (ADR-088): found by its token
   // (workshop.integration-spec).
   'GET /api/v1/public/orders/:token': 'public',
+  // A repair followed by its customer, the passport of a phone (ADR-091):
+  // found by their token (telephony.integration-spec).
+  'GET /api/v1/public/repairs/:token': 'public',
+  'POST /api/v1/public/repairs/:token/accept': 'public',
+  'GET /api/v1/public/handsets/:token': 'public',
   // The announcements of the sign-in page (ADR-081): read before any
   // session (login-ads.integration-spec).
   'GET /api/v1/public/login-ads': 'public',
