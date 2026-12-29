@@ -1273,7 +1273,7 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 ## Nouvelle application par métier — 5. Téléphonie
 
-- **Statut** : développé (branche `claude/metier-telephonie`, 2026-12-29), **à valider** par le propriétaire. **La migration `20261229140000_telephony.sql`, qui n'ajoute que des tables, n'est pas appliquée à la base en ligne** : l'appliquer avant de déployer l'API.
+- **Statut** : fusionné dans `main` (PR #87) et **en essai** sur `nagaw-web.vercel.app` depuis le 2026-12-29, **à valider** par le propriétaire. La migration `20261229140000_telephony.sql` est appliquée à la base en ligne (cinq tables ajoutées, aucune donnée modifiée). Production (`legacy`) inchangée.
 - **Fait** (ADR-091) : accueil ; vente par IMEI avec garantie et paiement en plusieurs fois ; passeport avec QR et page publique ; reprise d'un téléphone vendu ; contrôle en 12 points ; dépôt, diagnostic au toucher, étapes, photos, accord du client par son lien, réparation sous garantie, encaissement ; pièces attendues ; garanties ; tarifs de la boutique.
 - **Tests** : unitaires (`telephony` partagé et web, outils), intégration (`telephony.integration-spec.ts` : droits, rejeu, vente simultanée, passeport sans donnée du client, isolation entre boutiques), bout en bout (`trade-telephonie.spec.ts`, téléphone et ordinateur, avec axe, et 320 px).
 - **Pas encore** : registre des téléphones volés, prix de reprise déduit de la vente, IMEI sur le ticket. Lecture d'un IMEI par la caméra non essayée sur un vrai téléphone. Non essayé dans une vraie boutique.
