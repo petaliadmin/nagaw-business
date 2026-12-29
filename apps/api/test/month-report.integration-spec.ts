@@ -12,8 +12,9 @@ function pdfTextOf(pdf: Buffer): string {
   const raw = pdf.toString('latin1');
   const texts: string[] = [];
   // Content streams are deflated; object streams too, with no text drawn.
+  // pdf-lib ends them with \n alone: a last byte equal to \r is data.
   for (const match of raw.matchAll(
-    /\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g,
+    /\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)\nendstream/g,
   )) {
     const content = inflateSync(Buffer.from(match[1]!, 'latin1')).toString(
       'latin1',

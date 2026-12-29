@@ -6,6 +6,7 @@ import {
   type CustomerVisitsDto,
   type DeliveryBoardDto,
   type DocumentListItemDto,
+  type FloorDto,
   type MeDto,
   type OrderDto,
   type OrdersSummaryDto,
@@ -28,6 +29,7 @@ import { currentAppointment, nowIn } from '@/lib/salon';
 import { TRADE_NAMES } from '@/lib/shop/trades';
 import { WorkshopToday } from './couture/today';
 import { PhonesToday } from './phones/today';
+import { RestaurantToday } from './restaurant/today';
 import { SalonToday } from './salon/today';
 import { Launcher } from './launcher';
 import { tradeMoney } from './money';
@@ -42,6 +44,7 @@ const ART: Partial<Record<ShopTrade, keyof typeof TRADE_ART>> = {
   beaute: 'beauty',
   quincaillerie: 'hardware',
   telephonie: 'phones',
+  restaurant: 'restaurant',
 };
 
 /** The shop front: its name, what it does, and the drawing of its trade. */
@@ -188,6 +191,7 @@ export async function TradeHome({
   const salon = trade === 'beaute';
   const hardware = trade === 'quincaillerie';
   const phones = trade === 'telephonie';
+  const restaurant = trade === 'restaurant';
   const canReadOrders = roleHasPermission(role, 'orders.read');
   const today = todayIn(organization.timezone);
   const canOrder = roleHasPermission(role, 'orders.manage');
@@ -202,6 +206,7 @@ export async function TradeHome({
     quotes,
     board,
     bench,
+    floor,
   ] = await Promise.all([
     sellsGoods(organization.offer)
       ? api<StockSummaryDto>('/stock/summary')
@@ -225,6 +230,7 @@ export async function TradeHome({
       : null,
     hardware && canReadOrders ? api<DeliveryBoardDto>('/deliveries') : null,
     phones && canReadOrders ? api<TelephonyTodayDto>('/telephony/today') : null,
+    restaurant && canReadOrders ? api<FloorDto>('/restaurant/floor') : null,
   ]);
   const appointments = visits?.ok
     ? visits.data.filter((o) => o.salonStep && o.salonStep !== 'paid')
@@ -266,10 +272,22 @@ export async function TradeHome({
     parts: bench?.ok
       ? bench.data.parts.filter((part) => part.needed > part.stock).length
       : undefined,
+    tables: floor?.ok
+      ? floor.data.tables.filter((table) => table.meal).length
+      : undefined,
+    kitchen: floor?.ok ? floor.data.kitchen.cooking : undefined,
+    away: floor?.ok
+      ? floor.data.away.filter((meal) => meal.service === 'delivery').length
+      : undefined,
   });
   // The gold button of the trade, for those who may touch it.
-  const action =
-    workshop || salon || phones
+  const action = restaurant
+    ? canReadOrders && {
+        href: '/espace/salle',
+        icon: 'table' as const,
+        label: 'Ouvrir la salle',
+      }
+    : workshop || salon || phones
       ? canOrder && {
           href: '/espace/commandes/nouvelle',
           icon: phones ? ('wrench' as const) : ('plus' as const),
@@ -358,7 +376,14 @@ export async function TradeHome({
               Réparations indisponibles : {bench.message}
             </Alert>
           )}
-          {phones ? (
+          {floor && !floor.ok && (
+            <Alert tone="error">Salle indisponible : {floor.message}</Alert>
+          )}
+          {restaurant ? (
+            floor?.ok && (
+              <RestaurantToday floor={floor.data} currency={currency} />
+            )
+          ) : phones ? (
             bench?.ok && <PhonesToday today={bench.data} currency={currency} />
           ) : salon ? (
             <SalonToday

@@ -48,6 +48,12 @@ import {
   repairOrderDto,
   resetTelephony,
 } from './fake-telephony.mjs';
+import {
+  closeMeal,
+  handleRestaurant,
+  mealOrderDto,
+  resetRestaurant,
+} from './fake-restaurant.mjs';
 import { catalogState, paged, readRaw } from './fake-catalog.mjs';
 import { shopSettings } from './fake-notifications.mjs';
 
@@ -98,6 +104,7 @@ export function resetSales() {
   resetSalon();
   resetWorksites();
   resetTelephony();
+  resetRestaurant();
   state = seed();
 }
 export const salesState = () => state;
@@ -540,11 +547,10 @@ export async function handleSales(ctx) {
       ...o,
       organizationId: undefined,
       customerId: undefined,
-      customer: {
-        id: customer.id,
-        name: customer.name,
-        phone: customer.phone,
-      },
+      // Nobody gives their name to sit down (ADR-092).
+      customer: customer
+        ? { id: customer.id, name: customer.name, phone: customer.phone }
+        : null,
       total,
       paid,
       remaining: Math.max(total - paid, 0),
@@ -557,6 +563,7 @@ export async function handleSales(ctx) {
       ...salonOrderDto(o, ctx.organization?.trade),
       ...worksiteOrderDto(o, documentsState().quotes),
       ...repairOrderDto(o),
+      ...mealOrderDto(o),
       trackingToken: o.id.replace(/-/g, '').padEnd(40, '0'),
     };
   };
@@ -874,6 +881,7 @@ export async function handleSales(ctx) {
           createdAt: now,
         });
       o.status = 'cancelled';
+      closeMeal(o);
       o.cancellation = { at: now, reason: parsed.data.reason };
       return reply(200, orderDto(o));
     }
@@ -987,6 +995,7 @@ export async function handleSales(ctx) {
       salonState().staff.find((p) => p.id === o.staffId)
         ?.commissionBasisPoints ?? null;
     o.status = 'delivered';
+    closeMeal(o);
     o.saleId = sale.id;
     o.deliveredAt = now;
     return reply(200, orderDto(o));
@@ -1235,6 +1244,20 @@ export async function handleSales(ctx) {
           },
         });
 
+  const meals = await handleRestaurant(ctx, {
+    orders: state.orders,
+    nextNumber: () => {
+      state.orderNumber = (state.orderNumber ?? 0) + 1;
+      return `C-2026-${String(state.orderNumber).padStart(4, '0')}`;
+    },
+    orderDto,
+    manager,
+    reply,
+    fail,
+    invalid,
+    deny,
+  });
+  if (meals !== null) return meals;
   const phones = await handleTelephony(ctx, {
     orders: state.orders,
     sales: state.sales,

@@ -16,6 +16,7 @@ import {
   seedServices,
   seedHardware,
   seedPhoneGoods,
+  seedRestaurantGoods,
   resetCatalog,
   seedCommerce,
   seedFabrics,
@@ -42,6 +43,7 @@ import {
   publicOrder,
   salesState,
 } from './fake-sales.mjs';
+import { seedMeals } from './fake-restaurant.mjs';
 import { publicTelephony, seedPhones } from './fake-telephony.mjs';
 import {
   handleTreasury,
@@ -581,6 +583,18 @@ const server = createServer(async (req, res) => {
     });
     seedPhoneGoods();
     seedPhones(salesState(), USERS.awa.id);
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/restaurant') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Chez Teranga',
+      trade: 'restaurant',
+      activity: 'Restaurant',
+      offer: 'products',
+      ordersEnabled: true,
+    });
+    seedRestaurantGoods();
+    seedMeals(salesState(), USERS.awa.id);
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {
