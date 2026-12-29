@@ -10,6 +10,8 @@ function BellLink({ count, tone }: { count: number | null; tone: Tone }) {
   return (
     <Link
       href="/espace/notifications"
+      // On every page, opened now and then: not fetched ahead (Phase 17).
+      prefetch={false}
       aria-label={count === null ? 'Notifications' : unreadLabel(count)}
       className={`relative flex size-12 shrink-0 items-center justify-center rounded-xl ${
         tone === 'sidebar'
