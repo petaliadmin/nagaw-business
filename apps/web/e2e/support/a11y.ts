@@ -9,6 +9,12 @@ export async function expectAccessible(page: Page, label: string) {
   // The title goes for an instant while a Server Action refreshes the page.
   // A page that really has none still fails here.
   await expect(page, label).toHaveTitle(/.+/);
+  // The content replaces the grey shapes, then fades in: measured before, it
+  // would arrive in the middle.
+  await expect(
+    page.getByText('Chargement…', { exact: true }).filter({ visible: true }),
+    label,
+  ).toHaveCount(0);
   // A page fades in for an instant: its colours are read once it is there.
   await page.waitForFunction(() =>
     document
