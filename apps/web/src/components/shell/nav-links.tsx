@@ -19,6 +19,13 @@ import {
   type NavItem,
 } from './navigation';
 
+/** Opened now and then: loaded at the touch, not on each visit. */
+const RARE = [
+  '/espace/parametres',
+  '/espace/produits/fournisseurs',
+  '/espace/tresorerie/depenses',
+];
+
 /**
  * Vertical links: the dark sidebar (tablet and desktop), or the
  * « Menu » sheet on phones (`only="secondary"`: entries not in the bottom bar).
@@ -131,6 +138,7 @@ export function NavLinks({
           <li key={href}>
             <Link
               href={href}
+              prefetch={RARE.includes(href) ? false : undefined}
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-12 items-center gap-3 rounded-full px-4 text-base font-bold transition-colors ${styles.link} ${
                 active ? styles.active : styles.idle
