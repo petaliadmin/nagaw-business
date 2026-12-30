@@ -1280,3 +1280,19 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
   - **Plusieurs téléphones** : la salle, la cuisine et le repas ouvert se relisent toutes les 20 secondes, seulement quand l'écran est regardé.
 - **Conséquences** : appliquer `20261229190000_restaurant` **avant** de déployer l'API : cinq tables, une colonne vide et une contrainte assouplie sur `app.orders`. L'API en production n'écrit rien de tout cela, mais elle ne saurait pas encaisser un repas sans client : une boutique Restaurant s'utilise avec la nouvelle version. Les étapes communes et le changement d'articles sont refusés sur un repas.
 - **Reporté** : réservation, partage plat par plat, impression en cuisine, alerte sonore, pourboire, envoi hors connexion.
+
+## ADR-093 — École : ce qu'une famille doit se déduit, le reçu est une vente
+
+- **Statut** : **Proposée**, branche `claude/metier-ecole` (demande du propriétaire du 2026-12-30, maquettes « École » et planche de composants).
+- **Contexte** : une école encaisse une mensualité par enfant, pendant neuf mois environ. Une famille a souvent plusieurs enfants et paie en une fois, parfois en deux. Le directeur veut savoir qui est en retard sans tenir de cahier, et le maître veut faire l'appel vite.
+- **Options** : (a) une facture par enfant et par mois, créée d'avance : 1 440 factures par an pour 160 élèves, à corriger à chaque départ ou changement de prix ; (b) **ce qui est dû se déduit** de l'inscription, des mois passés et des paiements ; (c) des ventes à crédit : la dette du client mélangerait scolarité et boutique, sans les mois.
+- **Décision** : (b).
+  - **Année** (`app.school_settings`) : premier mois, nombre de mois et jour limite, réglables ; octobre, 9 mois et le 5 au départ.
+  - **Classes, élèves, inscriptions** (`school.service`) : la famille est un client, le parent qui paie. Une inscription vaut pour une année et garde sa mensualité ; un nouveau prix de la classe ne touche que les prochains inscrits. Un enfant part après un mois choisi. Une inscription « À valider » ne demande rien.
+  - **Encaisser** : un seul montant pour la famille, réparti du mois le plus ancien au plus récent. C'est une **vente ordinaire** avec une ligne par enfant et par mois ; caisse, comptabilité, reçu et annulation ne changent pas. Annuler la vente rouvre les mois. Un mois payé le reste au prix de ce jour-là.
+  - **Le reste** : la famille donne un jour ; jusque-là, elle n'est pas « en retard » et n'est pas à rappeler.
+  - **Appel** : seuls les absents sont enregistrés, par classe et par jour ; il se corrige dans la journée.
+  - **Messages** : l'application prépare le message, une personne l'envoie depuis WhatsApp. La date du rappel est gardée, pour ne pas écrire deux fois.
+- **Données des enfants** : prénom, nom, classe et absences, rien d'autre (ni date de naissance, ni photo, ni santé). Le journal ne contient aucun nom d'enfant. Rien n'est public.
+- **Conséquences** : appliquer `20261230160000_school` **avant** de déployer l'API : huit tables nouvelles, aucune table existante modifiée. Si « Vente au montant » est retirée de la caisse, l'encaissement le dit et demande de la remettre.
+- **Reporté** : envoi automatique des rappels, bulletins et notes, cantine et transport, paiement en ligne par la famille, dette d'une année sur l'autre, appel hors connexion.

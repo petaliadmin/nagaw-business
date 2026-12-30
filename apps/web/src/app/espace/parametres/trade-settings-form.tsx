@@ -19,6 +19,7 @@ const TRADE_DETAILS: Record<(typeof OPEN_TRADES)[number], string> = {
   beaute: 'Agenda, équipe et parts, clientes à faire revenir.',
   quincaillerie: 'Calcul de chantier, devis, livraisons, prix de gros.',
   telephonie: 'Vente par IMEI, garantie, réparations, passeport.',
+  ecole: 'Classes, familles, mensualités, appel, inscriptions.',
   restaurant: 'Plan de salle, cuisine, menu du jour, coût des plats.',
   couture: 'Commandes, mesures, essayages : l’atelier étape par étape.',
 };

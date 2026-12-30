@@ -44,6 +44,7 @@ import {
   salesState,
 } from './fake-sales.mjs';
 import { seedMeals } from './fake-restaurant.mjs';
+import { seedPupils } from './fake-school.mjs';
 import { publicTelephony, seedPhones } from './fake-telephony.mjs';
 import {
   handleTreasury,
@@ -595,6 +596,16 @@ const server = createServer(async (req, res) => {
     });
     seedRestaurantGoods();
     seedMeals(salesState(), USERS.awa.id);
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/ecole') {
+    Object.assign(state.organizations[ACME], {
+      name: 'École Les Manguiers',
+      trade: 'ecole',
+      activity: 'Maternelle et primaire',
+      offer: 'services',
+    });
+    seedPupils(salesState());
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {

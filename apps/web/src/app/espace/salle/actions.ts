@@ -2,7 +2,6 @@
 
 import {
   addRoundSchema,
-  createCustomerSchema,
   createMealSchema,
   createProductSchema,
   createTablesSchema,
@@ -10,131 +9,31 @@ import {
   dishTodaySchema,
   moveMealSchema,
   orderDepositSchema,
-  parseAmount,
   removeTicketLineSchema,
   restaurantSettingsSchema,
   ticketStepSchema,
   updateTableSchema,
-  type CustomerDto,
   type OrderDto,
   type ProductDto,
 } from '@nagaw/shared';
-import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { apiErrorState } from '@/lib/api/form-error';
-import { apiAsUser } from '@/lib/api/server';
 import { parseValues, type FormState } from '@/lib/auth/schemas';
 import { typedQuantity } from '@/lib/restaurant';
-import { requireReadyWorkspace } from '@/lib/workspace/load';
+import {
+  amountOf,
+  call,
+  customerOf,
+  id,
+  jsonOf,
+  shopOf,
+  text,
+  unreadable,
+  whole,
+  wholeOrNull,
+} from '@/lib/workspace/trade-action';
 
 /** The room, the kitchen, the card (ADR-092); the API checks every right. */
-
-const text = (formData: FormData, name: string) =>
-  formData.get(name)?.toString().trim() ?? '';
-const id = (formData: FormData, name: string) =>
-  encodeURIComponent(text(formData, name));
-/** NaN when unreadable, so that the schema reports it. */
-const whole = (formData: FormData, name: string) => {
-  const value = text(formData, name);
-  return value === '' ? Number.NaN : Number(value);
-};
-const wholeOrNull = (formData: FormData, name: string) =>
-  text(formData, name) === '' ? null : whole(formData, name);
-
-async function shopOf(formData: FormData) {
-  const workspace = await requireReadyWorkspace();
-  if (!workspace) redirect('/espace');
-  const { organization, accessToken } = workspace;
-  if (text(formData, 'organizationId') !== organization.id)
-    return {
-      ok: false as const,
-      error: {
-        status: 'error',
-        message:
-          'La boutique active a changé dans un autre onglet. Rechargez la page.',
-      } satisfies FormState,
-    };
-  return {
-    ok: true as const,
-    currency: organization.defaultCurrency,
-    send: <T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown) =>
-      apiAsUser<T>(accessToken, {
-        method,
-        path,
-        organizationId: organization.id,
-        body,
-      }),
-  };
-}
-type Shop = Extract<Awaited<ReturnType<typeof shopOf>>, { ok: true }>;
-
-const amountOf = (value: string, currency: string): number =>
-  value === '' ? 0 : (parseAmount(value, currency) ?? Number.NaN);
-
-/** Checks, sends, then shows the page again. */
-async function call(
-  formData: FormData,
-  method: 'POST' | 'PUT' | 'PATCH',
-  path: string,
-  parse: (
-    shop: Shop,
-  ) => { ok: true; data: unknown } | { ok: false; state: FormState },
-  done: string,
-): Promise<FormState> {
-  const shop = await shopOf(formData);
-  if (!shop.ok) return shop.error;
-  const parsed = parse(shop);
-  if (!parsed.ok) return parsed.state;
-  const result = await shop.send(method, path, parsed.data);
-  if (!result.ok) return apiErrorState(result);
-  refresh();
-  return { status: 'success', message: done };
-}
-
-const unreadable: FormState = {
-  status: 'error',
-  message: 'Les lignes n’ont pas pu être lues. Rechargez la page.',
-};
-function jsonOf(formData: FormData, name: string): unknown {
-  try {
-    return JSON.parse(text(formData, name) || '[]');
-  } catch (error) {
-    console.error(`« ${name} » illisible`, error);
-    return null;
-  }
-}
-
-/** The customer chosen, a new one recorded once, or nobody. */
-async function customerOf(
-  shop: Shop,
-  formData: FormData,
-): Promise<{ id: string | null } | { error: FormState }> {
-  const customerId = text(formData, 'customerId');
-  if (customerId !== 'nouveau') return { id: customerId || null };
-  const customer = parseValues(createCustomerSchema, {
-    name: text(formData, 'newCustomerName'),
-    phone: text(formData, 'newCustomerPhone'),
-    clientOperationId: text(formData, 'customerOperationId'),
-  });
-  if (!customer.ok)
-    return {
-      error: {
-        ...customer.state,
-        fieldErrors: {
-          newCustomerName: customer.state.fieldErrors?.name ?? '',
-          newCustomerPhone: customer.state.fieldErrors?.phone ?? '',
-        },
-      },
-    };
-  const created = await shop.send<CustomerDto>(
-    'POST',
-    '/customers',
-    customer.data,
-  );
-  return created.ok
-    ? { id: created.data.id }
-    : { error: apiErrorState(created) };
-}
 
 // --- The meals --------------------------------------------------------------
 
