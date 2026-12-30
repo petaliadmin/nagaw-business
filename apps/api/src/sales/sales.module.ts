@@ -17,6 +17,8 @@ import { SalonController } from './salon.controller.js';
 import { SalonService } from './salon.service.js';
 import { SalesController } from './sales.controller.js';
 import { SalesService } from './sales.service.js';
+import { SchoolController } from './school.controller.js';
+import { SchoolService } from './school.service.js';
 import { StockMovesService } from './stock-moves.service.js';
 import { SyncController } from './sync.controller.js';
 import { SyncService } from './sync.service.js';
@@ -40,6 +42,7 @@ import { WorksitesService } from './worksites.service.js';
     TelephonyController,
     PublicTelephonyController,
     RestaurantController,
+    SchoolController,
   ],
   providers: [
     SalesService,
@@ -56,6 +59,7 @@ import { WorksitesService } from './worksites.service.js';
     RepairsService,
     MealsService,
     RestaurantService,
+    SchoolService,
   ],
   // The administration cancels sales and archives customers (ADR-074).
   exports: [SalesService, CustomersService],

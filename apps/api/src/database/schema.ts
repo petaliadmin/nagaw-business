@@ -29,6 +29,7 @@ import type {
   InstallmentDto,
   MealService,
   RepairAccessory,
+  SchoolSection,
   SpiceLevel,
   TableShape,
   RepairFault,
@@ -661,6 +662,100 @@ export interface OrderRepairsTable {
   updated_at: Timestamp;
 }
 
+export interface SchoolSettingsTable {
+  organization_id: string;
+  start_month: number;
+  months: number;
+  due_day: number;
+  updated_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SchoolClassesTable {
+  id: Generated<string>;
+  organization_id: string;
+  name: string;
+  section: SchoolSection;
+  monthly_fee: Numeric;
+  registration_fee: Numeric;
+  position: Generated<number>;
+  archived_at: NullableTimestamp;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface StudentsTable {
+  id: Generated<string>;
+  organization_id: string;
+  customer_id: string;
+  first_name: string;
+  last_name: string;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+/** A child in a class, for one school year (ADR-093). */
+export interface EnrollmentsTable {
+  id: Generated<string>;
+  organization_id: string;
+  student_id: string;
+  class_id: string;
+  school_year: number;
+  status: Generated<'pending' | 'active' | 'cancelled'>;
+  monthly_fee: Numeric;
+  registration_fee: Numeric;
+  /** Read the months as text: pg returns a Date. */
+  first_month: ColumnType<Date, string, string>;
+  last_month: ColumnType<Date | null, string | null | undefined, string | null>;
+  client_operation_id: string;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SchoolPaymentsTable {
+  id: Generated<string>;
+  organization_id: string;
+  sale_id: string;
+  enrollment_id: string;
+  month: ColumnType<Date | null, string | null, never>;
+  amount: Numeric;
+  price: Numeric;
+  created_at: Timestamp;
+}
+
+export interface SchoolPromisesTable {
+  id: Generated<string>;
+  organization_id: string;
+  customer_id: string;
+  sale_id: string;
+  amount: Numeric;
+  due_on: ColumnType<Date, string, never>;
+  created_at: Timestamp;
+}
+
+export interface SchoolRollCallsTable {
+  organization_id: string;
+  class_id: string;
+  day: ColumnType<Date, string, never>;
+  absent: Json<string[]>;
+  pupils: number;
+  taken_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface SchoolRemindersTable {
+  id: Generated<string>;
+  organization_id: string;
+  customer_id: string;
+  created_by: string;
+  created_at: Timestamp;
+}
+
 export interface DiningTablesTable {
   id: Generated<string>;
   organization_id: string;
@@ -1260,6 +1355,14 @@ export interface Database {
   'app.handset_events': HandsetEventsTable;
   'app.order_repairs': OrderRepairsTable;
   'app.telephony_settings': TelephonySettingsTable;
+  'app.school_settings': SchoolSettingsTable;
+  'app.school_classes': SchoolClassesTable;
+  'app.students': StudentsTable;
+  'app.enrollments': EnrollmentsTable;
+  'app.school_payments': SchoolPaymentsTable;
+  'app.school_promises': SchoolPromisesTable;
+  'app.school_roll_calls': SchoolRollCallsTable;
+  'app.school_reminders': SchoolRemindersTable;
   'app.dining_tables': DiningTablesTable;
   'app.dishes': DishesTable;
   'app.order_meals': OrderMealsTable;
