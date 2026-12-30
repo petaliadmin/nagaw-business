@@ -8,6 +8,7 @@ import {
   hardwareTools,
   phoneTools,
   restaurantTools,
+  schoolTools,
   moreTools,
   toolFor,
   toolsOf,
@@ -205,6 +206,34 @@ describe('tools of Restaurant (ADR-092)', () => {
       'Salle',
       'Cuisine',
       'Commandes',
+    ]);
+    const all = [...main, ...more].map((tool) => tool.href);
+    expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe('tools of École (ADR-093)', () => {
+  it('shows the owner the nine tools, in the order of the mock-up', () => {
+    expect(labels(schoolTools('owner', FULL_DISPLAY))).toEqual([
+      'Élèves',
+      'Classes',
+      'Mensualités',
+      'Encaisser',
+      'Reçus',
+      'Inscriptions',
+      'Messages',
+      'Personnel',
+      'Argent',
+    ]);
+  });
+
+  it('keeps the money from a teacher, and shows no tool twice', () => {
+    expect(labels(schoolTools('member', FULL_DISPLAY))).not.toContain('Argent');
+    const { main, more } = toolsOf('ecole', 'owner', FULL_DISPLAY);
+    expect(labels(barTools(main)).slice(0, 3)).toEqual([
+      'Classes',
+      'Élèves',
+      'Inscriptions',
     ]);
     const all = [...main, ...more].map((tool) => tool.href);
     expect(new Set(all).size).toBe(all.length);

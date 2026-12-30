@@ -32,6 +32,7 @@ const PATHS = {
   clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 8v4l3 2',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   plus: 'M12 5v14M5 12h14',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   minus: 'M5 12h14',
   table: 'M3 9h18M6 9v10M18 9v10M12 9v5',
   pot: 'M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM3 10h18M9 6c0-2 2-1 2-3M14 6c0-2 2-1 2-3',

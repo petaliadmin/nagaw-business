@@ -6,12 +6,14 @@ import {
   type CustomerVisitsDto,
   type DeliveryBoardDto,
   type DocumentListItemDto,
+  type FamilySummaryDto,
   type FloorDto,
   type MeDto,
   type OrderDto,
   type OrdersSummaryDto,
   type OrganizationWithRoleDto,
   type ProductDto,
+  type SchoolDto,
   type ShopTrade,
   type StockSummaryDto,
   type TelephonyTodayDto,
@@ -26,10 +28,12 @@ import { apiAsUser } from '@/lib/api/server';
 import { formatCalendarDate, todayIn } from '@/lib/format';
 import { formatQuantity } from '@/lib/catalog/labels';
 import { currentAppointment, nowIn } from '@/lib/salon';
+import { findFamilies } from '@/lib/school';
 import { TRADE_NAMES } from '@/lib/shop/trades';
 import { WorkshopToday } from './couture/today';
 import { PhonesToday } from './phones/today';
 import { RestaurantToday } from './restaurant/today';
+import { SchoolToday } from './school/today';
 import { SalonToday } from './salon/today';
 import { Launcher } from './launcher';
 import { tradeMoney } from './money';
@@ -45,6 +49,7 @@ const ART: Partial<Record<ShopTrade, keyof typeof TRADE_ART>> = {
   quincaillerie: 'hardware',
   telephonie: 'phones',
   restaurant: 'restaurant',
+  ecole: 'school',
 };
 
 /** The shop front: its name, what it does, and the drawing of its trade. */
@@ -106,14 +111,22 @@ async function Results({
   canReadCustomers: boolean;
 }) {
   const search = new URLSearchParams({ q, limit: '8', offset: '0' });
-  const [products, customers] = await Promise.all([
+  const teaches = organization.trade === 'ecole';
+  const [products, customers, families] = await Promise.all([
     apiAsUser<ProductDto[]>(accessToken, {
       path: `/products?${search}`,
       organizationId: organization.id,
     }),
-    canReadCustomers
+    canReadCustomers && !teaches
       ? apiAsUser<CustomerDto[]>(accessToken, {
           path: `/customers?${search}`,
+          organizationId: organization.id,
+        })
+      : null,
+    // A school looks for a child as well as for a parent (ADR-093).
+    canReadCustomers && teaches
+      ? apiAsUser<FamilySummaryDto[]>(accessToken, {
+          path: '/school/families',
           organizationId: organization.id,
         })
       : null,
@@ -124,12 +137,16 @@ async function Results({
     );
   const goods = products.data;
   const people = customers?.ok ? customers.data : [];
+  const homes = families?.ok ? findFamilies(families.data, q).slice(0, 8) : [];
   return (
     <>
       {customers && !customers.ok && (
         <Alert tone="error">Clients indisponibles : {customers.message}</Alert>
       )}
-      {goods.length + people.length === 0 ? (
+      {families && !families.ok && (
+        <Alert tone="error">Familles indisponibles : {families.message}</Alert>
+      )}
+      {goods.length + people.length + homes.length === 0 ? (
         <p className="text-[1.0625rem]">
           Aucun produit ni client pour « {q} ». Vérifiez l’orthographe, ou tapez
           moins de lettres.
@@ -147,6 +164,22 @@ async function Results({
                 }
               >
                 {tradeMoney(product.salePrice, organization.defaultCurrency)}
+              </TradeRow>
+            </RowLink>
+          ))}
+          {homes.map((family) => (
+            <RowLink
+              key={family.customerId}
+              href={`/espace/familles/${family.customerId}`}
+            >
+              <TradeRow
+                title={family.name}
+                detail={family.children
+                  .map((child) => `${child.firstName} (${child.className})`)
+                  .join(', ')}
+              >
+                {family.due > 0 &&
+                  tradeMoney(family.due, organization.defaultCurrency)}
               </TradeRow>
             </RowLink>
           ))}
@@ -192,6 +225,7 @@ export async function TradeHome({
   const hardware = trade === 'quincaillerie';
   const phones = trade === 'telephonie';
   const restaurant = trade === 'restaurant';
+  const teaches = trade === 'ecole';
   const canReadOrders = roleHasPermission(role, 'orders.read');
   const today = todayIn(organization.timezone);
   const canOrder = roleHasPermission(role, 'orders.manage');
@@ -207,6 +241,7 @@ export async function TradeHome({
     board,
     bench,
     floor,
+    school,
   ] = await Promise.all([
     sellsGoods(organization.offer)
       ? api<StockSummaryDto>('/stock/summary')
@@ -231,6 +266,7 @@ export async function TradeHome({
     hardware && canReadOrders ? api<DeliveryBoardDto>('/deliveries') : null,
     phones && canReadOrders ? api<TelephonyTodayDto>('/telephony/today') : null,
     restaurant && canReadOrders ? api<FloorDto>('/restaurant/floor') : null,
+    teaches && canReadCustomers ? api<SchoolDto>('/school') : null,
   ]);
   const appointments = visits?.ok
     ? visits.data.filter((o) => o.salonStep && o.salonStep !== 'paid')
@@ -275,39 +311,48 @@ export async function TradeHome({
     tables: floor?.ok
       ? floor.data.tables.filter((table) => table.meal).length
       : undefined,
+    lateFamilies: school?.ok ? school.data.lateFamilies : undefined,
+    pending: school?.ok ? school.data.pending.length : undefined,
     kitchen: floor?.ok ? floor.data.kitchen.cooking : undefined,
     away: floor?.ok
       ? floor.data.away.filter((meal) => meal.service === 'delivery').length
       : undefined,
   });
   // The gold button of the trade, for those who may touch it.
-  const action = restaurant
-    ? canReadOrders && {
-        href: '/espace/salle',
-        icon: 'table' as const,
-        label: 'Ouvrir la salle',
+  const action = teaches
+    ? canSell &&
+      canReadCustomers && {
+        href: '/espace/familles?vue=encaisser',
+        icon: 'till' as const,
+        label: 'Encaisser une mensualité',
       }
-    : workshop || salon || phones
-      ? canOrder && {
-          href: '/espace/commandes/nouvelle',
-          icon: phones ? ('wrench' as const) : ('plus' as const),
-          label: phones
-            ? 'Déposer un téléphone'
-            : salon
-              ? 'Prendre un rendez-vous'
-              : 'Prendre une commande',
+    : restaurant
+      ? canReadOrders && {
+          href: '/espace/salle',
+          icon: 'table' as const,
+          label: 'Ouvrir la salle',
         }
-      : hardware && roleHasPermission(role, 'quotes.manage')
-        ? {
-            href: '/espace/chantiers',
-            icon: 'calc' as const,
-            label: 'Calculer un chantier',
+      : workshop || salon || phones
+        ? canOrder && {
+            href: '/espace/commandes/nouvelle',
+            icon: phones ? ('wrench' as const) : ('plus' as const),
+            label: phones
+              ? 'Déposer un téléphone'
+              : salon
+                ? 'Prendre un rendez-vous'
+                : 'Prendre une commande',
           }
-        : canSell && {
-            href: '/caisse',
-            icon: 'till' as const,
-            label: 'Vendre',
-          };
+        : hardware && roleHasPermission(role, 'quotes.manage')
+          ? {
+              href: '/espace/chantiers',
+              icon: 'calc' as const,
+              label: 'Calculer un chantier',
+            }
+          : canSell && {
+              href: '/caisse',
+              icon: 'till' as const,
+              label: 'Vendre',
+            };
 
   return (
     // One block: the frame of a page spaces its blocks.
@@ -379,7 +424,14 @@ export async function TradeHome({
           {floor && !floor.ok && (
             <Alert tone="error">Salle indisponible : {floor.message}</Alert>
           )}
-          {restaurant ? (
+          {school && !school.ok && (
+            <Alert tone="error">École indisponible : {school.message}</Alert>
+          )}
+          {teaches ? (
+            school?.ok && (
+              <SchoolToday school={school.data} currency={currency} />
+            )
+          ) : restaurant ? (
             floor?.ok && (
               <RestaurantToday floor={floor.data} currency={currency} />
             )

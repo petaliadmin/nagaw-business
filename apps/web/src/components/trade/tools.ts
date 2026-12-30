@@ -375,6 +375,55 @@ export function restaurantTools(
   return tools.filter((tool) => tool !== false);
 }
 
+/** The tools of a school, in the order of its mock-up (ADR-093). */
+export function schoolTools(
+  role: Role,
+  shop: ShopDisplay,
+  counts: { lateFamilies?: number; pending?: number } = {},
+): TradeTool[] {
+  const can = (permission: Parameters<typeof roleHasPermission>[1]) =>
+    roleHasPermission(role, permission);
+  const reads = can('customers.read');
+  const tools: (TradeTool | false)[] = [
+    reads && { href: '/espace/familles', label: 'Élèves', icon: 'people' },
+    reads && { href: '/espace/classes', label: 'Classes', icon: 'book' },
+    reads && {
+      href: '/espace/familles?vue=retard',
+      label: 'Mensualités',
+      icon: 'cal',
+      badge: counts.lateFamilies,
+      badgeLabel: 'en retard',
+    },
+    reads &&
+      can('sales.create') && {
+        href: '/espace/familles?vue=encaisser',
+        label: 'Encaisser',
+        icon: 'till',
+      },
+    { href: '/espace/ventes', label: 'Reçus', icon: 'receipt' },
+    reads && {
+      href: '/espace/inscriptions',
+      label: 'Inscriptions',
+      icon: 'doc',
+      badge: counts.pending,
+      badgeLabel: 'à valider',
+    },
+    reads && { href: '/espace/messages', label: 'Messages', icon: 'send' },
+    can('members.read') &&
+      showsSection(shop, 'team') && {
+        href: '/espace/equipe',
+        label: 'Personnel',
+        icon: 'clock',
+      },
+    can('treasury.read') && {
+      href: '/espace/tresorerie',
+      label: 'Argent',
+      icon: 'cash',
+    },
+  ];
+  return tools.filter((tool) => tool !== false);
+}
+
 /** Every tool of a shop: those of every day, then the others. */
 export function toolsOf(
   trade: ShopTrade,
@@ -394,6 +443,8 @@ export function toolsOf(
     tables?: number;
     kitchen?: number;
     away?: number;
+    lateFamilies?: number;
+    pending?: number;
   } = {},
 ): { main: TradeTool[]; more: TradeTool[] } {
   if (
@@ -401,7 +452,8 @@ export function toolsOf(
     trade !== 'beaute' &&
     trade !== 'quincaillerie' &&
     trade !== 'telephonie' &&
-    trade !== 'restaurant'
+    trade !== 'restaurant' &&
+    trade !== 'ecole'
   )
     return {
       main: commerceTools(role, shop, counts),
@@ -416,7 +468,9 @@ export function toolsOf(
           ? phoneTools(role, shop, counts)
           : trade === 'restaurant'
             ? restaurantTools(role, shop, counts)
-            : coutureTools(role, shop, counts);
+            : trade === 'ecole'
+              ? schoolTools(role, shop, counts)
+              : coutureTools(role, shop, counts);
   // The team of the salon needs no account; those who have one are here.
   const renamed: Record<string, string> =
     trade === 'beaute' ? { '/espace/equipe': 'Accès' } : {};
@@ -476,6 +530,9 @@ export function moreTools(role: Role, shop: ShopDisplay): TradeTool[] {
 const BAR_TOOLS = [
   '/espace/salle',
   '/espace/cuisine',
+  '/espace/classes',
+  '/espace/familles',
+  '/espace/inscriptions',
   '/espace/commandes',
   '/espace/mesures',
   '/espace/telephones',

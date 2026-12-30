@@ -16,6 +16,8 @@ export function CustomerField({
   value,
   onChange,
   optional = false,
+  choose = 'Choisissez un client',
+  another = 'Nouveau client…',
   errors = {},
 }: {
   label: string;
@@ -23,6 +25,9 @@ export function CustomerField({
   value: string;
   onChange: (value: string) => void;
   optional?: boolean;
+  /** « Choisissez un parent », in a school. */
+  choose?: string;
+  another?: string;
   errors?: Record<string, string>;
 }) {
   const id = useId();
@@ -41,7 +46,7 @@ export function CustomerField({
           className={CONTROL}
         >
           <option value="" disabled={!optional}>
-            {optional ? 'Sans nom' : 'Choisissez un client'}
+            {optional ? 'Sans nom' : choose}
           </option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
@@ -49,7 +54,7 @@ export function CustomerField({
               {c.phone ? `, ${c.phone}` : ''}
             </option>
           ))}
-          <option value="nouveau">Nouveau client…</option>
+          <option value="nouveau">{another}</option>
         </select>
         {errors.customerId && (
           <p className="font-medium text-danger-ink">{errors.customerId}</p>

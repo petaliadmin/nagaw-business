@@ -2,6 +2,14 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-ecole`
+
+- **L'application des écoles** (ADR-093) : dans Paramètres, « Mon application », choisissez « École ». Les classes montrent qui est à jour et qui est en retard.
+- **L'année en cases** : un mois par case, payé, en retard ou à venir ; touchez un mois pour l'encaisser.
+- **Une famille, un seul reçu** : frères et sœurs ensemble, en une ou deux fois ; le jour du reste est noté.
+- **L'appel en un geste** : tout le monde est présent, touchez les absents, prévenez la famille sur WhatsApp.
+- **Inscriptions et rappels** : inscrire, valider, réinscrire ; un message prêt pour chaque famille en retard.
+
 ## Non publié — branche `claude/metier-restaurant`
 
 - **L'application des restaurants** (ADR-092) : dans Paramètres, « Mon application », choisissez « Restaurant ». Le plan de salle montre les tables libres, celles à servir et celles qui veulent payer.
