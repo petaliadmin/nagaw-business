@@ -482,7 +482,8 @@ export class AccountingService {
       year,
       from,
       to,
-      provisional: to < yearEnd,
+      // On 31 December the shop still sells: final only from the next day.
+      provisional: now <= yearEnd,
       receipts: receiptLines,
       expenses: expenseLines,
       totals: {

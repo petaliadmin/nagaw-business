@@ -598,7 +598,7 @@ export async function handleTreasury(ctx) {
         year,
         from,
         to,
-        provisional: to < `${year}-12-31`,
+        provisional: today <= `${year}-12-31`,
         receipts,
         expenses,
         totals: {

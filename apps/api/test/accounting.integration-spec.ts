@@ -397,7 +397,8 @@ describe('Accounting (minimal cash system)', () => {
         year,
         from: `${year}-01-01`,
         to: day,
-        provisional: day < `${year}-12-31`,
+        // The current year, its last day included.
+        provisional: true,
       });
       expect(s.receipts).toEqual([
         { code: '701', label: 'Ventes de marchandises', amount: 1200 },

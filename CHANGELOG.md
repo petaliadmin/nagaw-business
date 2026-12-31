@@ -10,6 +10,7 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 - **Ordonnances** : la photo, les médicaments, l'accord du pharmacien avant de servir.
 - **Partage assurance** : la part du patient s'affiche tout de suite ; les dossiers à payer sont rangés par assurance.
 - **Commandes** : ce qui manque, par fournisseur, avec le message WhatsApp prêt.
+- **Correction (tous les métiers)** : le 31 décembre, l'état de fin d'exercice reste « provisoire » jusqu'à minuit.
 
 ## Non publié — branche `claude/metier-ecole`
 
