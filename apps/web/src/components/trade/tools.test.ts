@@ -6,6 +6,7 @@ import {
   commerceTools,
   coutureTools,
   hardwareTools,
+  pharmacyTools,
   phoneTools,
   restaurantTools,
   schoolTools,
@@ -235,6 +236,32 @@ describe('tools of École (ADR-093)', () => {
       'Élèves',
       'Inscriptions',
     ]);
+    const all = [...main, ...more].map((tool) => tool.href);
+    expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe('tools of Pharmacie (ADR-094)', () => {
+  it('shows the owner the nine tools, in the order of the mock-up', () => {
+    expect(labels(pharmacyTools('owner', FULL_DISPLAY))).toEqual([
+      'Vente',
+      'Ordonnances',
+      'Péremption',
+      'Stock',
+      'Assurances',
+      'Commandes',
+      'Patients',
+      'Argent',
+      'Rapports',
+    ]);
+  });
+
+  it('keeps the prescriptions from the accountant', () => {
+    const seen = labels(pharmacyTools('viewer', FULL_DISPLAY));
+    expect(seen).toContain('Péremption');
+    expect(seen).not.toContain('Ordonnances');
+    expect(seen).not.toContain('Assurances');
+    const { main, more } = toolsOf('pharmacie', 'owner', FULL_DISPLAY);
     const all = [...main, ...more].map((tool) => tool.href);
     expect(new Set(all).size).toBe(all.length);
   });

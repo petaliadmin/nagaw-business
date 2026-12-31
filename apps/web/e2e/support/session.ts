@@ -62,6 +62,11 @@ export async function openRestaurant() {
   await fetch(`${BACKEND}/__test/restaurant`);
 }
 
+/** Turns Awa's shop into the pharmacy of the mock-ups (ADR-094). */
+export async function openPharmacy() {
+  await fetch(`${BACKEND}/__test/pharmacie`);
+}
+
 /** Turns Awa's shop into the school of the mock-ups (ADR-093). */
 export async function openSchool() {
   await fetch(`${BACKEND}/__test/ecole`);

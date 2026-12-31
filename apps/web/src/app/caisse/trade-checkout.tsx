@@ -18,6 +18,11 @@ import {
   TradeNote,
   TradeRow,
 } from '@/components/trade/parts';
+import {
+  LotAdvice,
+  LotTags,
+  type LotPick,
+} from '@/components/trade/pharmacy/lot-advice';
 import { ProductArt } from '@/components/trade/product-art';
 import {
   DESKTOP_SEARCH,
@@ -149,6 +154,7 @@ export function TradeCheckout({
   cart,
   onTap,
   lines,
+  picks,
   articles,
   total,
   cartPanel,
@@ -191,7 +197,15 @@ export function TradeCheckout({
   products: ProductDto[];
   cart: CartLine[];
   onTap: (product: ProductDto) => void;
-  lines: { key: string; title: string; detail: string | null; total: number }[];
+  lines: {
+    key: string;
+    title: string;
+    detail: string | null;
+    total: number;
+    productId: string;
+  }[];
+  /** Which boxes to take, in a pharmacy (ADR-094). */
+  picks: LotPick[];
   articles: number;
   total: number;
   /** Quantities, prices and discount: the cart, to change it. */
@@ -609,7 +623,14 @@ export function TradeCheckout({
                         className="block w-full"
                       >
                         <TradeRow title={line.title} detail={line.detail}>
-                          {money(line.total)}
+                          <span className="flex flex-col items-end gap-[3px]">
+                            {money(line.total)}
+                            <LotTags
+                              pick={picks.find(
+                                (pick) => pick.productId === line.productId,
+                              )}
+                            />
+                          </span>
                         </TradeRow>
                         <span className="sr-only">, modifier</span>
                       </button>
@@ -618,6 +639,7 @@ export function TradeCheckout({
                 </ul>
                 {customerRow}
               </div>
+              <LotAdvice picks={picks} />
               <div className="mt-auto hidden lg:block">{toPay}</div>
               {payment}
               <div className="lg:hidden">{customerRow}</div>

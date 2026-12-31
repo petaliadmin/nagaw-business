@@ -80,6 +80,40 @@ const DRAWINGS: { words: RegExp; drawing: ReactNode }[] = [
     ),
   },
   {
+    // A bottle of the pharmacy (ADR-094), in the colour of the trade.
+    words: /\b(?:sirop|serum|solution|gouttes|collyre|lotion)\b/,
+    drawing: (
+      <>
+        <path d="M38 6h24v16H38z" fill="#F4B315" />
+        <path
+          d="M40 22h20c0 8 14 10 14 24v42a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8V46c0-14 14-16 14-24z"
+          fill="#FFFFFF"
+        />
+        <path d="M26 50h48v32H26z" fill="var(--trade, #195634)" />
+        <path d="M46 56h8v6h6v8h-6v6h-8v-6h-6v-8h6z" fill="#FFFFFF" />
+      </>
+    ),
+  },
+  {
+    // A box of tablets.
+    words:
+      /\b(?:\d+ ?mg|comprimes?|gelules?|paracetamol|amoxicilline|vitamines?|pansements?|compresses?|sels de rehydratation)\b/,
+    drawing: (
+      <>
+        <path d="M10 28h80v52H10z" fill="#FFFFFF" />
+        <path d="M10 28h22v52H10z" fill="var(--trade, #195634)" />
+        <path d="M17 48h4v-4h6v4h4v6h-4v4h-6v-4h-4z" fill="#FFFFFF" />
+        <path
+          d="M42 44h36M42 54h24"
+          stroke="#121212"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <path d="M42 64h36v7H42z" fill="#F4B315" />
+      </>
+    ),
+  },
+  {
     words: /\b(?:lait)\b/,
     drawing: (
       <>

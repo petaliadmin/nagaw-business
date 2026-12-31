@@ -2,6 +2,15 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/metier-pharmacie`
+
+- **L'application des pharmacies** (ADR-094) : dans Paramètres, « Mon application », choisissez « Pharmacie ».
+- **Compte à rebours** : les lots qui vont périmer, ce qu'ils valent, et quoi en faire : demander un retour, mettre devant, sortir du stock.
+- **Casier** : chaque lot a sa case ; la caisse dit quelle boîte prendre et où elle est, même sans réseau.
+- **Ordonnances** : la photo, les médicaments, l'accord du pharmacien avant de servir.
+- **Partage assurance** : la part du patient s'affiche tout de suite ; les dossiers à payer sont rangés par assurance.
+- **Commandes** : ce qui manque, par fournisseur, avec le message WhatsApp prêt.
+
 ## Non publié — branche `claude/metier-ecole`
 
 - **L'application des écoles** (ADR-093) : dans Paramètres, « Mon application », choisissez « École ». Les classes montrent qui est à jour et qui est en retard.

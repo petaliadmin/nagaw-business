@@ -433,8 +433,8 @@ describe('Organizations, memberships and tenant isolation', () => {
         trade: 'commerce',
         activity: 'Alimentation générale',
       });
-      // Drawn, not delivered yet: refused rather than an empty application.
-      await patch(gora, { trade: 'pharmacie' }).expect(400);
+      // Unknown: refused rather than an empty application.
+      await patch(gora, { trade: 'banque' }).expect(400);
       await patch(gora, { activity: 'x'.repeat(41) }).expect(400);
       // Another shop's owner does not even see it.
       await patch(bob, { trade: null }).expect(404);
