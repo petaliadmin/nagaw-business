@@ -2,7 +2,7 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
-## En essai — École (2026-12-31)
+## Non publié — branche `claude/metier-ecole`
 
 - **L'application des écoles** (ADR-093) : dans Paramètres, « Mon application », choisissez « École ». Les classes montrent qui est à jour et qui est en retard.
 - **L'année en cases** : un mois par case, payé, en retard ou à venir ; touchez un mois pour l'encaisser.
