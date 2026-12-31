@@ -126,6 +126,8 @@ export class StockService {
     productId: string,
     input: CreateStockMovementInput,
     requestId: string | null,
+    /** In the same transaction, the product still locked (ADR-094). */
+    onRecorded?: (trx: Executor, stockAfter: number) => Promise<void>,
   ): Promise<{ result: RecordedStockMovementDto; replayed: boolean }> {
     if (!UUID_RE.test(productId)) throw productNotFound();
     // Sellers record deliveries only; losses and inventories are the
@@ -243,6 +245,7 @@ export class StockService {
             userEmail: userLabel(user),
           });
 
+        await onRecorded?.(trx, after);
         const movement = await this.selectMovements(trx, tenant.organizationId)
           .where('m.id', '=', id)
           .executeTakeFirstOrThrow();
