@@ -662,6 +662,101 @@ export interface OrderRepairsTable {
   updated_at: Timestamp;
 }
 
+export interface PharmacySettingsTable {
+  organization_id: string;
+  shelf_rows: number;
+  shelf_columns: number;
+  alert_days: number;
+  pharmacists: string[];
+  updated_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface ProductLotsTable {
+  id: Generated<string>;
+  organization_id: string;
+  product_id: string;
+  code: string;
+  /** A date: read it with `::text`. */
+  expires_on: string;
+  place: string | null;
+  front: Generated<boolean>;
+  supplier_id: string | null;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+/** Append-only (ADR-094). */
+export interface LotCountsTable {
+  id: Generated<string>;
+  organization_id: string;
+  product_id: string;
+  kind: 'received' | 'counted' | 'withdrawn';
+  stock: Numeric;
+  loose: Numeric;
+  levels: ColumnType<Record<string, number>, string, never>;
+  client_operation_id: string | null;
+  created_by: string;
+  created_at: ColumnType<Date, never, never>;
+}
+
+export interface InsurersTable {
+  organization_id: string;
+  customer_id: string;
+  coverage_percent: number;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface PrescriptionsTable {
+  id: Generated<string>;
+  organization_id: string;
+  customer_id: string;
+  prescriber: Generated<string>;
+  prescribed_on: string | null;
+  lines: ColumnType<{ productId: string; quantity: number }[], string, string>;
+  insurer_id: string | null;
+  coverage_percent: Generated<number>;
+  policy_number: Generated<string>;
+  version: Generated<number>;
+  verified_by: string | null;
+  verified_at: NullableTimestamp;
+  sale_id: string | null;
+  cancelled_at: NullableTimestamp;
+  client_operation_id: string;
+  created_by: string;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface PrescriptionPhotosTable {
+  id: Generated<string>;
+  organization_id: string;
+  prescription_id: string;
+  content_type: ProductPhotoType;
+  /** Null once removed. */
+  data: Buffer | null;
+  sha256: string;
+  created_by: string;
+  created_at: ColumnType<Date, never, never>;
+  removed_at: NullableTimestamp;
+}
+
+export interface InsuranceClaimsTable {
+  organization_id: string;
+  sale_id: string;
+  prescription_id: string;
+  insurer_id: string;
+  amount: Numeric;
+  settled_at: NullableTimestamp;
+  settled_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
 export interface SchoolSettingsTable {
   organization_id: string;
   start_month: number;
@@ -1355,6 +1450,13 @@ export interface Database {
   'app.handset_events': HandsetEventsTable;
   'app.order_repairs': OrderRepairsTable;
   'app.telephony_settings': TelephonySettingsTable;
+  'app.pharmacy_settings': PharmacySettingsTable;
+  'app.product_lots': ProductLotsTable;
+  'app.lot_counts': LotCountsTable;
+  'app.insurers': InsurersTable;
+  'app.prescriptions': PrescriptionsTable;
+  'app.prescription_photos': PrescriptionPhotosTable;
+  'app.insurance_claims': InsuranceClaimsTable;
   'app.school_settings': SchoolSettingsTable;
   'app.school_classes': SchoolClassesTable;
   'app.students': StudentsTable;

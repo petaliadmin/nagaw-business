@@ -10,6 +10,7 @@ import {
   type FloorDto,
   type MeDto,
   type OrderDto,
+  type PharmacyDto,
   type OrdersSummaryDto,
   type OrganizationWithRoleDto,
   type ProductDto,
@@ -33,6 +34,7 @@ import { TRADE_NAMES } from '@/lib/shop/trades';
 import { WorkshopToday } from './couture/today';
 import { PhonesToday } from './phones/today';
 import { RestaurantToday } from './restaurant/today';
+import { PharmacyToday } from './pharmacy/today';
 import { SchoolToday } from './school/today';
 import { SalonToday } from './salon/today';
 import { Launcher } from './launcher';
@@ -50,6 +52,7 @@ const ART: Partial<Record<ShopTrade, keyof typeof TRADE_ART>> = {
   telephonie: 'phones',
   restaurant: 'restaurant',
   ecole: 'school',
+  pharmacie: 'pharmacy',
 };
 
 /** The shop front: its name, what it does, and the drawing of its trade. */
@@ -226,6 +229,7 @@ export async function TradeHome({
   const phones = trade === 'telephonie';
   const restaurant = trade === 'restaurant';
   const teaches = trade === 'ecole';
+  const heals = trade === 'pharmacie';
   const canReadOrders = roleHasPermission(role, 'orders.read');
   const today = todayIn(organization.timezone);
   const canOrder = roleHasPermission(role, 'orders.manage');
@@ -242,6 +246,7 @@ export async function TradeHome({
     bench,
     floor,
     school,
+    pharmacy,
   ] = await Promise.all([
     sellsGoods(organization.offer)
       ? api<StockSummaryDto>('/stock/summary')
@@ -267,6 +272,7 @@ export async function TradeHome({
     phones && canReadOrders ? api<TelephonyTodayDto>('/telephony/today') : null,
     restaurant && canReadOrders ? api<FloorDto>('/restaurant/floor') : null,
     teaches && canReadCustomers ? api<SchoolDto>('/school') : null,
+    heals ? api<PharmacyDto>('/pharmacy') : null,
   ]);
   const appointments = visits?.ok
     ? visits.data.filter((o) => o.salonStep && o.salonStep !== 'paid')
@@ -313,6 +319,11 @@ export async function TradeHome({
       : undefined,
     lateFamilies: school?.ok ? school.data.lateFamilies : undefined,
     pending: school?.ok ? school.data.pending.length : undefined,
+    prescriptions: pharmacy?.ok ? pharmacy.data.prescriptions?.open : undefined,
+    lots: pharmacy?.ok
+      ? pharmacy.data.soon.lots + pharmacy.data.expired
+      : undefined,
+    claims: pharmacy?.ok ? (pharmacy.data.claims ?? undefined) : undefined,
     kitchen: floor?.ok ? floor.data.kitchen.cooking : undefined,
     away: floor?.ok
       ? floor.data.away.filter((meal) => meal.service === 'delivery').length
@@ -351,7 +362,7 @@ export async function TradeHome({
           : canSell && {
               href: '/caisse',
               icon: 'till' as const,
-              label: 'Vendre',
+              label: heals ? 'Nouvelle vente' : 'Vendre',
             };
 
   return (
@@ -427,7 +438,14 @@ export async function TradeHome({
           {school && !school.ok && (
             <Alert tone="error">École indisponible : {school.message}</Alert>
           )}
-          {teaches ? (
+          {pharmacy && !pharmacy.ok && (
+            <Alert tone="error">Lots indisponibles : {pharmacy.message}</Alert>
+          )}
+          {heals ? (
+            pharmacy?.ok && (
+              <PharmacyToday pharmacy={pharmacy.data} currency={currency} />
+            )
+          ) : teaches ? (
             school?.ok && (
               <SchoolToday school={school.data} currency={currency} />
             )

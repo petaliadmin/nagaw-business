@@ -41,6 +41,17 @@ export async function shopOf(formData: FormData) {
   return {
     ok: true as const,
     currency: organization.defaultCurrency,
+    /** A photo, or a removal: no JSON body. */
+    raw: <T>(
+      options: Pick<
+        Parameters<typeof apiAsUser>[1],
+        'method' | 'path' | 'rawBody'
+      >,
+    ) =>
+      apiAsUser<T>(accessToken, {
+        ...options,
+        organizationId: organization.id,
+      }),
     send: <T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown) =>
       apiAsUser<T>(accessToken, {
         method,

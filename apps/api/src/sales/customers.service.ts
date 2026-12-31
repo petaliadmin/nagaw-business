@@ -332,6 +332,8 @@ export class CustomersService {
     id: string,
     input: CustomerRepaymentInput,
     requestId: string | null,
+    /** In the same transaction (ADR-094). */
+    onRecorded?: (trx: Executor) => Promise<void>,
   ): Promise<{ customer: CustomerDto; replayed: boolean }> {
     if (!UUID_RE.test(id)) throw customerNotFound();
     try {
@@ -384,6 +386,7 @@ export class CustomersService {
             created_by: user.userId,
           })
           .execute();
+        await onRecorded?.(trx);
         await this.audit.record(trx, {
           organizationId: tenant.organizationId,
           actorType: 'user',

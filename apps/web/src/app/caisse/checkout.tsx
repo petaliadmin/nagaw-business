@@ -15,6 +15,7 @@ import {
   type MobileMoneyProvider,
   type PaymentMethod,
   type ProductDto,
+  type SaleLotDto,
   type SellingOption,
 } from '@nagaw/shared';
 import {
@@ -82,6 +83,7 @@ import { OperatorLogo } from '@/components/sales/operator-logo';
 import { findByCode } from '@/lib/sales/barcode';
 import { SaleSteps } from './sale-steps';
 import { tradeMoney } from '@/components/trade/money';
+import { picksOf } from '@/components/trade/pharmacy/lot-advice';
 import { TradeCheckout, type TradeBars } from './trade-checkout';
 import {
   NewProductSheet,
@@ -680,6 +682,9 @@ export function Checkout({
     onLeave: (href: string, hasCart: boolean) => void;
     /** Told each time a cart starts or ends. */
     onCart: (inProgress: boolean) => void;
+    /** The lots of a pharmacy, and its day (ADR-094). */
+    lots?: SaleLotDto[];
+    today?: string;
   };
   /**
    * Whether this person adds a product for a code nobody has (ADR-078):
@@ -1849,7 +1854,16 @@ export function Checkout({
                   ? `${tradeMoney(priced.product.salePrice, currency)} ${perUnit(priced.product.unit)}`
                   : `En ${optionName(priced.product, priced.option)}`,
           total: totals.lines[index]?.lineTotal ?? 0,
+          productId: priced.product.id,
         }))}
+        picks={picksOf(
+          trade.lots ?? [],
+          [...wanted].flatMap(([id, quantity]) => {
+            const product = byId.get(id);
+            return product ? [{ product, quantity }] : [];
+          }),
+          trade.today ?? '',
+        )}
         articles={articles}
         total={totals.total}
         cartPanel={cartPanel}

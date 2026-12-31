@@ -5,8 +5,8 @@ afterEach(() => vi.unstubAllEnvs());
 
 it.each([
   ['commerce', 'commerce'],
-  // Not delivered, unknown or unset: the common screens.
-  ['pharmacie', null],
+  ['pharmacie', 'pharmacie'],
+  // Unknown or unset: the common screens.
   ['autre', null],
   ['', null],
 ])('reads DEFAULT_TRADE « %s » as %s', (value, trade) => {
