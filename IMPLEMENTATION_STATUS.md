@@ -1287,7 +1287,7 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 
 ## Nouvelle application par métier — 7. École
 
-- **Statut** : développé sur `claude/metier-ecole`, **à valider** par le propriétaire. La migration `20261230160000_school.sql` n'est **pas encore appliquée** à la base en ligne. Production (`legacy`) inchangée.
+- **Statut** : fusionné dans `main` (PR #91), **en essai** sur `nagaw-web.vercel.app` depuis le 2026-12-31, à valider par le propriétaire. Migration `20261230160000_school.sql` appliquée à la base en ligne le 2026-12-31, avec son accord. Production (`legacy`) inchangée. Parcours connecté non essayé en ligne avec un vrai compte.
 - **Fait** (ADR-093) : accueil ; classes avec leur mensualité et leurs retards ; familles, année en cases, encaissement de la fratrie en une ou plusieurs fois, jour du reste ; appel du jour et message aux familles des absents ; inscriptions à valider, réinscriptions, départs ; rappels WhatsApp préparés ; recherche par enfant ou parent.
 - **Vérifié** : 11 scénarios d'intégration sur une vraie base (paiement envoyé deux fois, deux téléphones en même temps, annulation, isolation entre écoles), parcours complets sur téléphone et ordinateur, accessibilité, écran de 320 px.
 - **Pas encore** : rappels automatiques, bulletins, cantine, transport, dette d'une année sur l'autre, appel hors connexion. Non essayé dans une vraie école.
