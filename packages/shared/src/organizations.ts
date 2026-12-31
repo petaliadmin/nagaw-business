@@ -51,6 +51,7 @@ export const OPEN_TRADES = [
   'telephonie',
   'restaurant',
   'ecole',
+  'pharmacie',
 ] as const satisfies readonly ShopTrade[];
 
 /**

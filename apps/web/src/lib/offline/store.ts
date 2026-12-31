@@ -3,6 +3,7 @@ import {
   type CustomerDto,
   type PaymentInput,
   type ProductDto,
+  type SaleLotDto,
   type SyncOperation,
   type SyncResponseDto,
   type ShopOffer,
@@ -32,6 +33,8 @@ export interface ShopSnapshot {
     phoneCountryCode?: string;
   };
   products: ProductDto[];
+  /** The lots of a pharmacy (ADR-094): only an advice. */
+  lots?: SaleLotDto[];
   /** `pendingOperationId`: created on this device, not yet sent. */
   customers: (CustomerDto & { pendingOperationId?: string })[];
   device: { id: string; ticketPrefix: string } | null;

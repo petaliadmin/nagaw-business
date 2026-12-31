@@ -41,6 +41,10 @@ export function TradePattern({
             className="trade-bars"
             d="M6 34V24h6v10zM17 34V15h6v19zM28 34V6h6v28z"
           />
+          <path
+            className="trade-crosses"
+            d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z"
+          />
           <path className="trade-squares" d="M6 6h12v12H6zM22 22h12v12H22z" />
           <path
             className="trade-waves"

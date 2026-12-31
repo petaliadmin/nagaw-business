@@ -1291,3 +1291,11 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 - **Fait** (ADR-093) : accueil ; classes avec leur mensualité et leurs retards ; familles, année en cases, encaissement de la fratrie en une ou plusieurs fois, jour du reste ; appel du jour et message aux familles des absents ; inscriptions à valider, réinscriptions, départs ; rappels WhatsApp préparés ; recherche par enfant ou parent.
 - **Vérifié** : 11 scénarios d'intégration sur une vraie base (paiement envoyé deux fois, deux téléphones en même temps, annulation, isolation entre écoles), parcours complets sur téléphone et ordinateur, accessibilité, écran de 320 px.
 - **Pas encore** : rappels automatiques, bulletins, cantine, transport, dette d'une année sur l'autre, appel hors connexion. Non essayé dans une vraie école.
+
+## Nouvelle application par métier — 8. Pharmacie
+
+- **Statut** : développé sur `claude/metier-pharmacie`, **à valider** par le propriétaire. La migration `20261231170000_pharmacy.sql` n'est **pas encore appliquée** à la base en ligne. Production (`legacy`) inchangée.
+- **Fait** (ADR-094) : accueil ; lots, dates et casier ; conseil du lot à la caisse, aussi hors ligne ; péremption et quoi faire ; ordonnances avec photo, vérification et service ; partage avec l'assurance et dossiers à payer ; réassort par fournisseur ; pharmaciens choisis par le propriétaire.
+- **Vérifié** : 13 scénarios d'intégration sur une vraie base (envoi en double, deux téléphones, annulation, lot périmé, isolation entre pharmacies, comptable sans accès), parcours complets sur téléphone et ordinateur, accessibilité, écran de 320 px.
+- **Limite** : le lot d'une vente est conseillé, pas prouvé. À faire relire par un pharmacien et vérifier selon les règles du pays avant un vrai usage.
+- **Pas encore** : blocage des médicaments sur ordonnance à la caisse, interactions, télétransmission, DataMatrix.

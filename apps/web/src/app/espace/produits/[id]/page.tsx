@@ -175,6 +175,11 @@ async function Product({
           timeZone={organization.timezone}
           canManage={canManage}
           canReceive={canReceive && p.trackStock && p.status === 'active'}
+          lotsHref={
+            organization.trade === 'pharmacie' && p.trackStock
+              ? `/espace/produits/${p.id}/lots`
+              : null
+          }
           stockForms={stockForms}
           units={units}
           status={

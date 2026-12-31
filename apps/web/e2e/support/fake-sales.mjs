@@ -54,6 +54,7 @@ import {
   mealOrderDto,
   resetRestaurant,
 } from './fake-restaurant.mjs';
+import { handlePharmacy, resetPharmacy } from './fake-pharmacy.mjs';
 import { handleSchool, resetSchool } from './fake-school.mjs';
 import { catalogState, paged, readRaw } from './fake-catalog.mjs';
 import { shopSettings } from './fake-notifications.mjs';
@@ -107,6 +108,7 @@ export function resetSales() {
   resetTelephony();
   resetRestaurant();
   resetSchool();
+  resetPharmacy();
   state = seed();
 }
 export const salesState = () => state;
@@ -1246,6 +1248,25 @@ export async function handleSales(ctx) {
           },
         });
 
+  const pharmacy = await handlePharmacy(ctx, {
+    sales: state.sales,
+    customers: state.customers,
+    record: (input) => record(input, null),
+    answer,
+    repay: (payment) =>
+      state.repayments.push({
+        id: randomUUID(),
+        organizationId: orgId,
+        at: new Date().toISOString(),
+        ...payment,
+      }),
+    manager,
+    reply,
+    fail,
+    invalid,
+    deny,
+  });
+  if (pharmacy !== null) return pharmacy;
   const school = await handleSchool(ctx, {
     sales: state.sales,
     customers: state.customers,

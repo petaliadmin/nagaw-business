@@ -41,6 +41,7 @@ export function ProductPage({
   stockForms,
   units,
   status,
+  lotsHref = null,
 }: {
   product: ProductDto;
   movements: ApiResult<StockMovementDto[]>;
@@ -51,6 +52,8 @@ export function ProductPage({
   stockForms: ReactNode;
   units: ReactNode;
   status: ReactNode;
+  /** The lots of a medicine (ADR-094). */
+  lotsHref?: string | null;
 }) {
   const money = (value: number) => tradeMoney(value, currency);
   const margin =
@@ -85,8 +88,13 @@ export function ProductPage({
         </div>
       </header>
 
-      {(canManage || hasLabels) && (
+      {(canManage || hasLabels || lotsHref) && (
         <ChipRow label="Ce produit">
+          {lotsHref && (
+            <ChipLink href={lotsHref} chosen={false}>
+              Lots et casier
+            </ChipLink>
+          )}
           {canManage && (
             <ChipLink href={`/espace/produits/${p.id}/modifier`} chosen={false}>
               Modifier

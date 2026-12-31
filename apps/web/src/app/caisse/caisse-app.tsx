@@ -53,6 +53,7 @@ import { classifyAnswer } from '@/lib/offline/delivery';
 import { lineLabel } from '@/lib/sales/cart';
 import { Checkout, type SaleDraft } from './checkout';
 import { LocalTicketView } from './local-ticket';
+import { todayIn } from '@/lib/format';
 import { TradeTicket } from './trade-ticket';
 import { TRADE_ACTION } from '@/components/trade/parts';
 import { barTools, toolsOf } from '@/components/trade/tools';
@@ -93,6 +94,7 @@ interface ServerData {
   user: { id: string; email: string };
   shop: ShopSnapshot['shop'];
   products: ProductDto[];
+  lots?: ShopSnapshot['lots'];
   customers: CustomerDto[];
   devices: DeviceDto[];
   rules: NonNullable<ShopSnapshot['rules']>;
@@ -282,6 +284,7 @@ async function refresh(
     organizationId: data.organizationId,
     shop: data.shop,
     products: data.products,
+    lots: data.lots,
     customers: data.customers,
     device: device
       ? { id: device.id, ticketPrefix: device.ticketPrefix }
@@ -1116,6 +1119,8 @@ export function CaisseApp() {
               sales: { count: tickets.length, open: () => setView('sales') },
               onLeave: (href, hasCart) => void quit(href, hasCart),
               onCart: setCartInProgress,
+              lots: snapshot.lots,
+              today: todayIn(snapshot.shop.timeZone),
             }}
           />
         </div>

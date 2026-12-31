@@ -795,6 +795,20 @@ export function seedRestaurantGoods() {
   }
 }
 
+/** The shelves of the pharmacy of the mock-ups (ADR-094). */
+export function seedPharmacyGoods() {
+  seedGoods([
+    ['Paracétamol 500 mg', 'piece', 1000, null, 76, 10],
+    ['Sérum physiologique', 'piece', 2500, null, 20, 5],
+    ['Pansements', 'piece', 1500, null, 15, 5],
+    ['Sirop pour la toux', 'piece', 2000, null, 10, 4],
+    ['Crème solaire', 'piece', 5000, null, 6, 2],
+    ['Amoxicilline 500 mg', 'piece', 2500, null, 12, 4],
+    ['Sels de réhydratation', 'piece', 4500, null, 1, 5],
+    ['Vitamine C', 'piece', 3000, null, 30, 5],
+  ]);
+}
+
 function seedGoods(rows) {
   const [amount, water] = catalog.products;
   const products = rows.map(

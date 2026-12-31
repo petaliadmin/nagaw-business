@@ -16,6 +16,7 @@ import {
   seedServices,
   seedHardware,
   seedPhoneGoods,
+  seedPharmacyGoods,
   seedRestaurantGoods,
   resetCatalog,
   seedCommerce,
@@ -43,6 +44,7 @@ import {
   publicOrder,
   salesState,
 } from './fake-sales.mjs';
+import { seedMedicines } from './fake-pharmacy.mjs';
 import { seedMeals } from './fake-restaurant.mjs';
 import { seedPupils } from './fake-school.mjs';
 import { publicTelephony, seedPhones } from './fake-telephony.mjs';
@@ -606,6 +608,19 @@ const server = createServer(async (req, res) => {
       offer: 'services',
     });
     seedPupils(salesState());
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/__test/pharmacie') {
+    Object.assign(state.organizations[ACME], {
+      name: 'Pharmacie du Marché',
+      trade: 'pharmacie',
+      activity: 'Officine',
+      offer: 'products',
+    });
+    // The first shop of Awa by name is the one that opens.
+    state.organizations[GLOBEX].name = 'Zénith';
+    seedPharmacyGoods();
+    seedMedicines(salesState(), PNG_PIXEL);
     return send(res, 200, { ok: true });
   }
   if (path === '/__test/large-sale') {

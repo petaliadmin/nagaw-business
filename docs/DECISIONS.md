@@ -1296,3 +1296,19 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
 - **Données des enfants** : prénom, nom, classe et absences, rien d'autre (ni date de naissance, ni photo, ni santé). Le journal ne contient aucun nom d'enfant. Rien n'est public.
 - **Conséquences** : appliquer `20261230160000_school` **avant** de déployer l'API : huit tables nouvelles, aucune table existante modifiée. Si « Vente au montant » est retirée de la caisse, l'encaissement le dit et demande de la remettre.
 - **Reporté** : envoi automatique des rappels, bulletins et notes, cantine et transport, paiement en ligne par la famille, dette d'une année sur l'autre, appel hors connexion.
+
+## ADR-094 — Pharmacie : les lots suivent le stock, l'assurance est un client à crédit
+
+- **Statut** : **Proposée**, branche `claude/metier-pharmacie` (demande du propriétaire du 2026-12-31, maquettes « Pharmacie » et planche de composants).
+- **Contexte** : une boîte a un lot et une date ; il faut vendre d'abord ce qui périme en premier. La caisse vend hors ligne (ADR-020) et ne connaît pas les lots. Une ordonnance se sert après l'accord d'un pharmacien, et l'assurance (IPM) en paie souvent une part, plus tard.
+- **Options pour les lots** : (a) choisir le lot à chaque vente : trop long au comptoir et faux hors ligne ; (b) un déclencheur de base à chaque mouvement : il toucherait une table utilisée par la production ; (c) **déduire** ce qui reste.
+- **Décision** :
+  - **Lots** (`lots.service`, `lotsAfter` partagé) : quand une personne range, recompte ou retire un lot, l'état de tous les lots du produit est noté (`app.lot_counts`, jamais modifié). Ensuite, les ventes sortent du lot qui périme en premier, puis de ce qui n'a pas de lot ; un lot périmé n'est jamais supposé vendu avant les autres. Le total est toujours celui du stock. Une vente n'écrit rien de plus.
+  - **Conséquence assumée** : le lot d'une vente est **conseillé**, pas prouvé. Pour rappeler un lot, on sait ce qui reste en rayon, pas qui l'a reçu.
+  - **Casier** : une case par lot (« B2 ») ou la réserve ; étagères, cases et jours d'alerte réglables.
+  - **Ordonnances** (`prescriptions.service`) : table à part, pas une commande, car ce sont des données de santé. Rien n'est servi sans vérification ; changer les médicaments, le docteur ou une photo la redemande. Les pharmaciens sont choisis par le propriétaire ; par défaut, c'est lui.
+  - **Assurance** : elle est un client ; sa part est son crédit (ADR-023). La vente est à son nom, le patient paie le reste. Annuler la vente annule le dossier.
+  - **Santé** : le comptable ne voit ni ordonnance ni dossier. Photos jamais publiques ni gardées en cache. Le journal ne nomme ni patient, ni médicament, ni docteur.
+  - **« Boîte »** n'est qu'un mot d'affichage pour l'unité « pièce » : une nouvelle unité aurait changé une table de la production.
+- **Conséquences** : appliquer `20261231170000_pharmacy` **avant** de déployer l'API : sept tables nouvelles, aucune table existante modifiée.
+- **Reporté** : preuve du lot servi à chaque patient, médicaments « sur ordonnance seulement » bloqués à la caisse, interactions entre médicaments, télétransmission aux assurances, code DataMatrix des boîtes.
