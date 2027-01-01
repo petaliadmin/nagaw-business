@@ -3,9 +3,10 @@ import type { TradeKey } from '@/components/marketing/trade-hexagon';
 /**
  * The trades of the public site (ADR-084). Three things never mixed:
  * - `today`: delivered, checked against IMPLEMENTATION_STATUS.md;
- * - `next`: drawn, not delivered, always shown as « En préparation »;
- * - `example`: a made-up shop on screens of the coming application, always
- *   captioned as an example and a preview.
+ * - `next`: drawn, not delivered, always shown as « En préparation »; empty
+ *   when everything drawn is delivered;
+ * - `example`: a made-up shop on a preview of the application, always
+ *   captioned as an example.
  */
 export type Trade = {
   slug: string;
@@ -49,15 +50,14 @@ export const TRADES: Trade[] = [
       alt: 'Sacs d’épices, de graines et de farines ouverts sur un marché.',
     },
     today: [
+      'Des produits en images, à toucher',
+      'La liste de courses, remplie dès qu’un produit manque',
       'Scannez un produit avec le téléphone, il entre au panier',
       'Encaissez en espèces, Wave, Orange Money, carte ou à crédit',
       'Le stock baisse à chaque vente',
       'Relancez les crédits sur WhatsApp',
     ],
-    next: [
-      'Des produits en images, à toucher',
-      'La liste de courses, remplie dès qu’un produit manque',
-    ],
+    next: [],
     example: {
       shop: 'Chez Aïssatou, alimentation générale',
       teaser:
@@ -104,16 +104,14 @@ export const TRADES: Trade[] = [
       alt: 'Rouleaux de tissu wax de toutes les couleurs, empilés pour la vente.',
     },
     today: [
-      'Prenez une commande avec sa date et une note par tenue',
-      'Notez l’avance : le reste à payer se calcule seul',
-      'Suivez la commande : reçue, en préparation, prête',
-      'Voyez les commandes en retard',
-    ],
-    next: [
       'Les mesures de chaque cliente, gardées d’une fois à l’autre',
       'Les étapes de l’atelier : mesures, coupe, couture, prêt',
       'Un lien WhatsApp pour que la cliente suive sa tenue',
+      'Prenez une commande avec sa date et une note par tenue',
+      'Notez l’avance : le reste à payer se calcule seul',
+      'Voyez les commandes en retard',
     ],
+    next: [],
     example: {
       shop: 'Atelier Fatou, couture et broderie',
       teaser:
@@ -160,16 +158,15 @@ export const TRADES: Trade[] = [
       alt: 'Deux mains tressent les cheveux d’une cliente.',
     },
     today: [
+      'L’agenda du jour, une colonne par coiffeuse',
+      'La commission de chacune, calculée à chaque paiement',
+      'Le prochain passage conseillé, proposé sur WhatsApp',
       'Notez un rendez-vous avec le jour et l’heure',
       'Vendez vos services et vos produits sur le même ticket',
       'Demandez une avance pour garder le rendez-vous',
       'Voyez à part ce que rapportent services et produits',
     ],
-    next: [
-      'L’agenda du jour, une colonne par coiffeuse',
-      'La commission de chacune, calculée à chaque paiement',
-      'Le prochain passage conseillé, proposé sur WhatsApp',
-    ],
+    next: [],
     example: {
       shop: 'Salon Bineta, coiffure et soins',
       teaser:
@@ -216,16 +213,15 @@ export const TRADES: Trade[] = [
       alt: 'Un tas de vis dorées.',
     },
     today: [
+      'Le calcul d’un mur, d’une dalle ou d’un carrelage',
+      'La livraison en plusieurs fois, avec ce qu’il reste',
+      'La photo et la signature à la remise',
       'Vendez à la pièce, au paquet ou au sac, chacun à son prix',
       'Faites vos devis et factures en PDF',
       'Livrez avec l’adresse et les frais à part',
       'Fixez un crédit maximum par client',
     ],
-    next: [
-      'Le calcul d’un mur, d’une dalle ou d’un carrelage',
-      'La livraison en plusieurs fois, avec ce qu’il reste',
-      'La photo et la signature à la remise',
-    ],
+    next: [],
     example: {
       shop: 'Quincaillerie Fall, matériaux et outillage',
       teaser: 'M. Gueye veut un mur de 40 m². Le devis est prêt sur place.',
@@ -271,16 +267,15 @@ export const TRADES: Trade[] = [
       alt: 'Un client tend un téléphone à l’écran cassé au-dessus d’un comptoir.',
     },
     today: [
+      'Le numéro IMEI et la garantie de chaque téléphone',
+      'Les réparations, du dépôt à la remise',
+      'Le passeport de l’appareil, à lire avec un code QR',
       'Scannez les accessoires, ou créez leurs codes-barres',
       'Envoyez une facture en PDF avec votre logo',
       'Vendez à crédit et suivez ce qu’il reste',
       'Montrez vos téléphones en ligne avec votre vitrine',
     ],
-    next: [
-      'Le numéro IMEI et la garantie de chaque téléphone',
-      'Les réparations, du dépôt à la remise',
-      'Le passeport de l’appareil, à lire avec un code QR',
-    ],
+    next: [],
     example: {
       shop: 'Touba Mobile, vente et réparation',
       teaser:
@@ -314,7 +309,7 @@ export const TRADES: Trade[] = [
     key: 'restaurant',
     name: 'Restaurant',
     place: 'un restaurant',
-    ready: false,
+    ready: true,
     title: ['De la table', 'à la cuisine'],
     summary:
       'Les tables, les commandes et la cuisine sur le même écran, du thiéboudienne de midi aux livraisons du soir.',
@@ -326,13 +321,13 @@ export const TRADES: Trade[] = [
       page: 'https://unsplash.com/photos/0A03YQqU4CU',
       alt: 'Deux mains présentent un grand plat de viande en sauce.',
     },
-    today: [],
-    next: [
+    today: [
       'Le plan de la salle, avec les tables qui attendent',
       'La commande envoyée en cuisine en un geste',
       'Le coût de chaque plat, pour fixer le bon prix',
       'La vente sur place, à emporter ou en livraison',
     ],
+    next: [],
     example: {
       shop: 'Le Teranga',
       teaser: 'La table 4 commande, la cuisine le voit à l’instant.',
@@ -365,7 +360,7 @@ export const TRADES: Trade[] = [
     key: 'school',
     name: 'École',
     place: 'une école',
-    ready: false,
+    ready: true,
     title: ['De la classe', 'au reçu'],
     summary:
       'Les élèves, les mensualités et les reçus, avec un seul solde par famille.',
@@ -377,13 +372,13 @@ export const TRADES: Trade[] = [
       page: 'https://unsplash.com/photos/GhsQRlwb3sU',
       alt: 'Une table-banc et des cahiers dans une salle de classe vide.',
     },
-    today: [],
-    next: [
+    today: [
       'Les mensualités de chaque classe, payées ou en retard',
       'Un seul solde pour tous les enfants d’une famille',
       'Le paiement en plusieurs fois, avec les dates',
-      'Le reçu envoyé au parent sur WhatsApp',
+      'Le reçu à envoyer au parent sur WhatsApp',
     ],
+    next: [],
     example: {
       shop: 'École Les Manguiers, maternelle et primaire',
       teaser:
@@ -417,7 +412,7 @@ export const TRADES: Trade[] = [
     key: 'pharmacy',
     name: 'Pharmacie',
     place: 'une pharmacie',
-    ready: false,
+    ready: true,
     title: ['Le bon lot,', 'avant la date'],
     summary:
       'Les lots, les dates et les ordonnances, avec le pharmacien qui décide toujours.',
@@ -429,13 +424,13 @@ export const TRADES: Trade[] = [
       page: 'https://unsplash.com/photos/tvP6pCnq9iI',
       alt: 'Des étagères remplies de boîtes de médicaments.',
     },
-    today: [],
-    next: [
+    today: [
       'Le lot à vendre en premier, avec sa date',
       'Les ordonnances, vérifiées par le pharmacien',
       'La part de l’assurance et celle du patient',
       'L’argent à sauver avant la péremption',
     ],
+    next: [],
     example: {
       shop: 'Pharmacie du Marché',
       teaser:

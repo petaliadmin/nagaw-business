@@ -79,9 +79,7 @@ export function Vision() {
           </div>
           {/* Laid over the base, as the tools of a trade are. */}
           <div className="-mt-8 ml-4 rounded-[2rem] bg-gold p-6 text-night md:ml-12 md:p-9">
-            <h3 className="text-2xl font-black">
-              Pour votre métier, en préparation
-            </h3>
+            <h3 className="text-2xl font-black">Pour votre métier, en plus</h3>
             <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
               {SPECIFIC.map(([trade, label]) => (
                 <li key={label} className="flex items-center gap-2 font-bold">
