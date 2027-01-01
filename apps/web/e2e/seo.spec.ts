@@ -172,7 +172,7 @@ test('each trade has its example, and says what it gets', async ({
   await expect(
     page.getByRole('heading', { name: 'Dès aujourd’hui' }),
   ).toBeVisible();
-  await expect(page.getByText('Aperçu de l’application.')).toBeVisible();
+  await expect(page.getByText(/^Aperçu de l’application\./)).toBeVisible();
   await expect(
     page.getByRole('main').getByRole('link', { name: /Créer ma boutique/ }),
   ).toHaveAttribute('href', '/inscription');
