@@ -2,76 +2,81 @@ import type { Article } from '@/lib/blog/types';
 
 export const article: Article = {
   slug: 'vendre-sans-internet',
-  title: 'Caisse hors ligne : comment continuer à vendre sans internet',
-  seoTitle: 'Caisse hors ligne : vendre sans internet dans sa boutique',
+  title:
+    'Coupure internet en boutique : continuer à servir sans perdre une vente',
+  seoTitle: 'Coupure internet en boutique : ne perdez aucune vente',
   description:
-    'Coupure de réseau, plus de forfait : comment une caisse hors ligne garde vos ventes sur le téléphone et les envoie ensuite. Ce qu’il faut tester avant de choisir.',
+    'Coupure de réseau, plus de forfait : comment continuer à servir vos clients, noter vos ventes, puis les enregistrer sans en oublier. Et comment tester une caisse.',
   category: 'ventes',
   keywords: [
+    'coupure internet boutique',
+    'vendre sans connexion',
     'caisse hors ligne',
     'logiciel de caisse sans internet',
-    'vendre sans connexion',
-    'application de vente hors ligne',
-    'coupure internet boutique',
   ],
   published: '2026-10-26',
-  updated: '2026-10-26',
+  updated: '2027-01-01',
   summary: [
-    'Une caisse hors ligne s’ouvre sans réseau, enregistre les ventes sur le téléphone et les envoie toute seule quand la connexion revient.',
-    'Chaque vente doit avoir son propre numéro de ticket, donné par le téléphone, pour ne jamais être comptée deux fois.',
-    'Testez-la en mode avion avant de l’adopter : ouverture, vente, ticket, puis retour du réseau.',
-    'Envoyez les ventes en attente avant de clôturer la caisse le soir.',
+    'Préparez la coupure avant qu’elle arrive : un forfait de secours, un téléphone chargé et un carnet près de la caisse.',
+    'Pendant la coupure, notez chaque vente tout de suite : produit, quantité, prix, moyen de paiement.',
+    'Au retour du réseau, une seule personne enregistre les ventes du carnet et barre chaque ligne.',
+    'Toutes les caisses ne marchent pas sans réseau : testez la vôtre en mode avion.',
   ],
   body: `
-Une **caisse hors ligne** est une caisse qui continue de fonctionner quand internet coupe. Les ventes sont gardées sur le téléphone, avec leur ticket, puis envoyées automatiquement au serveur dès que le réseau revient. Pour une boutique où la connexion est instable ou le forfait parfois épuisé, c’est la différence entre un logiciel qu’on garde et un logiciel qu’on abandonne.
+Quand internet coupe, le client est toujours devant vous. Avec un peu de préparation, vous continuez à servir, et aucune vente ne manque le soir. Ce guide donne une méthode qui marche avec n’importe quelle application, puis explique ce qu’est une **caisse hors ligne** et comment la tester.
 
-## Pourquoi la plupart des logiciels de caisse bloquent sans internet
+## Préparer la coupure avant qu’elle arrive
 
-Beaucoup d’applications de vente sont de simples pages web : chaque clic envoie une demande au serveur et attend la réponse. Sans réseau, rien ne s’affiche. Le vendeur reprend alors son cahier, et les ventes notées à la main ne rentrent jamais dans le stock ni dans les chiffres.
+- **Une deuxième carte SIM**, chez un autre opérateur, avec un petit forfait. Quand un réseau tombe, l’autre marche souvent encore.
+- **Le partage de connexion** : apprenez à vos vendeurs à partager l’internet d’un téléphone avec un autre.
+- **Une batterie externe chargée** : une coupure de courant arrête aussi le Wi-Fi.
+- **Un carnet et un stylo près de la caisse**, avec les colonnes déjà tracées.
+- **La liste des prix** des produits que vous vendez le plus, sur papier.
 
-Une vraie caisse hors ligne fonctionne autrement : le catalogue, les prix et les clients sont **copiés sur le téléphone**. La vente s’enregistre d’abord sur le téléphone, puis part au serveur quand c’est possible. Pour le reste de l’écran de vente, voir [ce qu’une application de caisse doit faire](/blog/application-caisse-telephone).
+## Pendant la coupure : noter chaque vente
 
-## Comment fonctionne une caisse hors ligne
+1. Regardez d’abord si c’est le réseau ou le forfait : le mode avion, activé puis coupé, suffit parfois.
+2. Essayez la deuxième carte SIM ou le partage de connexion.
+3. Si rien ne marche, notez la vente dans le carnet **avant** de servir le client suivant.
 
-1. **Avant la coupure**, l’application garde une copie du catalogue (produits, prix, stock) et des clients.
-2. **Pendant la coupure**, vous vendez normalement. Chaque vente reçoit un numéro de ticket donné par le téléphone, par exemple « B-000012 ».
-3. **Le ticket** peut être imprimé ou partagé sur WhatsApp dès que le client se reconnecte de son côté.
-4. **Au retour du réseau**, les ventes sont envoyées dans l’ordre, sans rien faire.
-5. **Le serveur revérifie** chaque vente : prix, stock, crédit du client. Ce qui pose problème est signalé, jamais perdu en silence.
-
-## Les pièges d’une mauvaise caisse hors ligne
-
-| Problème | Ce qui se passe | Ce qu’il faut exiger |
+| À noter | Exemple | Pourquoi |
 | --- | --- | --- |
-| Vente envoyée deux fois | Le chiffre d’affaires et le stock sont faux | Chaque vente a un identifiant unique, le serveur ignore les doublons |
-| Prix changé pendant la coupure | Le client a payé l’ancien prix | La vente garde le prix payé et est marquée « à vérifier » |
-| Téléphone perdu avec des ventes | Ventes perdues | Un avertissement avant la déconnexion s’il reste des ventes non envoyées |
-| Vente refusée par le serveur | Personne ne le sait | La liste des opérations refusées, avec leur motif |
+| L’heure | 11 h 20 | Retrouver une vente en cas de doute |
+| Le produit et la quantité | Riz 25 kg, 2 sacs | Garder un stock juste |
+| Le prix payé | 28 000 F | Le prix peut changer plus tard |
+| Le moyen de paiement | Espèces | Compter chaque caisse le soir |
+| Le nom, si c’est à crédit | Awa Ndiaye | Ne pas perdre une dette |
 
-## Comment tester une caisse hors ligne en cinq minutes
+Pour un paiement par Wave ou Orange Money, attendez le message de confirmation **sur votre téléphone** avant de donner la marchandise. Une capture d’écran montrée par le client ne suffit pas. Pour un crédit, restez sous [le plafond de chaque client](/blog/credit-clients-boutique).
+
+## Au retour du réseau : enregistrer sans rien oublier
+
+- **Une seule personne** enregistre les ventes du carnet, dans l’ordre. À deux, on compte une vente deux fois.
+- **Barrez chaque ligne** dès que la vente est enregistrée.
+- Vérifiez le prix : mettez celui que le client a payé.
+- Faites-le **avant de compter la caisse le soir**. Sinon, l’argent du carnet apparaîtra comme un écart. Voir [la clôture de caisse](/blog/cloture-de-caisse).
+
+## Qu’est-ce qu’une caisse hors ligne ?
+
+Certaines applications ont une caisse hors ligne : les produits, les prix et les clients sont copiés sur le téléphone. La vente s’y enregistre d’abord, puis part au serveur quand le réseau revient. C’est pratique, mais délicat : mal faite, une telle caisse peut compter une vente deux fois ou en perdre une sans le dire.
+
+D’autres applications demandent internet pour chaque vente. Les chiffres sont justes tout de suite, sur tous les téléphones, mais il faut le carnet pendant une coupure. Pour le reste de l’écran de vente, voir [ce qu’une application de caisse doit faire](/blog/application-caisse-telephone).
+
+## Comment tester une caisse en cinq minutes
 
 1. Ouvrez la caisse avec le réseau, puis passez le téléphone **en mode avion**.
-2. Fermez complètement l’application et rouvrez-la : la caisse doit s’afficher.
-3. Faites une vente et regardez le ticket.
-4. Réactivez le réseau : la vente doit partir toute seule et apparaître dans la liste des ventes du jour.
-5. Vérifiez que le stock du produit a baissé une seule fois.
+2. Fermez complètement l’application et rouvrez-la. La caisse s’affiche-t-elle ?
+3. Faites une vente. Est-elle acceptée, ou l’application dit-elle clairement qu’elle ne peut pas ?
+4. Remettez le réseau. La vente apparaît-elle une seule fois ?
+5. Vérifiez que le stock a baissé une seule fois.
 
-Si l’une de ces étapes échoue, l’outil n’est pas fait pour une boutique où le réseau coupe.
-
-## Ce qui reste en ligne
-
-Une caisse hors ligne ne rend pas toute l’application hors ligne. Dans la plupart des outils, ajouter un produit, saisir une entrée de stock ou préparer une facture demande une connexion : ces opérations touchent plusieurs données à la fois et doivent être vérifiées tout de suite. L’important est que **la vente**, elle, ne s’arrête jamais.
-
-## Bonnes pratiques au quotidien
-
-- Ouvrez la caisse au moins une fois par jour avec le réseau, pour rafraîchir les prix et le stock.
-- Si vous changez un prix, faites-le quand les téléphones des vendeurs sont connectés.
-- **Envoyez les ventes en attente avant de clôturer la caisse** : sinon, elles apparaîtront comme un écart le lendemain. Voir [la clôture de caisse](/blog/cloture-de-caisse).
-- Ne vous déconnectez pas d’un téléphone qui a encore des ventes non envoyées.
+Le pire n’est pas une caisse qui refuse de vendre sans réseau : c’est une caisse qui accepte la vente, puis la perd.
 
 ## Dans Nagaw Business
 
-La caisse de Nagaw Business s’ouvre même sans connexion. Chaque vente est gardée sur le téléphone avec un ticket numéroté, puis envoyée automatiquement à l’ouverture, au retour du réseau et toutes les 30 secondes. Un bandeau indique combien de ventes attendent d’être envoyées, et une vente dont le prix a changé entre-temps est marquée « Prix à vérifier ». Les autres écrans (stock, factures, chiffres) demandent une connexion.
+**Pour le moment, la caisse de Nagaw Business demande internet.** Sans réseau, elle ne s’ouvre pas et n’enregistre pas de vente ; elle le dit clairement, et votre panier est gardé tant que la page reste ouverte. Une connexion mobile suffit, car une vente envoie très peu de données.
+
+Si le réseau coupe juste au moment de l’envoi, la vente reste sur le téléphone et repart ensuite toute seule. Elle n’est jamais comptée deux fois. Pendant une longue coupure, utilisez le carnet, puis enregistrez vos ventes au retour du réseau.
 
 Pour choisir l’ensemble de votre outil, lisez aussi [comment choisir un logiciel de gestion de boutique](/blog/logiciel-gestion-boutique).
 `,
@@ -79,17 +84,18 @@ Pour choisir l’ensemble de votre outil, lisez aussi [comment choisir un logici
     {
       question: 'Peut-on vendre sans connexion internet avec une application ?',
       answer:
-        'Oui, si l’application a une vraie caisse hors ligne : elle garde le catalogue sur le téléphone, enregistre les ventes sans réseau et les envoie au retour de la connexion.',
+        'Cela dépend de l’application. Certaines gardent les ventes sur le téléphone et les envoient plus tard. D’autres, comme Nagaw Business pour le moment, demandent internet : pendant une coupure, notez les ventes dans un carnet.',
     },
     {
-      question: 'Que deviennent les ventes faites hors ligne ?',
+      question: 'Comment enregistrer les ventes faites pendant une coupure ?',
       answer:
-        'Elles restent sur le téléphone avec leur numéro de ticket, puis sont envoyées au serveur dans l’ordre dès que le réseau revient. Le serveur les revérifie et ignore les doublons.',
+        'Une seule personne les enregistre dans l’ordre, au prix payé par le client, et barre chaque ligne du carnet. Faites-le avant de compter la caisse le soir.',
     },
     {
-      question: 'Le stock est-il juste après une coupure ?',
+      question:
+        'Une vente peut-elle être perdue si le réseau coupe pendant l’envoi ?',
       answer:
-        'Oui, une fois les ventes envoyées. Pendant la coupure, le téléphone affiche le stock de son dernier rafraîchissement : deux vendeurs peuvent donc vendre le même dernier article sans le savoir.',
+        'Dans Nagaw Business, une vente dont l’envoi échoue reste sur le téléphone et repart toute seule au retour du réseau. Elle n’est comptée qu’une fois. Gardez ce téléphone et ne l’effacez pas avant l’envoi.',
     },
   ],
   related: [

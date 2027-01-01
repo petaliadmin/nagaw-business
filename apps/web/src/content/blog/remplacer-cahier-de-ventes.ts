@@ -15,7 +15,7 @@ export const article: Article = {
     'gestion boutique sur téléphone',
   ],
   published: '2026-10-26',
-  updated: '2026-10-26',
+  updated: '2027-01-01',
   summary: [
     'Le cahier de ventes ne calcule ni le stock, ni la marge, ni l’argent par caisse, et une ligne corrigée ne laisse aucune trace.',
     'Passez à une application en sept jours : produits les plus vendus d’abord, puis crédit des clients, caisses, et enfin le reste du catalogue.',
@@ -80,13 +80,13 @@ Pour aller plus loin, lisez [comment gérer ses vendeurs](/blog/gerer-vendeurs-b
 
 **« Je n’ai pas le temps de tout saisir. »** C’est pour cela que la méthode commence par vingt produits. La saisie d’une vente dans une application prend quelques secondes : moins que d’écrire une ligne et de refaire les additions le soir.
 
-**« Le réseau coupe souvent. »** Choisissez une application dont la caisse fonctionne hors ligne. Voir [vendre sans internet](/blog/vendre-sans-internet).
+**« Le réseau coupe souvent. »** Gardez un carnet près de la caisse pour les coupures, puis enregistrez ces ventes au retour du réseau. Voir [que faire pendant une coupure](/blog/vendre-sans-internet).
 
 **« Mes clients n’ont pas de smartphone. »** Ce n’est pas un problème : le ticket peut être imprimé, et le client n’a rien à installer.
 
 ## Pour commencer
 
-Nagaw Business a été pensé pour ce passage : de grands boutons, des mots du quotidien, une caisse qui s’ouvre sans réseau, le crédit des clients dans « Ils me doivent » et un solde par caisse. Chaque boutique commence avec l’offre gratuite, sans carte bancaire.
+Nagaw Business a été pensé pour ce passage : de grands boutons, des mots du quotidien, une caisse simple, le crédit des clients dans « Ils me doivent » et un solde par caisse. Chaque boutique commence avec l’offre gratuite, sans carte bancaire. Pour le moment, la caisse demande une connexion internet.
 `,
   faq: [
     {

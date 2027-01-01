@@ -8,6 +8,7 @@ import {
 } from '@nagaw/shared';
 import Link from 'next/link';
 import { useActionState, useId, useState } from 'react';
+import { useTypedEarly } from '@/lib/use-typed-early';
 import {
   addPrescriptionPhoto,
   cancelPrescription,
@@ -64,6 +65,7 @@ function MedicinesField({
 }) {
   const id = useId();
   const [q, setQ] = useState('');
+  const keepTyped = useTypedEarly(setQ);
   const words = plain(q).split(/\s+/).filter(Boolean);
   const found =
     words.length === 0
@@ -139,6 +141,7 @@ function MedicinesField({
           Ajouter un médicament
         </label>
         <input
+          ref={keepTyped}
           id={`${id}-q`}
           type="search"
           value={q}

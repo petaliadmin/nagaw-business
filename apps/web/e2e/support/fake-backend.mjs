@@ -633,6 +633,33 @@ const server = createServer(async (req, res) => {
   }
 
   // --- Supabase Auth --------------------------------------------------------
+  // A public storefront (ADR-075): nobody signs in to see it.
+  if (path === '/api/v1/public/storefronts/chez-aissatou')
+    return send(res, 200, {
+      slug: 'chez-aissatou',
+      movedTo: null,
+      name: 'Chez Aïssatou',
+      tagline: '',
+      landmark: '',
+      hours: '',
+      whatsapp: null,
+      indexable: false,
+      currency: 'XOF',
+      timezone: 'Africa/Dakar',
+      today: new Date().toISOString().slice(0, 10),
+      logoVersion: null,
+      articles: ['Savon de Marseille', 'Riz parfumé'].map((name, index) => ({
+        handle: `aaaaaaaaaaa${index + 1}`,
+        name,
+        kind: 'product',
+        category: null,
+        unit: 'piece',
+        price: 500,
+        description: '',
+        availability: 'available',
+        photoVersion: null,
+      })),
+    });
   if (path === '/auth/v1/.well-known/jwks.json') return send(res, 200, jwks);
   if (path === '/auth/v1/logout') return send(res, 204);
   if (path === '/auth/v1/user' && req.method === 'GET') {

@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useTypedEarly } from '@/lib/use-typed-early';
 import { TradeIcon } from './trade-icon';
 import type { TradeTool } from './tools';
 
@@ -80,10 +81,7 @@ export function Launcher({
   children: ReactNode;
 }) {
   const [query, setQuery] = useState(initialQuery);
-  // On a slow phone one types before the page is ready: keep those letters.
-  const keepTyped = useCallback((field: HTMLInputElement | null) => {
-    if (field) setQuery(field.value);
-  }, []);
+  const keepTyped = useTypedEarly(setQuery);
   const words = plain(query);
   const found = words
     ? [...tools, ...more].filter((tool) => plain(tool.label).includes(words))

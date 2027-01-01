@@ -16,10 +16,10 @@ export const article: Article = {
     'gestion de boutique Afrique',
   ],
   published: '2026-10-26',
-  updated: '2026-10-26',
+  updated: '2027-01-01',
   summary: [
     'Un logiciel de gestion de boutique remplace le cahier : il enregistre les ventes, retire le stock tout seul et calcule ce que la boutique gagne.',
-    'En Afrique de l’Ouest, trois critères passent avant les autres : vendre sans internet, suivre le crédit des clients et compter l’argent par caisse (espèces, Wave, Orange Money).',
+    'En Afrique de l’Ouest, trois critères passent avant les autres : savoir ce qui se passe quand internet coupe, suivre le crédit des clients et compter l’argent par caisse (espèces, Wave, Orange Money).',
     'Choisissez un outil en français, en F CFA, utilisable sur un téléphone Android, avec des rôles pour les vendeurs et un export pour le comptable.',
     'Essayez-le sur vos vrais produits pendant une semaine avant de payer.',
   ],
@@ -40,9 +40,9 @@ Un logiciel règle ces trois points. Chaque vente est datée, le stock bouge tou
 
 La plupart des commerçants n’ont pas d’ordinateur au comptoir. Le logiciel doit s’ouvrir sur un téléphone Android d’entrée de gamme, avec de grands boutons et des textes lisibles en plein soleil. Un ordinateur reste utile pour les factures et les chiffres, mais il ne doit pas être obligatoire.
 
-### 2. Il vend sans internet
+### 2. Il est clair sur les coupures d’internet
 
-C’est le critère le plus souvent oublié. Si la caisse se bloque quand le réseau coupe, vous reviendrez au cahier dès la première coupure. Vérifiez que l’application **ouvre la caisse sans connexion**, garde les ventes sur le téléphone et les envoie toute seule au retour du réseau. Notre article sur [la caisse hors ligne](/blog/vendre-sans-internet) détaille ce qu’il faut tester.
+C’est le critère le plus souvent oublié. Certaines caisses gardent les ventes sur le téléphone et les envoient au retour du réseau ; d’autres demandent internet pour chaque vente. Testez en mode avion, et vérifiez surtout qu’aucune vente n’est perdue ou comptée deux fois. Notre article sur [les coupures internet en boutique](/blog/vendre-sans-internet) donne la méthode.
 
 ### 3. Il suit le stock à chaque vente
 
@@ -81,7 +81,7 @@ Les écrans doivent être en français simple, les montants en F CFA sans centim
 | Critère | Question à poser | Pourquoi c’est important |
 | --- | --- | --- |
 | Téléphone | Marche-t-il sur un Android simple ? | Pas besoin d’ordinateur au comptoir |
-| Hors ligne | La caisse s’ouvre-t-elle sans réseau ? | On ne perd aucune vente |
+| Coupure d’internet | Que fait la caisse sans réseau ? | On sait quoi faire pendant une coupure |
 | Stock | Le stock baisse-t-il à chaque vente ? | On sait quoi racheter |
 | Crédit | Voit-on qui doit combien ? | On récupère son argent |
 | Caisses | Un solde par caisse et une clôture ? | On repère les manques |
@@ -107,13 +107,13 @@ Si, au bout d’une semaine, vous savez mieux ce qui se passe dans votre boutiqu
 
 ## Ce que fait Nagaw Business
 
-Nagaw Business a été conçu pour ces critères : la caisse s’ouvre sans internet, le stock bouge à chaque vente, le crédit des clients est suivi dans « Ils me doivent », chaque caisse (espèces, Wave, Orange Money, Free Money, banque) a son solde, et le journal SYSCOHADA s’exporte pour le comptable. Il s’ouvre dans le navigateur du téléphone, sans rien télécharger, et chaque boutique commence avec l’offre gratuite.
+Nagaw Business a été conçu pour ces critères : le stock bouge à chaque vente, le crédit des clients est suivi dans « Ils me doivent », chaque caisse (espèces, Wave, Orange Money, Free Money, banque) a son solde, et le journal SYSCOHADA s’exporte pour le comptable. Il s’ouvre dans le navigateur du téléphone, sans rien télécharger, et chaque boutique commence avec l’offre gratuite. Pour le moment, sa caisse demande une connexion internet, même faible.
 `,
   faq: [
     {
       question: 'Quel est le meilleur logiciel de gestion de boutique ?',
       answer:
-        'Il n’y en a pas un seul : le meilleur est celui qui marche sur votre téléphone, continue de vendre sans internet, suit le stock et le crédit des clients, et compte l’argent par caisse. Essayez-le une semaine sur vos vrais produits avant de payer.',
+        'Il n’y en a pas un seul : le meilleur est celui qui marche sur votre téléphone, dit clairement ce qu’il fait quand internet coupe, suit le stock et le crédit des clients, et compte l’argent par caisse. Essayez-le une semaine sur vos vrais produits avant de payer.',
     },
     {
       question: 'Existe-t-il un logiciel de gestion de boutique gratuit ?',

@@ -16,12 +16,12 @@ export const article: Article = {
     'caisse mobile boutique',
   ],
   published: '2026-10-26',
-  updated: '2026-10-26',
+  updated: '2027-01-01',
   summary: [
     'Une application de caisse transforme un téléphone Android en caisse enregistreuse : panier, total, monnaie à rendre, ticket.',
     'Elle doit gérer tous les moyens de paiement de la boutique : espèces, Mobile Money, carte, crédit, et plusieurs à la fois.',
     'Le ticket peut partir sur WhatsApp ou s’imprimer sur une petite imprimante de caisse 58 mm.',
-    'Vérifiez qu’elle continue de vendre quand le réseau coupe.',
+    'Vérifiez ce qu’elle fait quand le réseau coupe, et gardez un carnet de secours.',
   ],
   body: `
 Une **application de caisse** sur téléphone fait le travail d’une caisse enregistreuse : vous choisissez les produits, elle calcule le total et la monnaie à rendre, enregistre le paiement et produit un ticket. La différence, c’est que vous n’achetez pas de matériel : le téléphone que vous avez déjà suffit.
@@ -57,9 +57,9 @@ Le client veut une preuve. Deux solutions simples :
 1. **Envoyer le ticket sur WhatsApp**, au numéro du client : rien à imprimer, et le client le retrouve facilement.
 2. **L’imprimer** sur une petite imprimante de caisse de 58 mm, branchée au téléphone ou à l’ordinateur.
 
-### Continuer sans réseau
+### Que se passe-t-il quand le réseau coupe ?
 
-Si la caisse s’arrête quand la connexion coupe, le client attend, puis repart. Une application de caisse sérieuse garde les ventes sur le téléphone et les envoie au retour du réseau. Lisez [comment vendre sans internet](/blog/vendre-sans-internet) pour savoir quoi tester.
+Certaines caisses gardent les ventes sur le téléphone, d’autres demandent internet pour chaque vente. Dans les deux cas, aucune vente ne doit être perdue ni comptée deux fois. Lisez [que faire pendant une coupure internet](/blog/vendre-sans-internet) pour vous préparer et savoir quoi tester.
 
 ## Faut-il télécharger une application ?
 
@@ -86,7 +86,7 @@ Pas forcément. Certaines applications s’ouvrent dans le navigateur du télép
 
 Une application de caisse ne sert pas qu’à encaisser. Le soir, elle vous donne le total par moyen de paiement, la liste des tickets et ce qui reste à récupérer chez les clients à crédit. Pour compter votre argent, lisez notre guide de [la clôture de caisse](/blog/cloture-de-caisse). Pour comprendre ce que vous gagnez, voyez [le calcul de la marge](/blog/calculer-marge-benefice).
 
-Dans Nagaw Business, l’écran **Vendre** suit ces principes : grandes tuiles, total en grand, monnaie à rendre, paiement en espèces, Mobile Money, carte, crédit ou plusieurs moyens, ticket sur WhatsApp ou à l’imprimante, et une caisse qui s’ouvre même sans connexion.
+Dans Nagaw Business, l’écran **Vendre** suit ces principes : grandes tuiles, total en grand, monnaie à rendre, paiement en espèces, Mobile Money, carte, crédit ou plusieurs moyens, ticket sur WhatsApp ou à l’imprimante. Pour le moment, elle demande une connexion internet, même faible.
 `,
   faq: [
     {
@@ -102,7 +102,7 @@ Dans Nagaw Business, l’écran **Vendre** suit ces principes : grandes tuiles, 
     {
       question: 'Une application de caisse marche-t-elle sans internet ?',
       answer:
-        'Pas toutes. Vérifiez que la caisse s’ouvre en mode avion et que les ventes sont envoyées toutes seules au retour du réseau. Nagaw Business garde les ventes sur le téléphone tant que la connexion est coupée.',
+        'Pas toutes. Certaines gardent les ventes sur le téléphone jusqu’au retour du réseau. Pour le moment, Nagaw Business demande internet pour vendre ; une vente dont l’envoi échoue en route reste gardée et repart toute seule.',
     },
   ],
   related: [
