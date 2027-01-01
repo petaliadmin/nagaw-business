@@ -17,12 +17,12 @@ describe('trades of the public site', () => {
     },
   );
 
-  // A trade in preparation promises nothing for today, and the reverse.
+  // A trade in preparation promises nothing for today, and says what comes.
   it.each(TRADES.map((trade) => [trade.name, trade] as const))(
     '%s says what works today only when it is ready',
     (_, trade) => {
       expect(trade.today.length > 0).toBe(trade.ready);
-      expect(trade.next.length).toBeGreaterThan(0);
+      if (!trade.ready) expect(trade.next.length).toBeGreaterThan(0);
     },
   );
 

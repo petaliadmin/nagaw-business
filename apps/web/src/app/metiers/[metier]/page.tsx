@@ -72,7 +72,7 @@ function ListOf({
   );
 }
 
-/** A trade: what it already gets, and an example of what is coming. */
+/** A trade: what it already gets, and a day of it as an example. */
 export default async function TradePage({
   params,
 }: PageProps<'/metiers/[metier]'>) {
@@ -155,8 +155,8 @@ export default async function TradePage({
               <strong>{trade.example.shop}.</strong> {trade.example.teaser}
             </p>
             <p className="text-base text-ink-muted">
-              Aperçu de la nouvelle application, en préparation. Les noms et les
-              montants sont des exemples.
+              Aperçu de l’application. Les noms et les montants sont des
+              exemples.
             </p>
           </div>
           {/* On a phone the screens slide sideways, the next one in sight. */}
@@ -216,7 +216,9 @@ export default async function TradePage({
                 </p>
               </div>
             )}
-            <ListOf title="En préparation" items={trade.next} done={false} />
+            {trade.next.length > 0 && (
+              <ListOf title="En préparation" items={trade.next} done={false} />
+            )}
           </div>
         </section>
 

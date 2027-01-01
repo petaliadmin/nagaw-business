@@ -153,7 +153,7 @@ test('llms.txt summarizes the product for AI assistants', async ({
   expect(text).toContain('/blog/calcul-tva-18-ht-ttc');
 });
 
-test('each trade has its example, and says what is not ready', async ({
+test('each trade has its example, and says what it gets', async ({
   page,
   request,
 }) => {
@@ -172,21 +172,20 @@ test('each trade has its example, and says what is not ready', async ({
   await expect(
     page.getByRole('heading', { name: 'Dès aujourd’hui' }),
   ).toBeVisible();
-  await expect(
-    page.getByText('Aperçu de la nouvelle application, en préparation.'),
-  ).toBeVisible();
+  await expect(page.getByText(/^Aperçu de l’application\./)).toBeVisible();
   await expect(
     page.getByRole('main').getByRole('link', { name: /Créer ma boutique/ }),
   ).toHaveAttribute('href', '/inscription');
 
-  // Not open yet: no sign-up offered, the team instead.
-  await page.goto('/metiers/restaurant');
-  await expect(
-    page.getByRole('heading', { name: 'Pas encore ouvert' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('main').getByRole('link', { name: /Créer ma boutique/ }),
-  ).toHaveCount(0);
+  // Every trade is open: the sign-up is offered, nothing is « coming ».
+  for (const trade of ['restaurant', 'ecole', 'pharmacie']) {
+    await page.goto(`/metiers/${trade}`);
+    await expect(page.getByText('Disponible', { exact: true })).toBeVisible();
+    await expect(page.getByText(/en préparation/i)).toHaveCount(0);
+    await expect(
+      page.getByRole('main').getByRole('link', { name: /Créer ma boutique/ }),
+    ).toHaveAttribute('href', '/inscription');
+  }
 
   await page.goto('/metiers/inconnu');
   await expect(
