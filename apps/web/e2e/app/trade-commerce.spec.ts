@@ -65,6 +65,26 @@ test('every tool is one touch away, and leads somewhere', async ({ page }) => {
   await expect(tools).toBeVisible();
 });
 
+test('the search keeps what is typed while the page is still loading', async ({
+  page,
+}) => {
+  await openCommerce();
+  let release = () => {};
+  const ready = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/_next/static/**/*.js*', async (route) => {
+    await ready;
+    await route.continue();
+  });
+  await page.goto('/espace', { waitUntil: 'commit' });
+  await page
+    .getByRole('searchbox', { name: /un outil, un produit/ })
+    .fill('credit');
+  release();
+  await expect(
+    page.getByRole('navigation', { name: 'Outils trouvés' }).getByRole('link'),
+  ).toHaveText([/^Crédit/]);
+});
+
 test('the search finds a tool, a product and a customer', async ({ page }) => {
   await openCommerce();
   await page.goto('/espace');

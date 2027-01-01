@@ -5,6 +5,7 @@ Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est
 ## Non publié — branche `claude/metiers-disponibles`
 
 - **Site public** : Restaurant, École et Pharmacie sont « Disponible » ; chaque page métier liste ce que l'application fait aujourd'hui.
+- **Recherche de l'accueil** : ce qu'on tape avant la fin du chargement de la page n'est plus perdu.
 
 ## Non publié — branche `claude/metier-pharmacie`
 
