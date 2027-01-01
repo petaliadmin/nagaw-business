@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSlowly } from '../support/slow';
 import { expectAccessible } from '../support/a11y';
 import { openCommerce, resetBackend, signInAs } from '../support/session';
 
@@ -69,13 +70,7 @@ test('the search keeps what is typed while the page is still loading', async ({
   page,
 }) => {
   await openCommerce();
-  let release = () => {};
-  const ready = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/_next/static/**/*.js*', async (route) => {
-    await ready;
-    await route.continue();
-  });
-  await page.goto('/espace', { waitUntil: 'commit' });
+  const release = await openSlowly(page, '/espace');
   await page
     .getByRole('searchbox', { name: /un outil, un produit/ })
     .fill('credit');

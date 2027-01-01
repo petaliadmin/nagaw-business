@@ -2,6 +2,11 @@
 
 Le numéro suit [SemVer](https://semver.org/lang/fr/) (ADR-061). Une version est close par une PR fusionnée dans `main`, puis l'étiquette `vX.Y.Z` posée par le propriétaire sur le commit de fusion.
 
+## Non publié — branche `claude/recherche-et-guide`
+
+- **Recherche** : dans la vitrine publique et l'ordonnance, ce qu'on tape avant la fin du chargement de la page n'est plus perdu.
+- **Guides** : « vendre sans internet » devient « Coupure internet en boutique » et dit que la caisse demande internet pour le moment (ADR-057). Trois autres guides sont corrigés de la même façon.
+
 ## Non publié — branche `claude/metiers-disponibles`
 
 - **Site public** : Restaurant, École et Pharmacie sont « Disponible » ; chaque page métier liste ce que l'application fait aujourd'hui.

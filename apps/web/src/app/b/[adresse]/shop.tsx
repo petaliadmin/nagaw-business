@@ -33,6 +33,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from 'react';
+import { useTypedEarly } from '@/lib/use-typed-early';
 import { countStorefrontVisit, sendStorefrontOrder } from './actions';
 
 type Cart = Record<string, number>;
@@ -174,6 +175,7 @@ export function StorefrontShop({
   const [step, setStep] = useState<Step>('browse');
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const keepTyped = useTypedEarly(setQuery);
   const [dueOn, setDueOn] = useState(storefront.today);
   const [otherDay, setOtherDay] = useState(false);
   const [dueTime, setDueTime] = useState('');
@@ -826,6 +828,7 @@ export function StorefrontShop({
           <Search aria-hidden className="size-5 text-ink-muted" />
           <span className="sr-only">Chercher un article</span>
           <input
+            ref={keepTyped}
             type="search"
             placeholder="Chercher un article"
             value={query}

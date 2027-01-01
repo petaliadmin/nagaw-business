@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible } from '../support/a11y';
+import { openSlowly } from '../support/slow';
 import { openPharmacy, resetBackend, signInAs } from '../support/session';
 
 // Pharmacie (ADR-094): the countdown, the cabinet, the share of the
@@ -171,6 +172,17 @@ test('a prescription, from the pharmacist to the insurance', async ({
   await expect(page.getByText('Aucun dossier n’attend.')).toBeVisible();
   await page.goto(KANE);
   await expect(page.getByText('Tout est payé')).toBeVisible();
+});
+
+test('a medicine typed while the page is still loading is found', async ({
+  page,
+}) => {
+  const release = await openSlowly(page, '/espace/ordonnances/nouvelle');
+  await page.getByLabel('Ajouter un médicament').fill('parac');
+  release();
+  await expect(
+    page.getByRole('list', { name: 'Médicaments trouvés' }),
+  ).toContainText('Paracétamol');
 });
 
 test('a prescription is received, corrected and checked again', async ({
