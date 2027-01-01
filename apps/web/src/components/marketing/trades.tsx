@@ -86,8 +86,8 @@ export function Trades() {
             journée, écran par écran.
           </p>
           <p className="max-w-xl text-base text-white/85">
-            Les écrans montrent la nouvelle application, en préparation. Les
-            noms et les montants sont des exemples.
+            Les écrans donnent un aperçu de l’application. Les noms et les
+            montants sont des exemples.
           </p>
         </div>
         {/* On a phone the cards slide sideways, the next one in sight. */}

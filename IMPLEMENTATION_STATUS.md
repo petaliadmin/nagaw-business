@@ -1295,7 +1295,7 @@ Ce fichier reflète **l'état réel du code**. Il est mis à jour à la fin de c
 ## Nouvelle application par métier — 8. Pharmacie
 
 - **Statut** : fusionné dans `main` (PR #93), **en essai** sur `nagaw-web.vercel.app` depuis le 2027-01-01, à valider par le propriétaire. Migration `20261231170000_pharmacy.sql` appliquée à la base en ligne le 2027-01-01, avec son accord. Production (`legacy`) inchangée. Parcours connecté non essayé en ligne avec un vrai compte.
-- **Fait** (ADR-094) : accueil ; lots, dates et casier ; conseil du lot à la caisse, aussi hors ligne ; péremption et quoi faire ; ordonnances avec photo, vérification et service ; partage avec l'assurance et dossiers à payer ; réassort par fournisseur ; pharmaciens choisis par le propriétaire.
+- **Fait** (ADR-094) : accueil ; lots, dates et casier ; conseil du lot à la caisse ; péremption et quoi faire ; ordonnances avec photo, vérification et service ; partage avec l'assurance et dossiers à payer ; réassort par fournisseur ; pharmaciens choisis par le propriétaire.
 - **Vérifié** : 13 scénarios d'intégration sur une vraie base (envoi en double, deux téléphones, annulation, lot périmé, isolation entre pharmacies, comptable sans accès), parcours complets sur téléphone et ordinateur, accessibilité, écran de 320 px.
 - **Limite** : le lot d'une vente est conseillé, pas prouvé. À faire relire par un pharmacien et vérifier selon les règles du pays avant un vrai usage.
 - **Pas encore** : blocage des médicaments sur ordonnance à la caisse, interactions, télétransmission, DataMatrix.

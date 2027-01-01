@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { TradeIcon } from './trade-icon';
 import type { TradeTool } from './tools';
 
@@ -80,6 +80,10 @@ export function Launcher({
   children: ReactNode;
 }) {
   const [query, setQuery] = useState(initialQuery);
+  // On a slow phone one types before the page is ready: keep those letters.
+  const keepTyped = useCallback((field: HTMLInputElement | null) => {
+    if (field) setQuery(field.value);
+  }, []);
   const words = plain(query);
   const found = words
     ? [...tools, ...more].filter((tool) => plain(tool.label).includes(words))
@@ -93,6 +97,7 @@ export function Launcher({
       >
         <TradeIcon name="search" size={22} />
         <input
+          ref={keepTyped}
           type="search"
           name="q"
           value={query}

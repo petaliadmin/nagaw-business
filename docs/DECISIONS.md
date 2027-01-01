@@ -1300,7 +1300,7 @@ Chaque décision a un statut : **Proposée**, **Acceptée**, **Remplacée**, **R
 ## ADR-094 — Pharmacie : les lots suivent le stock, l'assurance est un client à crédit
 
 - **Statut** : **Proposée**, branche `claude/metier-pharmacie` (demande du propriétaire du 2026-12-31, maquettes « Pharmacie » et planche de composants).
-- **Contexte** : une boîte a un lot et une date ; il faut vendre d'abord ce qui périme en premier. La caisse vend hors ligne (ADR-020) et ne connaît pas les lots. Une ordonnance se sert après l'accord d'un pharmacien, et l'assurance (IPM) en paie souvent une part, plus tard.
+- **Contexte** : une boîte a un lot et une date ; il faut vendre d'abord ce qui périme en premier. La caisse est faite pour vendre hors ligne (ADR-020, suspendu par ADR-057) et ne connaît pas les lots. Une ordonnance se sert après l'accord d'un pharmacien, et l'assurance (IPM) en paie souvent une part, plus tard.
 - **Options pour les lots** : (a) choisir le lot à chaque vente : trop long au comptoir et faux hors ligne ; (b) un déclencheur de base à chaque mouvement : il toucherait une table utilisée par la production ; (c) **déduire** ce qui reste.
 - **Décision** :
   - **Lots** (`lots.service`, `lotsAfter` partagé) : quand une personne range, recompte ou retire un lot, l'état de tous les lots du produit est noté (`app.lot_counts`, jamais modifié). Ensuite, les ventes sortent du lot qui périme en premier, puis de ce qui n'a pas de lot ; un lot périmé n'est jamais supposé vendu avant les autres. Le total est toujours celui du stock. Une vente n'écrit rien de plus.

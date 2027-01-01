@@ -78,7 +78,7 @@ const FAQ: { question: string; answer: string }[] = [
   {
     question: 'Les écrans des métiers sont-ils déjà dans l’application\u00a0?',
     answer:
-      'Pas encore. Ils montrent la nouvelle application, que nous préparons. Chaque page métier dit ce qui marche dès aujourd’hui et ce qui arrive.',
+      'Oui. Créez votre boutique, puis choisissez votre métier dans Paramètres, « Mon application ». Les noms et les montants montrés ici sont des exemples.',
   },
   {
     question: 'Faut-il internet pour vendre\u00a0?',
@@ -86,9 +86,9 @@ const FAQ: { question: string; answer: string }[] = [
       'Oui, pour le moment. Une connexion mobile suffit : une vente envoie très peu de données. Si le réseau coupe, attendez son retour pour enregistrer la vente.',
   },
   {
-    question: 'Mon métier n’est pas encore disponible. Que faire\u00a0?',
+    question: 'Mon métier n’est pas dans la liste. Que faire\u00a0?',
     answer:
-      'Restaurant, école et pharmacie sont en préparation : vous pouvez voir leurs exemples, mais pas encore les utiliser. Écrivez-nous sur WhatsApp pour nous dire comment vous travaillez.',
+      'La caisse, le stock, les clients, les factures et l’argent servent à toutes les boutiques : vous pouvez commencer tout de suite. Écrivez-nous sur WhatsApp pour nous dire comment vous travaillez.',
   },
   {
     question: 'Faut-il installer une application\u00a0?',
